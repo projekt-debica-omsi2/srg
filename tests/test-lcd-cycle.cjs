@@ -42,9 +42,10 @@ preview.setState({...arrival,kursId:'different',przesiadka:null});assert.equal(n
 function driverFunction(name){const start=html.indexOf('function '+name+'('),brace=html.indexOf('{',start);let end=brace+1,depth=1;for(;depth;end++){if(html[end]==='{')depth++;else if(html[end]==='}')depth--;}return html.slice(start,end)}
 const A={id:1,name:'A',referenceCompatible:true},B={id:2,name:'B',referenceCompatible:true};
 const driver={state:{course:{},variant:{stops:[A,B]},routeIndex:0,pendingStop:null,rj:{}},lcdConfig:config,lcdManualScreen:null,lcdManualCounter:0,transferAdState:'',voiceEnabled:true,autoGpsEnabled:true,window:{SRGLcdCycle:api,SRGNativeAudio:{announceStop(){},announceTerminal(){},announceName(){}}},Date:MockDate,courseSessionKey:()=> 's27',lcdPublish(){},markLcdPhase(){},isStopOnRequest:()=>false,autoGpsTracker:{evaluate:()=>({advance:true,nextIndex:1,departure:true})},refreshCourse(){},refreshAutoGpsIndicator(){},toast(){},autoGpsMessage:''};vm.createContext(driver);
-vm.runInContext(['markManualLcdScreen','playNextStopAudio','playArrivalAudio','processAutoGpsFix'].map(driverFunction).join('\n'),driver);
-now=25000;driver.playArrivalAudio(A);assert.equal(driver.lcdManualScreen.type,'current');assert.equal(driver.lcdManualScreen.expiresAt,29000);
-now=25500;driver.processAutoGpsFix({});assert.equal(driver.lcdManualScreen.type,'next');assert.equal(driver.lcdManualScreen.name,'B');assert.equal(driver.lcdManualScreen.anchorIndex,1);assert.equal(driver.lcdManualScreen.expiresAt,28500);
+Object.assign(driver,{gpsThresholds:{displayBefore:55,displayAfter:50,voiceBefore:55,voiceAfter:50},voiceDepartureCourse:'s27',voiceDepartureIndex:0,voiceDepartureTracker:{evaluate:()=>({advance:false}),reset(){}},displayArrivalTracker:{evaluate:()=>({arrival:true})},voiceGpsTracker:{evaluate:()=>({arrival:true,status:'arrival'})},refreshVoiceIndicator(){},voiceMessage:''});
+vm.runInContext(['markManualLcdScreen','playNextStopAudio','playArrivalAudio','processVoiceGpsFix','processAutoGpsFix'].map(driverFunction).join('\n'),driver);
+now=25000;driver.processVoiceGpsFix({});assert.equal(driver.lcdManualScreen.type,'current');assert.equal(driver.lcdManualScreen.expiresAt,32000);
+now=25500;driver.processAutoGpsFix({});assert.equal(driver.lcdManualScreen.type,'next');assert.equal(driver.lcdManualScreen.name,'B');assert.equal(driver.lcdManualScreen.anchorIndex,1);assert.equal(driver.lcdManualScreen.expiresAt,32500);
 console.log('PASS LCD announcement synchronization, GPS interruption, configured duration, stale event rejection');
 let transferVisible=false;ui.window.SRGTransferDraft={render(){transferVisible=true},hide(){transferVisible=false}};
 now=40000;

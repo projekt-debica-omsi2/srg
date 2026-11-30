@@ -18,9 +18,11 @@ for(const k of ['S-25:1','S-27:6']) {
  assert.equal(c.przystanki_z_ekranu[0].godzina,c.odjazd);
  assert.equal(c.przystanki_z_ekranu.at(-1).godzina,c.koniec);
 }
-assert(raw.includes("{tripNo:1,variantIndex:0,startTime:'16:00',endTime:'17:20',photoTimesKey:'S-25:1'}"));
-assert(raw.includes("{tripNo:6,variantIndex:1,startTime:'14:20',endTime:'15:45',photoTimesKey:'S-27:6'}"));
-assert(raw.indexOf("{tripNo:5,variantIndex:0,startTime:'12:45',endTime:'14:05'}")<raw.indexOf("{tripNo:6,variantIndex:1,startTime:'14:20',endTime:'15:45',photoTimesKey:'S-27:6'}"));
+const duties=JSON.parse(raw.match(/const MANUAL_DUTIES=(\[[\s\S]*?\n\]);/)[1]);
+const trip=(duty,no)=>duties.find(d=>d.id===duty).trips.find(t=>t.tripNo===no);
+assert.equal(trip('S-25',1).photoTimesKey,'S-25:1');assert.equal(trip('S-25',1).startTime,'16:00');assert.equal(trip('S-25',1).endTime,'17:20');
+assert.equal(trip('S-27',6).photoTimesKey,'S-27:6');assert.equal(trip('S-27',6).startTime,'14:20');assert.equal(trip('S-27',6).endTime,'15:45');
+const trips27=duties.find(d=>d.id==='S-27').trips;assert(trips27.indexOf(trip('S-27',5))<trips27.indexOf(trip('S-27',6)));
 assert(raw.includes('if(c.photoTimesKey)'));
 assert(raw.includes('function plannedTimeInfo('));
 assert(raw.includes('if(c.photoTimesKey)'));

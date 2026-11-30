@@ -16,7 +16,7 @@ def build(output,cache):
  output.mkdir(parents=True,exist_ok=True)
  with zipfile.ZipFile(runtime) as z:z.extractall(output)
  target=output/'resources/app';target.mkdir(parents=True,exist_ok=True)
- for name in ('main.cjs','preload.cjs','core.cjs','lcd-server.cjs','device.js','renderer.js','gps.ps1','package.json'):shutil.copy2(ROOT/name,target/name)
+ for name in ('main.cjs','preload.cjs','core.cjs','lcd-server.cjs','device.js','camera-self-test.cjs','camera-self-test.html','renderer.js','gps.ps1','package.json'):shutil.copy2(ROOT/name,target/name)
  shutil.copytree(REPO/'app/src/main/assets',target/'assets',dirs_exist_ok=True)
  # Only portable installation assets: no credentials, local settings or development logs.
  (output/'electron.exe').replace(output/'SRGMobile.exe')

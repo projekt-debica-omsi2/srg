@@ -1,0 +1,6 @@
+const {app,BrowserWindow,session}=require('electron');const fs=require('fs'),path=require('path'),http=require('http');
+app.name='SRGDeviceCheck';const temp=path.join(app.getPath('temp'),'SRGDeviceCheck');fs.mkdirSync(temp,{recursive:true});app.setPath('userData',temp);app.disableHardwareAcceleration();
+const report=path.join(process.env.USERPROFILE,'Downloads','SRG-camera-report.json');let done=false,server;
+function finish(result){if(done)return;done=true;fs.writeFileSync(report,JSON.stringify(result,null,2));server?.close();app.exit()}
+process.on('uncaughtException',e=>finish({error:e.message}));
+app.whenReady().then(()=>{server=http.createServer((req,res)=>{if(req.url==='/result'&&req.method==='POST'){let s='';req.on('data',x=>s+=x);req.on('end',()=>{res.end('ok');finish(JSON.parse(s))});return}res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(path.join(__dirname,'camera-self-test.html')))});server.listen(18797,'127.0.0.1',()=>{session.defaultSession.setPermissionRequestHandler((wc,p,cb)=>cb(p==='media'));const w=new BrowserWindow({show:false,webPreferences:{backgroundThrottling:false,contextIsolation:true,nodeIntegration:false}});w.loadURL('http://127.0.0.1:18797/');setTimeout(()=>finish({error:'Camera test timeout'}),45000)})});

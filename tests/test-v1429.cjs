@@ -24,7 +24,7 @@ vm.runInContext('manualCourseEntries();manualCourseEntries()',ctx);
 assert.equal(ctx.state.rj.variants.length,count);
 bCourses.forEach((c,i)=>{
  ctx.state.course=c;ctx.state.variant=ctx.state.rj.variants.find(v=>v.index===c.variantIndex);
- assert.deepEqual([ctx.state.variant.stops[0].name,ctx.state.variant.stops.at(-1).name],expectedEnds[i]);
+ assert.deepEqual([ctx.state.variant.stops[0].name,ctx.state.variant.stops.at(-1).name],expectedEnds[i].map(n=>n.toUpperCase()));
  assert.equal(vm.runInContext('plannedTimeInfo(0).time',ctx),c.startTime);
  assert.equal(vm.runInContext('plannedTimeInfo(state.variant.stops.length-1).time',ctx),c.endTime);
  assert.equal(vm.runInContext('plannedTimeInfo(1).time',ctx),i===0?'07:13':i===2?'13:20':null);
@@ -33,7 +33,9 @@ bCourses.forEach((c,i)=>{
 assert.notEqual(bCourses[0].variantIndex,bCourses[2].variantIndex);
 console.log('PASS: Kursowka B exact endpoints, DN/SX, four individual courses and ordered transitions');
 
-const getStop=(trip,name)=>bCourses[trip-1].routeStops.find(s=>s.name===name);
+const routeStops=c=>ctx.state.rj.variants.find(v=>v.index===c.variantIndex).stops;
+const approvedGps=new Map(JSON.parse(fs.readFileSync('GPS_BERDECHOW_ZATWIERDZONY.json','utf8')).stops.map(s=>[s.id,s]));
+const getStop=(trip,name)=>routeStops(bCourses[trip-1]).find(s=>s.name===name.toUpperCase());
 assert.equal(getStop(1,'Ropczyce Dworzec Autobusowy').id,56);
 assert.equal(getStop(3,'Ropczyce Dworzec Autobusowy').id,56);
 assert.equal(getStop(3,'Ropczyce Mickiewicza').id,55);
@@ -55,7 +57,7 @@ console.log('PASS Chechly 1 only outbound Berdechow 07:13 / 13:23, no invented r
 
 for(const [trip,time] of [[1,'07:29'],[3,'13:39']]){
  ctx.state.course=bCourses[trip-1];ctx.state.variant=ctx.state.rj.variants.find(v=>v.index===ctx.state.course.variantIndex);
- const index=ctx.state.variant.stops.findIndex(s=>s.name==='Broniszów');assert(index>=0);
+ const index=ctx.state.variant.stops.findIndex(s=>s.name==='Broniszów'.toUpperCase());assert(index>=0);
  assert.equal(vm.runInContext(`plannedTimeInfo(${index}).time`,ctx),time);
  assert.equal(vm.runInContext(`plannedTimeInfo(${index}).estimated`,ctx),false);
 }
@@ -63,16 +65,16 @@ console.log('PASS Broniszow outbound 07:29 / 13:39 only');
 
 for(const [trip,name,time] of [[3,'Brzeziny Klub 13','13:58'],[2,'Brzeziny Klub 08','07:46'],[4,'Brzeziny Klub 08','14:11']]){
  ctx.state.course=bCourses[trip-1];ctx.state.variant=ctx.state.rj.variants.find(v=>v.index===ctx.state.course.variantIndex);
- const index=ctx.state.variant.stops.findIndex(s=>s.name===name);assert(index>=0);assert.equal(vm.runInContext(`plannedTimeInfo(${index}).time`,ctx),time);
+ const index=ctx.state.variant.stops.findIndex(s=>s.name===name.toUpperCase());assert(index>=0);assert.equal(vm.runInContext(`plannedTimeInfo(${index}).time`,ctx),time);
 }
 assert(!Object.values(bCourses[0].stopTimes).includes('07:48'));
 console.log('PASS Brzeziny Klub three compatible times; conflicting morning time withheld');
 
-const gpsById=new Map();for(const c of bCourses){for(const s of c.routeStops){assert(Number.isFinite(s.lat)&&Number.isFinite(s.lon));assert.equal(s.gpsVerified,true);const pair=JSON.stringify([s.lat,s.lon]);if(gpsById.has(s.id))assert.equal(gpsById.get(s.id),pair,'One ID must have one GPS pair');else gpsById.set(s.id,pair);}}
-assert.notEqual(bCourses[0].routeStops.find(s=>s.name==='3-Maja Chechły 1').id,bCourses[1].routeStops.find(s=>s.name==='3-Maja Chechły 1').id);
+const gpsById=new Map();for(const c of bCourses){for(const s of routeStops(c)){assert(Number.isFinite(s.lat)&&Number.isFinite(s.lon));const approved=approvedGps.get(s.id);assert(approved,'Missing approved GPS '+s.id);assert(Math.abs(s.lat-approved.lat)<.00001&&Math.abs(s.lon-approved.lon)<.00001,'RJ GPS differs from approved source');const pair=JSON.stringify([s.lat,s.lon]);if(gpsById.has(s.id))assert.equal(gpsById.get(s.id),pair,'One ID must have one GPS pair');else gpsById.set(s.id,pair);}}
+assert.notEqual(routeStops(bCourses[0]).find(s=>s.name==='3-Maja Chechły 1'.toUpperCase()).id,routeStops(bCourses[1]).find(s=>s.name==='3-Maja Chechły 1'.toUpperCase()).id);
 console.log('PASS approved GPS on all B courses and independent directional coordinates');
 
-for(const c of bCourses){assert(c.routeStops.every(s=>s.street&&s.street.trim()));assert.equal(c.routeStops.find(s=>s.name==='3-Maja Chechły 1').street,'3-MAJA');assert.equal(c.routeStops.find(s=>s.name==='Glinik OSP').street,'GLINIK');assert.equal(c.routeStops.find(s=>s.name==='Brzeziny Berdechów').street,'BRZEZINY');}
+for(const c of bCourses){assert(routeStops(c).every(s=>s.street&&s.street.trim()));assert.equal(routeStops(c).find(s=>s.name==='3-Maja Chechły 1'.toUpperCase()).street,'3-MAJA');assert.equal(routeStops(c).find(s=>s.name==='Glinik OSP'.toUpperCase()).street,'GLINIK');assert.equal(routeStops(c).find(s=>s.name==='Brzeziny Berdechów'.toUpperCase()).street,'BRZEZINY');}
 console.log('PASS B street/locality fields in every course and both directions');
 
 assert.equal(vm.runInContext("dutyEntries('S-24!').length",ctx),4);

@@ -1,6 +1,7 @@
 'use strict';
 const {app,BrowserWindow,ipcMain,dialog,shell,session,powerSaveBlocker}=require('electron');
 const fs=require('fs'),path=require('path'),http=require('http'),https=require('https'),{spawn,execFile}=require('child_process');
+if(process.argv.includes('--camera-self-test')||app.commandLine.hasSwitch('camera-self-test')){require('./camera-self-test.cjs');return;}
 const core=require('./core.cjs');
 const {createLcdServer}=require('./lcd-server.cjs'),os=require('os');
 let lanLcd;function lcdAddress(){const ips=Object.values(os.networkInterfaces()).flat().filter(x=>x.family==='IPv4'&&!x.internal&&!x.address.startsWith('169.254.'));return 'http://'+(ips[0]?.address||'127.0.0.1')+':18799'}

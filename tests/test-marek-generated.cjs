@@ -1,13 +1,14 @@
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
-const route = JSON.parse(fs.readFileSync('route_data.json','utf8'));
 const state = JSON.parse(fs.readFileSync('.tts_status.json','utf8'));
-const files = ['next.mp3','terminal.mp3','inspection.mp3','na_zadanie.mp3',
-  ...route.stops.map(s=>`stops/${s.id}.mp3`), ...route.variants.map(v=>`start/${v.index}.mp3`)];
-assert.equal(files.length,79,'Expected 79 separate recordings');
-assert.equal(new Set(files).size,79,'Duplicate RJ IDs in audio mapping');
 const manifest=JSON.parse(fs.readFileSync('NAGRANIA_79_SHA256.json','utf8'));
+// The immutable legacy bundle covers 68 original stop IDs and seven direction recordings.
+// New user-generated GRG recordings have their own manifest and do not replace this fixture.
+const files=Object.keys(manifest).filter(f=>!f.startsWith('chimes/'));
+assert.equal(files.length,79);assert.equal(new Set(files).size,79);
+assert.equal(files.filter(f=>f.startsWith('stops/')).length,68);
+assert.equal(files.filter(f=>f.startsWith('start/')).length,7);
 for(const f of files) {
   const path='app/src/main/assets/audio/'+f;
   assert(state[f]&&/^[0-9a-f]{64}$/.test(state[f]),'Missing recorded TTS text hash: '+f);
