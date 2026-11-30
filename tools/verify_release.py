@@ -12,7 +12,8 @@ identity=re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([
 gradle=Path('app/build.gradle').read_text()
 code=re.search(r'versionCode\s+(\d+)',gradle).group(1)
 name=re.search(r"versionName\s+'([^']+)'",gradle).group(1)
-package='pl.srgmobile.publicapp' if os.environ.get('SRG_EDITION')=='public' else 'pl.srgmobile.classic.lcd23'
+package='pl.srgmobile.publicapp' if os.environ.get('SRG_EDITION')=='public' else 'pl.srgmobile.testgps' if os.environ.get('SRG_EDITION')=='testgps' else 'pl.srgmobile.classic.lcd23'
+if os.environ.get('SRG_EDITION')=='testgps':name+='-testgps'
 if not identity or identity.groups()!=(package,code,name) or int(code)<11465:raise SystemExit('Błędna tożsamość / wersja APK.')
 if os.environ.get('SRG_EDITION')=='public':
     import zipfile

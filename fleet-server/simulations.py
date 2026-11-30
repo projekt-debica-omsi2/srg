@@ -86,14 +86,31 @@ def claims(vehicle,trip,day):
  except (ValueError,TypeError,KeyError,OSError):return False
  return first.date()==day and first.strftime('%H:%M')==trip['departure']
 
+def controller_estimate(vehicle,now):
+ """Estimate only a consenting controller's last reported run, shifted by its delay."""
+ if not vehicle.get('sharing') or vehicle.get('gpsFresh'):return None
+ p=vehicle.get('payload') or {};captured=p.get('capturedAt')
+ if not isinstance(captured,(int,float)) or not 0<=now.timestamp()*1000-captured<=12*3600000:return None
+ match=re.fullmatch(r'\s*([+−-]?)(\d+):(\d{2})\s*',str(p.get('delay','')))
+ if not match or int(match[3])>=60:return None
+ shift=(int(match[2])*60+int(match[3]))*(-1 if match[1] in ('-','−') else 1)*1000
+ route=p.get('route') or [];points=[x for x in route if all(isinstance(x.get(k),(float,int)) and math.isfinite(x[k]) for k in ('lat','lon','plannedAt'))]
+ if len(points)<2:return None
+ at=now.timestamp()*1000-shift
+ for a,b in zip(points,points[1:]):
+  if a['plannedAt']<=at<b['plannedAt'] and b['plannedAt']>a['plannedAt']:
+   f=(at-a['plannedAt'])/(b['plannedAt']-a['plannedAt']);payload=dict(p,lat=a['lat']+(b['lat']-a['lat'])*f,lon=a['lon']+(b['lon']-a['lon'])*f,currentStop=a.get('name'),nextStop=b.get('name'))
+   return dict(vehicle,estimated=True,payload=payload)
+ return None
+
 def merge_scheduled(real,trips,now=None):
- now=now or datetime.now(WARSAW);now=now.astimezone(WARSAW);virtual=[];hidden={v['number'] for v in real if not v.get('online') and (v.get('payload') or {}).get('direction') not in (None,'','Bez kursu')}
+ now=now or datetime.now(WARSAW);now=now.astimezone(WARSAW);estimates={v['number']:e for v in real if (e:=controller_estimate(v,now))};virtual=[];hidden={v['number'] for v in real if not v.get('online') and (v.get('payload') or {}).get('direction') not in (None,'','Bez kursu')}
  for day in [now.date()-timedelta(days=1),now.date()]:
   for trip in trips:
    p=materialize(trip,day,now)
    if p is None:continue
    matching=[v for v in real if claims(v,trip,day)]
-   if any(v.get('online') for v in matching):continue
+   if any(v.get('online') or v['number'] in estimates for v in matching):continue
    hidden.update(v['number'] for v in matching)
    virtual.append({'number':'SIM-'+trip['id'],'display':'','online':False,'simulation':True,'sharing':False,'lastSeen':None,'gpsSeen':None,'gpsFresh':False,'stopMode':None,'payload':p,'aliases':trip['aliases']})
- return [v for v in real if v['number'] not in hidden]+virtual
+ return [estimates.get(v['number'],v) for v in real if v['number'] not in hidden or v['number'] in estimates]+virtual

@@ -380,7 +380,7 @@ const autoGpsTracker=window.SRGAutoGPS.createTracker();
   if(lcdManualScreen&&(lcdManualScreen.courseKey!==courseSessionKey(state.course)||lcdManualScreen.anchorIndex!==state.routeIndex))lcdManualScreen=null;
   const actualTransfer=active&&currentStop&&window.SRGLcdCycle.duration(lcdConfig,'transfers')>0?transferForStop(currentStop):null;
   const payload={additional:!!state.course?.extra,kursAktywny:active,kursId:active?courseSessionKey(state.course):'',linia:active?(state.variant.line||''):'',kierunek:active?finalDirection(state.variant):'',
-   przystanki:active?ss.map(x=>({nazwa:x.name,ulica:x.street||''})):[],aktualnyIndeks:i,aktualny:currentStop?{nazwa:currentStop.name,naZadanie:isStopOnRequest(currentStop)}:null,nastepny:nextStop?{nazwa:nextStop.name,naZadanie:isStopOnRequest(nextStop)}:null,koniecKursu:active&&ss.length>0&&i===ss.length-1,koncowyNastepny:active&&i===ss.length-2,
+   przystanki:active?ss.map(x=>/D[ĘE]BICA.*(?:PLAC\s+)?GRYFIT/i.test(x.name||'')?{...x,street:'RZESZOWSKA'}:x).map(x=>({nazwa:x.name,ulica:x.street||''})):[],aktualnyIndeks:i,aktualny:currentStop?{nazwa:currentStop.name,naZadanie:isStopOnRequest(currentStop)}:null,nastepny:nextStop?{nazwa:nextStop.name,naZadanie:isStopOnRequest(nextStop)}:null,koniecKursu:active&&ss.length>0&&i===ss.length-1,koncowyNastepny:active&&i===ss.length-2,
    przesiadka:actualTransfer,reklamyPoZapowiedzi:actualTransfer?transferAdState===String(currentStop.id):false,
    active,line:state.variant?.line||'',direction:active?finalDirection(state.variant):'',
    current:active?(ss[i]?.name||''):'',next:active?(ss[i+1]?.name||''):'',following:active?(ss[i+2]?.name||''):'',

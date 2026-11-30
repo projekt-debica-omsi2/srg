@@ -1,4 +1,4 @@
-name: Build SRGMobile 1.4.98 and SRGMobile Public
+name: Build SRGMobile 1.4.99 and SRGMobile Public
 on:
   workflow_dispatch:
   push:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [driver, public]
+        edition: [driver, public, testgps]
     env:
       SRG_EDITION: ${{ matrix.edition }}
     permissions:
@@ -123,7 +123,7 @@ jobs:
         env:
           SRG_KEYSTORE_PATH: ${{ runner.temp }}/srg-release.p12
           SRG_KEYSTORE_PASSWORD: ${{ secrets.SRG_KEYSTORE_PASSWORD }}
-        run: gradle --no-daemon -PsrgPublic=${{ matrix.edition == 'public' }} :app:testDebugUnitTest :app:assembleRelease
+        run: gradle --no-daemon -PsrgPublic=${{ matrix.edition == 'public' }} -PsrgGpsTest=${{ matrix.edition == 'testgps' }} :app:testDebugUnitTest :app:assembleRelease
       - name: Verify signature and package
         env:
           SRG_SIGNING_CERT_SHA256: ${{ secrets.SRG_SIGNING_CERT_SHA256 }}
@@ -134,7 +134,6 @@ jobs:
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.edition == 'public' && 'SRGMobile-Public-1.4.98' || 'SRGMobile-1.4.98' }}
+          name: ${{ matrix.edition == 'public' && 'SRGMobile-Public-1.4.99' || matrix.edition == 'testgps' && 'SRGMobile-TestGPS-1.4.99' || 'SRGMobile-1.4.99' }}
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-
