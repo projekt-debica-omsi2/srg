@@ -13,5 +13,5 @@ assert.equal(ctx.routeText(stops),'RZESZOWSKA  –  GŁOWACKIEGO');
 assert.equal(ctx.routeText(stops.slice(1)),'RZESZOWSKA  –  GŁOWACKIEGO');
 assert.equal(ctx.routeText(stops.slice(2)),'GŁOWACKIEGO');
 assert.equal(ctx.correctedStopStreet('DWORZEC','GŁOWACKIEGO'),'GŁOWACKIEGO');
-assert(html.includes('ulica:correctedStopStreet(x.name,x.street)'));
+assert(html.includes('ulica:window.RJParser.correctedStopStreet(x.name,x.street)'));
 console.log('PASS Gryfit: Rzeszowska remains through Gryfit, only Glowackiego after departure');

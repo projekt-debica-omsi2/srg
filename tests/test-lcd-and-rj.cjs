@@ -17,7 +17,7 @@ const html=fs.readFileSync('app/src/main/assets/index.html','utf8');
 assert(html.includes("if(state.validatorOn)playInspectionAudio()"));
 assert(html.includes('window.SRGLcd.publish(JSON.stringify(payload))'));
 assert(html.includes("const ss=state.variant?.stops||[]"),'LCD uses stops from the active RJ variant');
-assert(html.includes("ulica:x.street||''"),'LCD receives street names from the RJ stop records');
+assert(html.includes("ulica:window.RJParser.correctedStopStreet(x.name,x.street)"),'LCD receives street names from the RJ stop records');
 const parserScript=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('root.RJParser='));
 assert(parserScript,'RJ parser is embedded in the driver app');
 const parserContext={window:{}};vm.createContext(parserContext);vm.runInContext(parserScript,parserContext);
