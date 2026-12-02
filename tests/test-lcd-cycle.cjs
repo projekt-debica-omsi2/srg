@@ -54,3 +54,11 @@ preview.setState(withRows);assert(transferVisible);assert.equal(nodes.adMedia.st
 preview.setState({...withRows,aktualnyIndeks:1,przesiadka:null});assert(!transferVisible);assert.equal(nodes.adMedia.style.visibility,'visible');
 preview.setState({...withRows,lcdConfig:{steps:[{type:'route',seconds:10},{type:'transfers',seconds:0}]}});assert(!transferVisible);assert.equal(nodes.adMedia.style.visibility,'visible');
 console.log('PASS confirmed transfers disappear on stop change; disabled transfers show ads');
+preview.setState({...withRows,przesiadka:null,ledAds:{enabled:true,texts:['Własna reklama Łódź']},lcdConfig:{steps:[{type:'advert',seconds:10}]}});
+assert.equal(nodes.stopLabel.textContent,'REKLAMA:');
+assert.equal(nodes.stopName.textContent,'WŁASNA REKLAMA ŁÓDŹ');
+preview.setState({...withRows,przesiadka:null,lcdConfig:{steps:[{type:'namedays',seconds:10}]}});
+assert.equal(nodes.stopLabel.textContent,'IMIENINY:');assert(nodes.stopName.textContent.includes('·'));
+preview.setState({...withRows,przesiadka:null,lcdConfig:{steps:[{type:'year',seconds:10}]}});
+assert(nodes.stopName.textContent.includes('DZIEŃ ROKU'));
+console.log('PASS custom LCD advert, namedays and day-of-year panels');

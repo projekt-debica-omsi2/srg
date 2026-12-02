@@ -130,7 +130,12 @@ final class LocalPanelServer {
                 String mime = extension.equals("mp4")?"video/mp4":extension.equals("png")?"image/png":extension.equals("gif")?"image/gif":extension.equals("webp")?"image/webp":"image/jpeg";
                 sendAssetStream(socket,"reklama/"+file,mime);
             } else if (route.equals("/api/state")) {
-                String json = state.substring(0, state.length()-1) + ",\"updatedAt\":"+lastPublish+"}";
+                android.content.SharedPreferences led = context.getSharedPreferences("ipixel", Context.MODE_PRIVATE);
+                JSONObject payload = new JSONObject(state);
+                payload.put("updatedAt", lastPublish);
+                payload.put("ledAds", new JSONObject().put("enabled", led.getBoolean("adsEnabled", false))
+                    .put("texts", new JSONArray(led.getString("adsJson", "[\"Życzymy miłej podróży\"]"))));
+                String json = payload.toString();
                 send(socket, 200, "application/json; charset=utf-8", json.getBytes(StandardCharsets.UTF_8));
             } else { send(socket, 404, "text/plain", "Not found".getBytes(StandardCharsets.US_ASCII)); }
         } catch (Exception ignored) { }
