@@ -555,6 +555,7 @@ public final class MainActivity extends Activity implements LocationListener {
     @Override public void onLocationChanged(Location loc) {
         if (!requested || !listening || loc == null) return;
         if (!loc.hasAccuracy()) return;
+        if(fleet!=null)fleet.onLocation(loc);
         receivedFix = true;
         lastFixAt = android.os.SystemClock.elapsedRealtime();
         String speed = loc.hasSpeed() ? Float.toString(loc.getSpeed()) : "null";

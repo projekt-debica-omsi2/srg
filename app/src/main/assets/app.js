@@ -63,6 +63,9 @@ function paintConfigured(d){
   const next=step.type==='next',st=next?d.nastepny:d.aktualny;
   const terminal=next?d.koncowyNastepny:d.koniecKursu;
   show('stop');setStop(next?'NASTĘPNY PRZYSTANEK:':'PRZYSTANEK:',st?.nazwa||'—',terminal?'PRZYSTANEK KOŃCOWY':st?.naZadanie?'NA ŻĄDANIE':'');
+ }else if(['advert','namedays','year'].includes(step.type)){
+  const cal=window.SRGCalendar.get(now);show('stop');
+  setStop(step.type==='advert'?'REKLAMA:':step.type==='namedays'?'IMIENINY:':'',step.type==='advert'?(d.ledAds?.texts?.[Math.floor(now/10000)%(d.ledAds?.texts?.length||1)]||'Życzymy miłej podróży'):step.type==='namedays'?cal.names.join('  ·  '):cal.text,'');
  }else show('clock');
  paintLower();
 }
@@ -95,7 +98,10 @@ function paint(){
   setStop('PRZYSTANEK:',st?.nazwa||'—',d.koniecKursu?'PRZYSTANEK KOŃCOWY':(st?.naZadanie?'NA ŻĄDANIE':''));show('stop');paintLower();return;
  }
  // W czasie jazdy: zegar i stale przesuwająca się trasa.
- if(Math.floor(now/9000)%2===0){show('route');setRoute(d)}else show('clock');
+ if(Math.floor(now/9000)%2===0){show('route');setRoute(d)}else if(['advert','namedays','year'].includes(step.type)){
+  const cal=window.SRGCalendar.get(now);show('stop');
+  setStop(step.type==='advert'?'REKLAMA:':step.type==='namedays'?'IMIENINY:':'',step.type==='advert'?(d.ledAds?.texts?.[Math.floor(now/10000)%(d.ledAds?.texts?.length||1)]||'Życzymy miłej podróży'):step.type==='namedays'?cal.names.join('  ·  '):cal.text,'');
+ }else show('clock');
  paintLower();
 }
 function setTransfer(data){

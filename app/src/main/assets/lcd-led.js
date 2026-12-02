@@ -16,6 +16,9 @@ function header(d,now=Date.now()){
   const terminal=valid?manual.index>=(d.przystanki||[]).length-1:type==='next'?d.koncowyNastepny:d.koniecKursu;
   return {type,text:(type==='next'?'NASTĘPNY PRZYSTANEK: ':'PRZYSTANEK: ')+(stop?.nazwa||stop?.name||'—')+(terminal?' · PRZYSTANEK KOŃCOWY':stop?.naZadanie?' · NA ŻĄDANIE':'')};
  }
+ if(type==='namedays')return {type,text:'IMIENINY: '+root.SRGCalendar.get(now).names.join('  ')};
+ if(type==='year')return {type,text:root.SRGCalendar.get(now).text};
+ if(type==='advert')return {type,text:'REKLAMA: Życzymy miłej podróży'};
  return {type:'clock',text:clock};
 }
 root.SRGLcdLed={header};

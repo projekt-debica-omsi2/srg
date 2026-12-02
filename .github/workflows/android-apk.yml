@@ -1,6 +1,11 @@
-name: Build SRGMobile 1.4.99 and SRGMobile Public
+name: Build SRGMobile APKs
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish verified APKs to GitHub Releases
+        type: boolean
+        default: false
   push:
     paths:
       - 'app/**'
@@ -102,6 +107,10 @@ jobs:
         run: node tests/test-ropczyce.cjs
       - name: Test automatic phone and tablet layouts
         run: node tests/test-phone-layout.cjs
+      - name: Test release assets and Gryfit street transition
+        run: |
+          python3 -m unittest discover -s tests -p test_release_assets.py
+          node tests/test-gryfit-route.cjs
       - name: Test signing publication guards
         run: python3 -m unittest discover -s tests -p test_signing.py
       - name: Restore permanent signing key
@@ -131,9 +140,44 @@ jobs:
       - name: Remove temporary key
         if: always()
         run: rm -f "$RUNNER_TEMP/srg-release.p12"
+      - name: Read APK version
+        id: version
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import re
+          from pathlib import Path
+          print("name="+re.search(r"versionName\s+'([^']+)'",Path("app/build.gradle").read_text()).group(1))
+          PY
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.edition == 'public' && 'SRGMobile-Public-1.4.99' || matrix.edition == 'testgps' && 'SRGMobile-TestGPS-1.4.99' || 'SRGMobile-1.4.99' }}
+          name: SRGMobile-${{ matrix.edition }}-${{ steps.version.outputs.name }}
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: SRGMobile-*
+          path: release-artifacts
+      - name: Prepare edition filenames
+        id: version
+        run: |
+          python3 tools/prepare_release_assets.py release-artifacts release-apks >> "$GITHUB_OUTPUT"
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.name }}
+        run: |
+          TAG="v$VERSION"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "SRGMobile $VERSION" --notes "Podpisane aktualizacje SRGMobile: sterownik, Public i TestGPS. Wybierz tę samą edycję, którą masz zainstalowaną."
+          fi
+          gh release upload "$TAG" release-apks/*.apk --clobber

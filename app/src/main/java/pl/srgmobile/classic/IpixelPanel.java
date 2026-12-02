@@ -30,6 +30,15 @@ final class IpixelPanel {
             p.setTextSize(7);JSONArray stops=s.optJSONArray("przystanki");StringBuilder route=new StringBuilder();String previous="";
             if(stops!=null)for(int i=Math.max(0,s.optInt("aktualnyIndeks"));i<stops.length();i++){JSONObject stop=stops.optJSONObject(i);if(stop==null)continue;String name=stop.optString("ulica");if(name.isEmpty())name=stop.optString("nazwa");if(!name.isEmpty()&&!name.equals(previous)){if(route.length()>0)route.append(" - ");route.append(name);previous=name;}}
             ticker(c,p,upper(route.toString()),8,8,scroll,elapsed,speed);
+        }else if(kind.equals("year")){
+            int width=IpixelFont.width(text)*2;int x=64-(int)(elapsed/1000f*Math.max(speed,(width+76)/30.0))%(width+76);
+            IpixelFont.draw(c,p,text,x,1,2);
+        }else if(kind.equals("namedays")){
+            IpixelFont.draw(c,p,"IMIENINY",0,0,1);
+            ticker(c,p,text,0,8,IpixelFont.width(text)>64,elapsed,Math.max(speed,(IpixelFont.width(text)+76)/10.0));
+        }else if(kind.equals("advert")){
+            IpixelFont.draw(c,p,"REKLAMA:",0,0,1);
+            ticker(c,p,text,0,8,true,elapsed,Math.max(16,(IpixelFont.width(text)+76)/10.0));
         }else if(kind.equals("next")||kind.equals("current")){
             IpixelFont.draw(c,p,kind.equals("next")?"NASTĘPNY:":"PRZYSTANEK",0,0,1);
             String name=text.replaceFirst("^(NASTĘPNY )?PRZYSTANEK: ","").replace(" · PRZYSTANEK KOŃCOWY","");ticker(c,p,name,0,8,scroll&&IpixelFont.width(name)>64,elapsed,speed);

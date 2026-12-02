@@ -1,0 +1,2 @@
+https://github.com/xnekv03/nameday-api
+Polish subset, two names selected per date. Supplemental03-29 Wiktoryn,06-09 Pelagia,06-19 Gerwazy,10-20 Jan.
