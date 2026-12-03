@@ -10,3 +10,5 @@ SRGMobile 1.5.2
 Testy: JUnit harmonogramu i ≈õwie≈ºo≈õci telemetrycznej, regresje automatycznych przystank√≥w/cache, rozdzielenia Public i kompilacja; wcze≈õniejsze testy emulatora dla DND, baterii i launchera. Prawdziwy odbiornik satelitarny na od≈ÇƒÖczonym tablecie nie by≈Ç testowany. Aktualizacja zaczyna dzia≈Çaƒá na danym sterowniku dopiero po instalacji.
 
 Format TXT zamiast .011 jest osobnym, od≈Ço≈ºonym zadaniem dla 1.5.10. Nie jest czƒô≈õciƒÖ tego wydania. Lokalne edytory i surowe ≈õlady GPS nie zosta≈Çy dodane do repozytorium.
+
+Po odzyskaniu internetu sterownik od razu ponawia wysy≥anie najnowszego stanu kursu i úwieøego GPS. Bez úwieøej pozycji wysy≥a stan kursu i prosi o nowy pomiar; starych wspÛ≥rzÍdnych nie oznacza jako aktualne. Zwyk≥e ponawianie co 5/15 sekund pozostaje aktywne takøe przy awarii samego serwera.

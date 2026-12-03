@@ -11,6 +11,7 @@ import java.util.concurrent.*;
 /** Consent-gated local fleet test client. No request is made until enabled by the driver. */
 public final class FleetBridge {
  private final android.app.Activity activity;private final WebView web;private final SharedPreferences prefs;private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();private volatile boolean enabled;private volatile int generation=0;private volatile HttpURLConnection active;private volatile String coursePayload;private volatile android.location.Location lastLocation;private volatile long lastTick;private final FleetGpsSchedule gpsSchedule=new FleetGpsSchedule();private final Runnable refreshGps,cancelGps;
+ private android.net.ConnectivityManager connectivity;private android.net.ConnectivityManager.NetworkCallback networkCallback;
  public FleetBridge(android.app.Activity a,WebView w,Runnable refreshGps,Runnable cancelGps){activity=a;web=w;this.refreshGps=refreshGps;this.cancelGps=cancelGps;prefs=a.getSharedPreferences("fleet",Context.MODE_PRIVATE);enabled=prefs.getBoolean("enabled",false);if(!prefs.contains("number")&&prefs.getString("server","").equals("http://127.0.0.1:8790"))prefs.edit().putString("server","http://matixi.pl:8790").commit();if(!prefs.contains("device"))prefs.edit().putString("device",UUID.randomUUID().toString()).putString("secret",UUID.randomUUID().toString()+UUID.randomUUID()).commit();worker.scheduleWithFixedDelay(this::tick,1,5,TimeUnit.SECONDS);syncService();}
  public boolean isSharingEnabled(){return enabled&&prefs.contains("number");}
  @JavascriptInterface public String config(){try{return new JSONObject().put("enabled",enabled).put("server",prefs.getString("server","http://matixi.pl:8790")).put("number",prefs.getString("number","")).put("display",prefs.getString("display","")).toString();}catch(Exception e){return "{}";}}
@@ -25,7 +26,31 @@ public final class FleetBridge {
  @JavascriptInterface public void reserve(String number){send("/api/reserve",number,null);}
  @JavascriptInterface public void publish(String payload){if(!enabled||!prefs.contains("number"))return;try{if(payload.length()>40000)return;new JSONObject(payload);coursePayload=payload;syncService();}catch(Exception ignored){}}
  public void onLocation(android.location.Location location){if(enabled&&location!=null&&location.hasAccuracy())lastLocation=new android.location.Location(location);}
- private void syncService(){try{Intent i=new Intent(activity,FleetSyncService.class);if(enabled&&prefs.contains("number"))activity.startForegroundService(i);else activity.stopService(i);}catch(Exception ignored){}}
+ private synchronized void syncNetwork(){
+  if(!isSharingEnabled()){
+   if(networkCallback!=null&&connectivity!=null)try{connectivity.unregisterNetworkCallback(networkCallback);}catch(Exception ignored){}
+   networkCallback=null;return;
+  }
+  if(networkCallback!=null)return;
+  connectivity=(android.net.ConnectivityManager)activity.getSystemService(Context.CONNECTIVITY_SERVICE);
+  if(connectivity==null)return;
+  android.net.ConnectivityManager.NetworkCallback callback=new android.net.ConnectivityManager.NetworkCallback(){
+   private android.net.Network ready;
+   @Override public synchronized void onCapabilitiesChanged(android.net.Network network,android.net.NetworkCapabilities capabilities){
+    if(!capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)){if(network.equals(ready))ready=null;return;}
+    if(network.equals(ready))return;ready=network;
+    final int epoch=generation;
+    try{worker.execute(()->{
+     if(!isSharingEnabled()||generation!=epoch)return;
+     // Build a new snapshot at recovery; never replay an obsolete course or GPS timestamp.
+     lastTick=0;gpsSchedule.reset();tick();
+    });}catch(RejectedExecutionException ignored){}
+   }
+   @Override public synchronized void onLost(android.net.Network network){if(network.equals(ready))ready=null;}
+  };
+  try{connectivity.registerDefaultNetworkCallback(callback);networkCallback=callback;}catch(Exception ignored){}
+ }
+ private void syncService(){syncNetwork();try{Intent i=new Intent(activity,FleetSyncService.class);if(enabled&&prefs.contains("number"))activity.startForegroundService(i);else activity.stopService(i);}catch(Exception ignored){}}
  private void tick(){
   if(!enabled||!prefs.contains("number"))return;
   try{
