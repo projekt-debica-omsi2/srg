@@ -32,7 +32,7 @@ final class IpixelPanel {
             ticker(c,p,upper(route.toString()),8,8,scroll,elapsed,speed);
         }else if(kind.equals("year")){
             int width=IpixelFont.width(text)*2;int x=64-(int)(elapsed/1000f*Math.max(speed,(width+76)/30.0))%(width+76);
-            IpixelFont.draw(c,p,text,x,1,2);
+            IpixelFont.draw(c,p,text,x,0,2);
         }else if(kind.equals("namedays")){
             IpixelFont.draw(c,p,"IMIENINY",0,0,1);
             ticker(c,p,text,0,8,IpixelFont.width(text)>64,elapsed,Math.max(speed,(IpixelFont.width(text)+76)/10.0));

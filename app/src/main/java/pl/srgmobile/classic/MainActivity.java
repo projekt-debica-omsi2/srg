@@ -638,13 +638,13 @@ public final class MainActivity extends Activity implements LocationListener {
         state.putBoolean("gps_requested", requested);
         super.onSaveInstanceState(state);
     }
-    @Override public void onBackPressed(){if(requested||(ipixel!=null&&ipixel.enabled()))moveTaskToBack(true);else super.onBackPressed();}
+    @Override public void onBackPressed(){if(requested||(ipixel!=null&&ipixel.enabled())||(fleet!=null&&fleet.isSharingEnabled()))moveTaskToBack(true);else super.onBackPressed();}
     @Override protected void onPause() {
         // Okno systemowe uprawnień może wywołać onPause.
         // Nie anulujemy w tym momencie GPS ani życzenia jego uruchomienia.
         if(driverMode!=null)driverMode.pause();
         super.onPause();
-        if (web != null && !requested && (ipixel==null||!ipixel.enabled())) web.onPause();
+        if (web != null && !requested && (ipixel==null||!ipixel.enabled()) && (fleet==null||!fleet.isSharingEnabled())) web.onPause();
     }
     @Override protected void onStop() {
         // Brak lokalizacji w tle. Użytkownik nadal chce GPS po wznowieniu.
