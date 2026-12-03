@@ -13,7 +13,7 @@ async def main():
  byid={j['id']:j for j in old['jobs']};byname={key(j['name']):j for j in old['jobs']}
  stops={s['id']:s for t in duty['trips'] for s in t['routeStops']}
  overrides={193:'Dębica, Głowackiego poczta.',194:'Te ce, Dębica, brama.',195:'Pilzno, Bujnowskiego.',196:'Strzegocice, ce pe en.',199:'Jaworze Górne dwa.',202:'Zawadka Brzostecka jeden.',203:'Zawadka Brzostecka dwa, Przeczyca.',205:'Nawsie Brzosteckie jeden, klub.',210:'Kamienica Górna, klub.',220:'Zawadka Brzostecka jeden.',221:'Zawadka Brzostecka dwa, Przeczyca.',223:'Jaworze Górne dwa.',226:'Strzegocice, ce pe en.',227:'Pilzno, Bujnowskiego.'}
- overrides.update({194:'Te. Ce. Dębica, brama.',196:'Strzegocice. Ce. Pe. En.',226:'Strzegocice. Ce. Pe. En.',204:'Bżostek.',219:'Bżostek.'})
+ overrides.update({194:'TC Dębica, brama.',196:'Strzegocice CPN.',226:'Strzegocice CPN.',204:'Bżostek.',219:'Bżostek.'})
  plan={'voice':VOICE,'rate':RATE,'stops':{},'starts':{},'jobs':[]}
  for sid,s in sorted(stops.items()):
   prior=byid.get(sid) or byname.get(key(s['name']))

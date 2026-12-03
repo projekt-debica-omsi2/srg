@@ -483,9 +483,9 @@
     },
     {
       "file": "P00C2.mp3",
-      "text": "Te. Ce. Dębica, brama.",
+      "text": "TC Dębica, brama.",
       "reuse": false,
-      "sha256": "8b7baa99718df0f814cb2fccf0c7b208a52120d81cc6c2843f8a71c27e12aa28"
+      "sha256": "14a0916f848aa92fb8a4138a2e252a31a08b35581626b13603ec4166f5de85cc"
     },
     {
       "file": "P00C3.mp3",
@@ -495,9 +495,9 @@
     },
     {
       "file": "P00C4.mp3",
-      "text": "Strzegocice. Ce. Pe. En.",
+      "text": "Strzegocice CPN.",
       "reuse": false,
-      "sha256": "86fbd04e9ad01f0516640eb3b6cce461ac87185182f7c8d9d4125c24a67c3219"
+      "sha256": "fd9fcfdb1a604aa36e019e16e1e8a865797f8c76ba2e8b424da8888da3f0e216"
     },
     {
       "file": "P00C5.mp3",
@@ -669,9 +669,9 @@
     },
     {
       "file": "P00E2.mp3",
-      "text": "Strzegocice. Ce. Pe. En.",
+      "text": "Strzegocice CPN.",
       "reuse": false,
-      "sha256": "86fbd04e9ad01f0516640eb3b6cce461ac87185182f7c8d9d4125c24a67c3219"
+      "sha256": "fd9fcfdb1a604aa36e019e16e1e8a865797f8c76ba2e8b424da8888da3f0e216"
     },
     {
       "file": "P00E3.mp3",
