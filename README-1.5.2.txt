@@ -17,3 +17,4 @@ Na starym urządzeniu pokaż QR; na nowym, bez rezerwacji i z włączonym połą
 QR wygasa po 24 godzinach; wygenerowanie kolejnego unieważnia poprzedni. Otwarty ekran QR odświeża go po wygaśnięciu.
 Serwer przenosi numer i nazwę profilu atomowo. Stare urządzenie traci uprawnienia, a po następnym żądaniu wyłącza udostępnianie. Nie przenosimy starego GPS ani aktywnego kursu.
 Migracja wymaga internetu podczas generowania i odebrania kodu. Stary telefon może być offline podczas skanowania.
+Odchyłka sterownika: brakujące godziny między potwierdzonymi punktami są szacowane proporcjonalnie do zapisanych czasów przejazdu po drogach OSRM/OSM. Odchyłka korzysta z tego samego oszacowania. Godziny źródłowe pozostają bez zmian, a brak danych drogowych pozostaje nieznany. Pamięć czasów przejazdu jest dołączona do aplikacji i działa offline; nie zawiera bieżących korków.

@@ -36,6 +36,25 @@ function dist(a,b){
  const h=Math.sin(dLat/2)**2+Math.cos(aLat*p)*Math.cos(bLat*p)*Math.sin(dLon/2)**2;
  return 2*R*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)));
 }
+function estimateAnchoredTime({index,stops,times,positions,roadWeights={}}={}){
+ if(!Array.isArray(stops)||!Array.isArray(times)||index<0||index>=stops.length)return null;
+ const values=[];let previous=null;
+ for(const value of times){let m=parseHHMM(value);if(m!==null){while(previous!==null&&m<previous)m+=1440;previous=m}values.push(m)}
+ if(values[index]!=null)return {time:times[index],estimated:false};
+ let first=index-1,last=index+1;
+ while(first>=0&&values[first]==null)first--;
+ while(last<stops.length&&values[last]==null)last++;
+ if(first<0||last>=stops.length)return null;
+ const point=s=>[Number.isFinite(s?.lat)?s.lat:positions?.[String(s?.id)]?.[0],Number.isFinite(s?.lon)?s.lon:positions?.[String(s?.id)]?.[1]];
+ let sum=0,before=0;
+ for(let i=first;i<last;i++){
+  const coords=[...point(stops[i]),...point(stops[i+1])];if(!coords.every(Number.isFinite))return null;
+  const weight=roadWeights[coords.map(n=>n.toFixed(6)).join(',')];
+  if(!Number.isFinite(weight)||weight<=0)return null;
+  sum+=weight;if(i<index)before+=weight;
+ }
+ return {time:formatClockMinute(values[first]+(values[last]-values[first])*before/sum),estimated:true};
+}
 function estimateTimes({startTime,endTime,stops,positions}={}){
  const start=parseHHMM(startTime),end=parseHHMM(endTime);
  if(start===null||end===null||!Array.isArray(stops)||!stops.length)return [];
@@ -56,6 +75,6 @@ function estimateTimes({startTime,endTime,stops,positions}={}){
   return formatClockMinute(start+Math.round(duration*cumulative/sum));
  });
 }
-root.SRGScheduleDeviation={parseHHMM,calculate,estimateTimes,formatClockMinute};
+root.SRGScheduleDeviation={parseHHMM,calculate,estimateTimes,estimateAnchoredTime,formatClockMinute};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.SRGScheduleDeviation;
 })(typeof window!=='undefined'?window:globalThis);

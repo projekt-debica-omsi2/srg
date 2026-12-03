@@ -32,6 +32,18 @@ assert(times[2]>'16:20',`GPS-based should give more time on longer sections ${ti
 assert.equal(estimateTimes({startTime:'23:50',endTime:'00:10',stops:[{id:1},{id:2}],positions:{}}).at(-1),'00:10');
 assert.deepEqual(estimateTimes({startTime:'16:00',endTime:'17:20',stops:[]}),[]);
 assert.equal(parseHHMM('24:00'),null);
+const anchoredStops=[0,1,2,3].map(i=>({id:i,lat:50,lon:21+i*.01}));
+const roadWeights={};[10,20,30].forEach((w,i)=>{roadWeights[[50,21+i*.01,50,21+(i+1)*.01].map(x=>x.toFixed(6)).join(',')]=w});
+const anchorTimes=['16:00',null,null,'16:06'];
+const anchor=index=>engine.estimateAnchoredTime({index,stops:anchoredStops,times:anchorTimes,roadWeights});
+assert.deepEqual(anchor(1),{time:'16:01',estimated:true});
+assert.deepEqual(anchor(2),{time:'16:03',estimated:true});
+assert.deepEqual(anchor(3),{time:'16:06',estimated:false});
+assert.deepEqual(anchorTimes,['16:00',null,null,'16:06']);
+assert.equal(calculate({now:at(2026,10,13,16,2),plannedTime:anchor(1).time,startTime:'16:00',courseDepartureAt:base}).text,'-1:00');
+assert.equal(engine.estimateAnchoredTime({index:1,stops:anchoredStops,times:anchorTimes,roadWeights:{}}),null);
+assert.equal(engine.estimateAnchoredTime({index:1,stops:anchoredStops,times:['23:58',null,null,'00:04'],roadWeights}).time,'23:59');
+assert.equal(engine.estimateAnchoredTime({index:2,stops:anchoredStops,times:['23:58',null,null,'00:04'],roadWeights}).time,'00:01');
 assert(html.includes('schedule-deviation.js'));
 assert(html.includes('const info=plannedTimeInfo(idx,ss.length)'),'Delay must use currently confirmed stop');
 assert(html.includes("$('#camDelay').textContent=delta.text"));
