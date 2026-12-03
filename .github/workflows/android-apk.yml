@@ -113,6 +113,7 @@ jobs:
           node tests/test-gryfit-route.cjs
       - name: Test fleet migration and heartbeat
         run: |
+          node tests/test-fleet-snapshot.cjs
           python3 -m unittest discover -s tests -p test_fleet_migration.py
           python3 -m unittest discover -s tests -p test_fleet_heartbeat.py
       - name: Test signing publication guards

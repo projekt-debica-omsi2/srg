@@ -60,6 +60,8 @@ public final class FleetBridge {
  private void tick(){
   if(!enabled||!prefs.contains("number"))return;
   try{
+   // Pull course state even when Android throttles WebView interval timers.
+   activity.runOnUiThread(()->{if(isSharingEnabled())try{web.evaluateJavascript("window.srgFleetSendNow&&window.srgFleetSendNow()",null);}catch(Exception ignored){}});
    long probeNow=android.os.SystemClock.elapsedRealtime();if(gpsSchedule.due(probeNow))activity.runOnUiThread(()->{if(isSharingEnabled())refreshGps.run();});
    JSONObject p=FleetTelemetry.payload(coursePayload);
    boolean course=p!=null&&!p.isNull("duty")&&!p.optString("duty").isEmpty();
