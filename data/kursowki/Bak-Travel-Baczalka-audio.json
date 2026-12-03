@@ -483,9 +483,9 @@
     },
     {
       "file": "P00C2.mp3",
-      "text": "Te ce, Dębica, brama.",
+      "text": "Te. Ce. Dębica, brama.",
       "reuse": false,
-      "sha256": "180fc4fba5061a8f1abcb4bd6c41a7bdb164131799d6b5bc04d674fee76f04db"
+      "sha256": "8b7baa99718df0f814cb2fccf0c7b208a52120d81cc6c2843f8a71c27e12aa28"
     },
     {
       "file": "P00C3.mp3",
@@ -495,9 +495,9 @@
     },
     {
       "file": "P00C4.mp3",
-      "text": "Strzegocice, ce pe en.",
+      "text": "Strzegocice. Ce. Pe. En.",
       "reuse": false,
-      "sha256": "e3bee8d107fa59287e9a92c2c55bc066f28e8098c5c80e90c4e047b2dd949c7b"
+      "sha256": "86fbd04e9ad01f0516640eb3b6cce461ac87185182f7c8d9d4125c24a67c3219"
     },
     {
       "file": "P00C5.mp3",
@@ -537,9 +537,9 @@
     },
     {
       "file": "P00CC.mp3",
-      "text": "Brzostek.",
+      "text": "Bżostek.",
       "reuse": false,
-      "sha256": "6e767e17ef40a27ef7c2857a39f749e728dce69a222e4db3d60d22f96acd3739"
+      "sha256": "854ae63001332599185f61613f7150e6ae89281544604226b80a4c49f37643f9"
     },
     {
       "file": "P00CD.mp3",
@@ -627,9 +627,9 @@
     },
     {
       "file": "P00DB.mp3",
-      "text": "Brzostek.",
+      "text": "Bżostek.",
       "reuse": false,
-      "sha256": "6e767e17ef40a27ef7c2857a39f749e728dce69a222e4db3d60d22f96acd3739"
+      "sha256": "854ae63001332599185f61613f7150e6ae89281544604226b80a4c49f37643f9"
     },
     {
       "file": "P00DC.mp3",
@@ -669,9 +669,9 @@
     },
     {
       "file": "P00E2.mp3",
-      "text": "Strzegocice, ce pe en.",
+      "text": "Strzegocice. Ce. Pe. En.",
       "reuse": false,
-      "sha256": "e3bee8d107fa59287e9a92c2c55bc066f28e8098c5c80e90c4e047b2dd949c7b"
+      "sha256": "86fbd04e9ad01f0516640eb3b6cce461ac87185182f7c8d9d4125c24a67c3219"
     },
     {
       "file": "P00E3.mp3",
