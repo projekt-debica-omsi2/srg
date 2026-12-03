@@ -1,0 +1,16 @@
+(()=>{'use strict';
+const native=window.SRGDriverMode,api=window.__srg;if(!native||!api)return;
+const section=document.createElement('section');section.id='driverMode';section.className='view subView';
+section.innerHTML='<div class="top">TRYB STEROWNIKA</div><div class="driverForm"><label><input id="driverEnabled" type="checkbox"> Pełny ekran podczas pracy SRG</label><label><input id="driverQuiet" type="checkbox"> Wycisz powiadomienia i połączenia, ukryj ich wyskakujące okna</label><p>Wyciszanie działa, gdy SRG jest na pierwszym planie. Po wyjściu pozostają Twoje zwykłe reguły Androida. Multimedia i alarmy są dozwolone; zapowiedzi SRG korzystają z dźwięku multimediów. Wymaga Androida 10 lub nowszego i dostępu „Nie przeszkadzać”. Powiadomienia systemowe i aplikacje dopuszczone przez Androida mogą być wyjątkiem.</p><button id="driverSave">Zastosuj</button><button id="driverAccess">Zezwól na wyciszanie w Androidzie</button><button id="driverPin">Przypnij SRG na ekranie</button><button id="driverUnpin">Zakończ przypięcie</button><p>Przypięcie wymaga potwierdzenia Androida. Paski systemowe można tymczasowo przywołać gestem. To nie jest blokada administracyjna urządzenia.</p><button id="driverDesktop">Wyjdź na pulpit — SRG działa w tle</button><button id="driverDisable">Wyłącz tryb sterownika</button><p id="driverStatus" role="status" aria-live="polite"></p><button id="driverBack">Wróć</button></div>';
+document.querySelector('.content').append(section);
+const style=document.createElement('style');style.textContent='#driverMode .driverForm{padding:16px;overflow-y:auto;font-size:18px}#driverMode label{display:flex;align-items:center;gap:12px;margin:16px 0}#driverMode button{font:inherit;padding:12px;margin:8px}#driverMode p{overflow-wrap:anywhere;white-space:pre-wrap}';document.head.append(style);
+const $=id=>document.getElementById(id);
+function render(initial=false){const s=JSON.parse(native.state());if(initial){$('driverEnabled').checked=!!s.enabled;$('driverQuiet').checked=!!s.quiet;}
+$('driverStatus').textContent=(s.enabled?'Tryb sterownika włączony. ':'Tryb sterownika wyłączony. ')+(s.quiet?(s.quietSupported?(s.permission?(s.quietActive?'Wyciszanie aktywne. ':'Wyciszanie nieaktywne. '):'Nadaj dostęp „Nie przeszkadzać”. '):'Na tym Androidzie dostępny jest pełny ekran i przypięcie. '):'')+(s.pinned?'SRG przypięte. ':'')+(s.error||'');
+$('driverPin').disabled=!s.enabled||s.pinned;$('driverUnpin').disabled=!s.pinned;$('driverAccess').disabled=!s.quietSupported;}
+const tile=document.createElement('button');tile.className='settingTile';tile.innerHTML='<b>▣</b><span>Tryb sterownika / pełny ekran</span>';tile.onclick=()=>{render(true);api.go('driverMode');};document.querySelector('#settings .settingsTiles').append(tile);
+$('driverSave').onclick=()=>{native.configure($('driverEnabled').checked,$('driverQuiet').checked);render();};
+$('driverAccess').onclick=()=>native.requestAccess();$('driverPin').onclick=()=>native.pin();$('driverUnpin').onclick=()=>native.unpin();$('driverDesktop').onclick=()=>native.desktop();
+$('driverDisable').onclick=()=>{native.configure(false,$('driverQuiet').checked);$('driverEnabled').checked=false;render();};$('driverBack').onclick=()=>api.go('settings');
+setInterval(()=>{if(section.classList.contains('active'))render();},1000);
+})();

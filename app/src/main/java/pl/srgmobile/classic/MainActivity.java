@@ -46,6 +46,10 @@ public final class MainActivity extends Activity implements LocationListener {
     private IpixelBridge ipixel;
     private AnnouncementOutput announcementOutput;
     private ApkUpdates apkUpdates;
+    private DriverMode driverMode;
+    private BatteryBridge battery;
+    private android.os.CancellationSignal fleetGpsCancellation;
+    private LocationListener fleetGpsProbe;
     private LocationManager gps;
     private boolean requested = false;
     private boolean listening = false;
@@ -132,7 +136,7 @@ public final class MainActivity extends Activity implements LocationListener {
             }
         });
         if(!BuildConfig.SRG_PUBLIC)TimetableSync.install(this);
-        fleet=new FleetBridge(this,web);web.addJavascriptInterface(fleet,"SRGFleetNative");
+        fleet=new FleetBridge(this,web,this::refreshFleetGps,this::cancelFleetGpsProbe);web.addJavascriptInterface(fleet,"SRGFleetNative");
         web.addJavascriptInterface(new LocalFilesBridge(),"SRGLocalFiles");
         web.addJavascriptInterface(new LocalSpeechBridge(),"SRGLocalVoice");
         web.addJavascriptInterface(new TimetableSync.Bridge(this), "SRGTimetables");
@@ -159,6 +163,10 @@ public final class MainActivity extends Activity implements LocationListener {
             @JavascriptInterface public boolean isPhone(){return getResources().getConfiguration().smallestScreenWidthDp < 600;}
             @JavascriptInterface public String version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "";}}
         }, "SRGApp");
+        battery = new BatteryBridge(this, web);
+        web.addJavascriptInterface(battery, "SRGBattery");
+        driverMode = new DriverMode(this);
+        web.addJavascriptInterface(driverMode, "SRGDriverMode");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -482,6 +490,37 @@ public final class MainActivity extends Activity implements LocationListener {
         }
     }
 
+    private void cancelFleetGpsProbe() {
+        if(fleetGpsCancellation!=null){fleetGpsCancellation.cancel();fleetGpsCancellation=null;}
+        if(fleetGpsProbe!=null&&gps!=null){try{gps.removeUpdates(fleetGpsProbe);}catch(Exception ignored){}fleetGpsProbe=null;}
+    }
+    private void refreshFleetGps() {
+        if(!requested||fleet==null||!fleet.isSharingEnabled()||!hasFinePermission()||!gpsEnabled())return;
+        if(!listening){startGpsNative();if(!listening)return;}
+        if(lastFixAt>0&&android.os.SystemClock.elapsedRealtime()-lastFixAt<30000)return;
+        cancelFleetGpsProbe();
+        android.util.Log.i("SRG-Fleet","One-minute GPS watchdog: requesting a fresh satellite fix");
+        try{
+            gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,this,Looper.getMainLooper());
+            if(android.os.Build.VERSION.SDK_INT>=30){
+                android.os.CancellationSignal signal=new android.os.CancellationSignal();fleetGpsCancellation=signal;
+                gps.getCurrentLocation(LocationManager.GPS_PROVIDER,signal,command->handler.post(command),loc->{
+                    if(fleetGpsCancellation==signal)fleetGpsCancellation=null;
+                    if(requested&&fleet!=null&&fleet.isSharingEnabled()&&loc!=null)fleet.onLocation(loc);
+                });
+                handler.postDelayed(()->{if(fleetGpsCancellation==signal){signal.cancel();fleetGpsCancellation=null;}},45000);
+            }else{
+                LocationListener probe=new LocationListener(){
+                    @Override public void onLocationChanged(Location loc){if(requested&&fleet!=null&&fleet.isSharingEnabled()&&loc!=null)fleet.onLocation(loc);if(fleetGpsProbe==this)cancelFleetGpsProbe();}
+                    @Override public void onStatusChanged(String p,int s,Bundle b){}
+                    @Override public void onProviderEnabled(String p){}
+                    @Override public void onProviderDisabled(String p){}
+                };fleetGpsProbe=probe;gps.requestSingleUpdate(LocationManager.GPS_PROVIDER,probe,Looper.getMainLooper());
+                handler.postDelayed(()->{if(fleetGpsProbe==probe)cancelFleetGpsProbe();},45000);
+            }
+        }catch(Exception e){cancelFleetGpsProbe();android.util.Log.w("SRG-Fleet","GPS refresh unavailable: "+e.getClass().getSimpleName());}
+    }
+
     private void startGpsNative() {
         if (!requested || !pageReady || listening) return;
         if (!hasFinePermission()) {
@@ -575,6 +614,7 @@ public final class MainActivity extends Activity implements LocationListener {
         if (LocationManager.GPS_PROVIDER.equals(provider) && requested) startGpsNative();
     }
     private void stopListening() {
+        cancelFleetGpsProbe();
         stopService(new Intent(this, CourseGpsService.class));
         if (gps != null) {
             try { gps.removeUpdates(this); } catch (Exception ignored) {}
@@ -601,6 +641,7 @@ public final class MainActivity extends Activity implements LocationListener {
     @Override protected void onPause() {
         // Okno systemowe uprawnień może wywołać onPause.
         // Nie anulujemy w tym momencie GPS ani życzenia jego uruchomienia.
+        if(driverMode!=null)driverMode.pause();
         super.onPause();
         if (web != null && !requested && (ipixel==null||!ipixel.enabled())) web.onPause();
     }
@@ -612,10 +653,17 @@ public final class MainActivity extends Activity implements LocationListener {
     }
     @Override protected void onResume() {
         super.onResume();
+        if(driverMode!=null)driverMode.resume();
         if (web != null) web.onResume();
         if (requested && pageReady) handler.postDelayed(() -> { if (requested) startGpsNative(); }, 300L);
     }
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if(driverMode!=null)driverMode.focus(hasFocus);
+    }
     @Override protected void onDestroy() {
+        if(battery!=null)battery.close();
+        if(driverMode!=null)driverMode.pause();
         if(localFileCallback!=null){localFileCallback.onReceiveValue(null);localFileCallback=null;}
         if(localVoices!=null){localVoices.close();localVoices=null;}
         if(announcementFocus!=null)announcementFocus.close();

@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>
+    <application android:label="SRG Pulpit" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:networkSecurityConfig="@xml/network_security" android:theme="@android:style/Theme.Material.NoActionBar" android:supportsRtl="true">
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.updates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" /></provider>
+        <service android:name=".QuietConditionService" android:permission="android.permission.BIND_CONDITION_PROVIDER_SERVICE" android:exported="true">
+            <intent-filter><action android:name="android.service.notification.ConditionProviderService" /></intent-filter>
+        </service>
+        <activity android:name=".ShellSettingsActivity" android:exported="false" android:label="Ustawienia SRG Pulpit" />
+        <activity android:name=".UpdatesActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+        </activity>
+    </application>
+</manifest>

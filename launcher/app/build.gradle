@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'pl.matixi.srgpulpit'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'pl.matixi.srgpulpit'
+        minSdk 26
+        targetSdk 34
+        versionCode 4
+        versionName '0.4.0'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.core:core:1.13.1' }

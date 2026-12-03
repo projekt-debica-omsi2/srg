@@ -1,0 +1,4 @@
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true"><domain>matixi.pl</domain><domain>81.162.211.211</domain></domain-config>
+</network-security-config>

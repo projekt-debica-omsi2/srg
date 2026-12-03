@@ -47,8 +47,18 @@ class Fleet:
    self.auth_device(c,d);c.execute('UPDATE vehicles SET payload=?,last_seen=?,position_seen=?,sharing=1 WHERE device=?',(json.dumps(p,ensure_ascii=False),time.time(),time.time(),d['device']))
   return {'ok':True}
  def heartbeat(self,d):
+  patch=d.get('payload')
+  if patch is not None and (not isinstance(patch,dict) or len(json.dumps(patch))>40000):raise ValueError('Nieprawidłowy stan kursu')
   with self.connect() as c:
-   self.auth_device(c,d);mode=d.get('stopMode');c.execute('UPDATE vehicles SET last_seen=?,sharing=1,stop_mode=COALESCE(?,stop_mode) WHERE device=?',(time.time(),mode if mode in ('auto','manual') else None,d['device']))
+   row=self.auth_device(c,d);mode=d.get('stopMode')
+   if patch is not None:
+    # Course updates are independent from satellite observations. Never refresh
+    # position_seen or replace coordinates/timestamps from a metadata heartbeat.
+    current=json.loads(row['payload']) if row['payload'] else {}
+    fields=('duty','tripNo','departure','arrival','serviceCode','stopMode','direction','currentStop','currentStopIndex','nextStop','delay','route')
+    current.update({k:patch[k] for k in fields if k in patch})
+    c.execute('UPDATE vehicles SET payload=? WHERE device=?',(json.dumps(current,ensure_ascii=False),d['device']))
+   c.execute('UPDATE vehicles SET last_seen=?,sharing=1,stop_mode=COALESCE(?,stop_mode) WHERE device=?',(time.time(),mode if mode in ('auto','manual') else None,d['device']))
   return {'ok':True}
  def vehicles(self,device=None):
   with self.connect() as c:rows=c.execute('SELECT * FROM vehicles'+(' WHERE device=?' if device else ''),(device,) if device else ()).fetchall()
