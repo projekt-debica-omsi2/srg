@@ -1,7 +1,7 @@
 {
   "id": "BAK-DEBICA-BACZALKA",
   "label": "BĄK BĄCZAŁKA",
-  "line": "—",
+  "line": "BĄK",
   "trips": [
     {
       "tripNo": 1,
@@ -509,7 +509,8 @@
       "routePending": false,
       "serviceDescription": "Codziennie",
       "exactTimesOnly": true,
-      "preserveUnknownTimes": true
+      "preserveUnknownTimes": true,
+      "routeLine": "BĄK"
     },
     {
       "tripNo": 2,
@@ -1020,7 +1021,8 @@
       "routePending": false,
       "serviceDescription": "Codziennie",
       "exactTimesOnly": true,
-      "preserveUnknownTimes": true
+      "preserveUnknownTimes": true,
+      "routeLine": "BĄK"
     },
     {
       "tripNo": 3,
@@ -1528,7 +1530,8 @@
       "routePending": false,
       "serviceDescription": "Codziennie",
       "exactTimesOnly": true,
-      "preserveUnknownTimes": true
+      "preserveUnknownTimes": true,
+      "routeLine": "BĄK"
     },
     {
       "tripNo": 4,
@@ -2039,7 +2042,8 @@
       "routePending": false,
       "serviceDescription": "Codziennie",
       "exactTimesOnly": true,
-      "preserveUnknownTimes": true
+      "preserveUnknownTimes": true,
+      "routeLine": "BĄK"
     },
     {
       "tripNo": 5,
@@ -2547,7 +2551,8 @@
       "routePending": false,
       "serviceDescription": "Codziennie",
       "exactTimesOnly": true,
-      "preserveUnknownTimes": true
+      "preserveUnknownTimes": true,
+      "routeLine": "BĄK"
     },
     {
       "tripNo": 6,
@@ -3069,7 +3074,8 @@
       "routePending": false,
       "serviceDescription": "Codziennie",
       "exactTimesOnly": true,
-      "preserveUnknownTimes": true
+      "preserveUnknownTimes": true,
+      "routeLine": "BĄK"
     }
   ]
 }

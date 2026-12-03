@@ -1,0 +1,695 @@
+{
+  "voice": "pl-PL-MarekNeural",
+  "rate": "-4%",
+  "stops": {
+    "120": {
+      "name": "KAMIENICA DOLNA",
+      "file": "P0078.mp3",
+      "containsOnRequest": false
+    },
+    "121": {
+      "name": "JAWORZE GÓRNE/KAMIENICA DOLNA",
+      "file": "P0079.mp3",
+      "containsOnRequest": false
+    },
+    "133": {
+      "name": "PILZNO LWOWSKA",
+      "file": "P0085.mp3",
+      "containsOnRequest": false
+    },
+    "136": {
+      "name": "PARKOSZ/ŁABUZIE",
+      "file": "P0088.mp3",
+      "containsOnRequest": false
+    },
+    "137": {
+      "name": "PARKOSZ",
+      "file": "P0089.mp3",
+      "containsOnRequest": false
+    },
+    "138": {
+      "name": "PODGRODZIE /PĘTLA",
+      "file": "P008A.mp3",
+      "containsOnRequest": false
+    },
+    "139": {
+      "name": "PODGRODZIE 2",
+      "file": "P008B.mp3",
+      "containsOnRequest": false
+    },
+    "140": {
+      "name": "PODGRODZIE 1",
+      "file": "P008C.mp3",
+      "containsOnRequest": false
+    },
+    "141": {
+      "name": "LATOSZYN E40",
+      "file": "P008D.mp3",
+      "containsOnRequest": false
+    },
+    "142": {
+      "name": "DĘBICA KRAKOWSKA RONDO",
+      "file": "P008E.mp3",
+      "containsOnRequest": false
+    },
+    "143": {
+      "name": "DĘBICA KRAKOWSKA KĘPA",
+      "file": "P008F.mp3",
+      "containsOnRequest": false
+    },
+    "144": {
+      "name": "DĘBICA KRAKOWSKA SZPITAL",
+      "file": "P0090.mp3",
+      "containsOnRequest": false
+    },
+    "145": {
+      "name": "DĘBICA OSIEDLE MATEJKI",
+      "file": "P0091.mp3",
+      "containsOnRequest": false
+    },
+    "148": {
+      "name": "DĘBICA KRAKOWSKA KLASZTOR",
+      "file": "P0094.mp3",
+      "containsOnRequest": false
+    },
+    "151": {
+      "name": "DĘBICA OSIEDLE MATEJKI",
+      "file": "P0097.mp3",
+      "containsOnRequest": false
+    },
+    "152": {
+      "name": "DĘBICA KRAKOWSKA SZPITAL",
+      "file": "P0098.mp3",
+      "containsOnRequest": false
+    },
+    "153": {
+      "name": "DĘBICA KRAKOWSKA - KĘPA",
+      "file": "P0099.mp3",
+      "containsOnRequest": false
+    },
+    "154": {
+      "name": "LATOSZYN OBWODNICA (STARZYŃSKIEGO)",
+      "file": "P009A.mp3",
+      "containsOnRequest": false
+    },
+    "155": {
+      "name": "LATOSZYN E40",
+      "file": "P009B.mp3",
+      "containsOnRequest": false
+    },
+    "156": {
+      "name": "PODGRODZIE 1",
+      "file": "P009C.mp3",
+      "containsOnRequest": false
+    },
+    "157": {
+      "name": "PODGRODZIE 2",
+      "file": "P009D.mp3",
+      "containsOnRequest": false
+    },
+    "158": {
+      "name": "PODGRODZIE/PĘTLA",
+      "file": "P009E.mp3",
+      "containsOnRequest": false
+    },
+    "159": {
+      "name": "PARKOSZ",
+      "file": "P009F.mp3",
+      "containsOnRequest": false
+    },
+    "161": {
+      "name": "PARKOSZ/ŁABUZIE",
+      "file": "P00A1.mp3",
+      "containsOnRequest": false
+    },
+    "162": {
+      "name": "PILZNO LWOWSKA",
+      "file": "P00A2.mp3",
+      "containsOnRequest": false
+    },
+    "163": {
+      "name": "PILZNO ZAJEZDNIA 1",
+      "file": "P00A3.mp3",
+      "containsOnRequest": false
+    },
+    "176": {
+      "name": "JAWORZE GÓRNE/KAMIENICA DOLNA",
+      "file": "P00B0.mp3",
+      "containsOnRequest": false
+    },
+    "193": {
+      "name": "DĘBICA GŁOWACKIEGO POCZTA",
+      "file": "P00C1.mp3",
+      "containsOnRequest": false
+    },
+    "194": {
+      "name": "T.C. DĘBICA BRAMA",
+      "file": "P00C2.mp3",
+      "containsOnRequest": false
+    },
+    "195": {
+      "name": "PILZNO BUJNOWSKIEGO",
+      "file": "P00C3.mp3",
+      "containsOnRequest": false
+    },
+    "196": {
+      "name": "STRZEGOCICE (CPN)",
+      "file": "P00C4.mp3",
+      "containsOnRequest": false
+    },
+    "197": {
+      "name": "STRZEGOCICE",
+      "file": "P00C5.mp3",
+      "containsOnRequest": false
+    },
+    "198": {
+      "name": "BIELOWY SKLEP",
+      "file": "P00C6.mp3",
+      "containsOnRequest": false
+    },
+    "199": {
+      "name": "JAWORZE GÓRNE II",
+      "file": "P00C7.mp3",
+      "containsOnRequest": false
+    },
+    "201": {
+      "name": "KAMIENICA DOLNA",
+      "file": "P00A0.mp3",
+      "containsOnRequest": false
+    },
+    "202": {
+      "name": "ZAWADKA BRZOSTECKA I",
+      "file": "P00CA.mp3",
+      "containsOnRequest": false
+    },
+    "203": {
+      "name": "ZAWADKA BRZOSTECKA II (PRZECZYCA)",
+      "file": "P00CB.mp3",
+      "containsOnRequest": false
+    },
+    "204": {
+      "name": "BRZOSTEK",
+      "file": "P00CC.mp3",
+      "containsOnRequest": false
+    },
+    "205": {
+      "name": "NAWSIE BRZOSTECKIE I KLUB",
+      "file": "P00CD.mp3",
+      "containsOnRequest": false
+    },
+    "206": {
+      "name": "NAWSIE BRZOSTECKIE SZKOŁA",
+      "file": "P00CE.mp3",
+      "containsOnRequest": false
+    },
+    "207": {
+      "name": "WOLA BRZOSTECKA KLUB",
+      "file": "P00CF.mp3",
+      "containsOnRequest": false
+    },
+    "208": {
+      "name": "WOLA BRZOSTECKA DĄBIE",
+      "file": "P00D0.mp3",
+      "containsOnRequest": false
+    },
+    "209": {
+      "name": "KAMIENICA GÓRNA SKRZYŻOWANIE",
+      "file": "P00D1.mp3",
+      "containsOnRequest": false
+    },
+    "210": {
+      "name": "KAMIENICA GÓRNA KLUB",
+      "file": "P00D2.mp3",
+      "containsOnRequest": false
+    },
+    "211": {
+      "name": "BĄCZAŁKA SKRZYŻOWANIE",
+      "file": "P00D3.mp3",
+      "containsOnRequest": false
+    },
+    "212": {
+      "name": "BĄCZAŁKA SKRZYŻOWANIE",
+      "file": "P00D4.mp3",
+      "containsOnRequest": false
+    },
+    "213": {
+      "name": "KAMIENICA GÓRNA KLUB",
+      "file": "P00D5.mp3",
+      "containsOnRequest": false
+    },
+    "214": {
+      "name": "KAMIENICA GÓRNA SKRZYŻOWANIE",
+      "file": "P00D6.mp3",
+      "containsOnRequest": false
+    },
+    "215": {
+      "name": "WOLA BRZOSTECKA DĄBIE",
+      "file": "P00D7.mp3",
+      "containsOnRequest": false
+    },
+    "216": {
+      "name": "WOLA BRZOSTECKA KLUB",
+      "file": "P00D8.mp3",
+      "containsOnRequest": false
+    },
+    "217": {
+      "name": "NAWSIE BRZOSTECKIE SZKOŁA",
+      "file": "P00D9.mp3",
+      "containsOnRequest": false
+    },
+    "218": {
+      "name": "NAWSIE BRZOSTECKIE I KLUB",
+      "file": "P00DA.mp3",
+      "containsOnRequest": false
+    },
+    "219": {
+      "name": "BRZOSTEK",
+      "file": "P00DB.mp3",
+      "containsOnRequest": false
+    },
+    "220": {
+      "name": "ZAWADKA BRZOSTECKA I",
+      "file": "P00DC.mp3",
+      "containsOnRequest": false
+    },
+    "221": {
+      "name": "ZAWADKA BRZOSTECKA II (PRZECZYCA)",
+      "file": "P00DD.mp3",
+      "containsOnRequest": false
+    },
+    "222": {
+      "name": "JAWORZE GÓRNE",
+      "file": "P00AE.mp3",
+      "containsOnRequest": false
+    },
+    "223": {
+      "name": "JAWORZE GÓRNE II",
+      "file": "P00DF.mp3",
+      "containsOnRequest": false
+    },
+    "224": {
+      "name": "BIELOWY SKLEP",
+      "file": "P00E0.mp3",
+      "containsOnRequest": false
+    },
+    "225": {
+      "name": "STRZEGOCICE",
+      "file": "P00E1.mp3",
+      "containsOnRequest": false
+    },
+    "226": {
+      "name": "STRZEGOCICE (CPN)",
+      "file": "P00E2.mp3",
+      "containsOnRequest": false
+    },
+    "227": {
+      "name": "PILZNO BUJNOWSKIEGO",
+      "file": "P00E3.mp3",
+      "containsOnRequest": false
+    }
+  },
+  "starts": {
+    "DĘBICA GŁOWACKIEGO POCZTA|BĄCZAŁKA SKRZYŻOWANIE": "K7F00.mp3",
+    "BĄCZAŁKA SKRZYŻOWANIE|DĘBICA GŁOWACKIEGO POCZTA": "K7F01.mp3"
+  },
+  "jobs": [
+    {
+      "file": "P0078.mp3",
+      "text": "Kamienica dolna.",
+      "reuse": true,
+      "sha256": "1b6f1c0e51e44f100e2ecc920080fa3dcd53bdc3b97499fdb740c605fbdd5048"
+    },
+    {
+      "file": "P0079.mp3",
+      "text": "Jaworze górne, kamienica dolna.",
+      "reuse": true,
+      "sha256": "649150a610eed242d420ea61b438f20032e3621a31405c6d5125856fdf206ce8"
+    },
+    {
+      "file": "P0085.mp3",
+      "text": "Pilzno, lwowska.",
+      "reuse": true,
+      "sha256": "1b3cb641bbaf0b6f92edd3942329863220543d93055895d6249152d3464e59f8"
+    },
+    {
+      "file": "P0088.mp3",
+      "text": "Parkosz, łabuzie.",
+      "reuse": true,
+      "sha256": "063fe54bfa77c36d633a6963d3ab0766fd547f695a1ee99382ac841b7c4275f3"
+    },
+    {
+      "file": "P0089.mp3",
+      "text": "Parkosz.",
+      "reuse": true,
+      "sha256": "44df7d56d29b74c39b607575ca1cf936ed6f04b87d44b7e1a25076e6976a6479"
+    },
+    {
+      "file": "P008A.mp3",
+      "text": "Podgrodzie, , pętla.",
+      "reuse": true,
+      "sha256": "2fc0a0ab8619e43a98845a6e787216534187af4602d72b64d01ef42aafef9437"
+    },
+    {
+      "file": "P008B.mp3",
+      "text": "Podgrodzie, dwa.",
+      "reuse": true,
+      "sha256": "0c3dcf255b90ed0e4fe94aa86b20bacd117ebaf1d26df575aacbd70308204e65"
+    },
+    {
+      "file": "P008C.mp3",
+      "text": "Podgrodzie, jeden.",
+      "reuse": true,
+      "sha256": "8784fb8e9eea1d79426a18156aa954e9c6ad052772d8b9b36730485768924549"
+    },
+    {
+      "file": "P008D.mp3",
+      "text": "Latoszyn, e40.",
+      "reuse": true,
+      "sha256": "bcdf746a3669d5955a96a7fbdaec45448908ea750df0600b699d90aa16e6042a"
+    },
+    {
+      "file": "P008E.mp3",
+      "text": "Dębica, krakowska rondo.",
+      "reuse": true,
+      "sha256": "74fe2e8376d6e5dbf8ff7a81f974b89424cde14cc926516a2228847252f576f0"
+    },
+    {
+      "file": "P008F.mp3",
+      "text": "Dębica, krakowska kępa.",
+      "reuse": true,
+      "sha256": "5577f15cd5262dc3f12da426e083ff8c7cddb4b3921cb899d03a2fdfacb62dd2"
+    },
+    {
+      "file": "P0090.mp3",
+      "text": "Dębica, krakowska szpital.",
+      "reuse": true,
+      "sha256": "b6473cd09d5c27e8b7e41a2c8474ce04011ae8d82e1299518588fc668a25d9a9"
+    },
+    {
+      "file": "P0091.mp3",
+      "text": "Dębica, osiedle matejki.",
+      "reuse": true,
+      "sha256": "5f92ca3ce560b705f6fc5e76b5bb12f09af176e6747710457699e671de3057cf"
+    },
+    {
+      "file": "P0094.mp3",
+      "text": "Dębica, krakowska klasztor.",
+      "reuse": true,
+      "sha256": "ce46b08418c4e9ef62458f4d6f80e9bb82957036e9ce03eb1388ecbd665296b5"
+    },
+    {
+      "file": "P0097.mp3",
+      "text": "Dębica, osiedle matejki.",
+      "reuse": true,
+      "sha256": "5f92ca3ce560b705f6fc5e76b5bb12f09af176e6747710457699e671de3057cf"
+    },
+    {
+      "file": "P0098.mp3",
+      "text": "Dębica, krakowska szpital.",
+      "reuse": true,
+      "sha256": "b6473cd09d5c27e8b7e41a2c8474ce04011ae8d82e1299518588fc668a25d9a9"
+    },
+    {
+      "file": "P0099.mp3",
+      "text": "Dębica, krakowska kępa.",
+      "reuse": true,
+      "sha256": "5577f15cd5262dc3f12da426e083ff8c7cddb4b3921cb899d03a2fdfacb62dd2"
+    },
+    {
+      "file": "P009A.mp3",
+      "text": "Latoszyn, obwodnica, starzyńskiego.",
+      "reuse": true,
+      "sha256": "24bc09488369c1cd8ac68b63ae310be496a613a66cba74d48286e7956182a461"
+    },
+    {
+      "file": "P009B.mp3",
+      "text": "Latoszyn, e40.",
+      "reuse": true,
+      "sha256": "bcdf746a3669d5955a96a7fbdaec45448908ea750df0600b699d90aa16e6042a"
+    },
+    {
+      "file": "P009C.mp3",
+      "text": "Podgrodzie, jeden.",
+      "reuse": true,
+      "sha256": "8784fb8e9eea1d79426a18156aa954e9c6ad052772d8b9b36730485768924549"
+    },
+    {
+      "file": "P009D.mp3",
+      "text": "Podgrodzie, dwa.",
+      "reuse": true,
+      "sha256": "0c3dcf255b90ed0e4fe94aa86b20bacd117ebaf1d26df575aacbd70308204e65"
+    },
+    {
+      "file": "P009E.mp3",
+      "text": "Podgrodzie, pętla.",
+      "reuse": true,
+      "sha256": "5d5a307e54b13d819ce40ffb8932b1de3eb1b4032f7be079da1b0561ff89c6c9"
+    },
+    {
+      "file": "P009F.mp3",
+      "text": "Parkosz.",
+      "reuse": true,
+      "sha256": "44df7d56d29b74c39b607575ca1cf936ed6f04b87d44b7e1a25076e6976a6479"
+    },
+    {
+      "file": "P00A1.mp3",
+      "text": "Parkosz, łabuzie.",
+      "reuse": true,
+      "sha256": "063fe54bfa77c36d633a6963d3ab0766fd547f695a1ee99382ac841b7c4275f3"
+    },
+    {
+      "file": "P00A2.mp3",
+      "text": "Pilzno, lwowska.",
+      "reuse": true,
+      "sha256": "1b3cb641bbaf0b6f92edd3942329863220543d93055895d6249152d3464e59f8"
+    },
+    {
+      "file": "P00A3.mp3",
+      "text": "Pilzno, zajezdnia.",
+      "reuse": true,
+      "sha256": "e2f43fa5165c1b2a6025610101add06544fb091b11aa17b2c3f32ac68e4b00c6"
+    },
+    {
+      "file": "P00B0.mp3",
+      "text": "Jaworze górne, kamienica dolna.",
+      "reuse": true,
+      "sha256": "649150a610eed242d420ea61b438f20032e3621a31405c6d5125856fdf206ce8"
+    },
+    {
+      "file": "P00C1.mp3",
+      "text": "Dębica, Głowackiego poczta.",
+      "reuse": false,
+      "sha256": "01a100942919fba12789f2de712f52970765d9e23e201537416b292d339d8249"
+    },
+    {
+      "file": "P00C2.mp3",
+      "text": "Te ce, Dębica, brama.",
+      "reuse": false,
+      "sha256": "180fc4fba5061a8f1abcb4bd6c41a7bdb164131799d6b5bc04d674fee76f04db"
+    },
+    {
+      "file": "P00C3.mp3",
+      "text": "Pilzno, Bujnowskiego.",
+      "reuse": false,
+      "sha256": "4421d2e806b7e6105637aef10b91019f4ea8309d7e827ee442a0155bdd030afb"
+    },
+    {
+      "file": "P00C4.mp3",
+      "text": "Strzegocice, ce pe en.",
+      "reuse": false,
+      "sha256": "e3bee8d107fa59287e9a92c2c55bc066f28e8098c5c80e90c4e047b2dd949c7b"
+    },
+    {
+      "file": "P00C5.mp3",
+      "text": "Strzegocice.",
+      "reuse": false,
+      "sha256": "9cd1f0b35491092d6b0968c223b2dafb54b3afe9352d8ad0e4d6ccc6db7e8c65"
+    },
+    {
+      "file": "P00C6.mp3",
+      "text": "Bielowy sklep.",
+      "reuse": false,
+      "sha256": "cb90e300bb47c6184e31eee4cc79c54e06382782c1b48db2eb632d563ac04dde"
+    },
+    {
+      "file": "P00C7.mp3",
+      "text": "Jaworze Górne dwa.",
+      "reuse": false,
+      "sha256": "4187fd45e8a91b42e03635fcf18412e194314911d2cb033deba0d32fde1a9e96"
+    },
+    {
+      "file": "P00A0.mp3",
+      "text": "Kamienica dolna.",
+      "reuse": true,
+      "sha256": "1b6f1c0e51e44f100e2ecc920080fa3dcd53bdc3b97499fdb740c605fbdd5048"
+    },
+    {
+      "file": "P00CA.mp3",
+      "text": "Zawadka Brzostecka jeden.",
+      "reuse": false,
+      "sha256": "7d8c2704909b38b814fde1f5aa398ce0b48d9ab93dfa4051acfb16c1ce77a6cc"
+    },
+    {
+      "file": "P00CB.mp3",
+      "text": "Zawadka Brzostecka dwa, Przeczyca.",
+      "reuse": false,
+      "sha256": "4289aba62539c1f97031f0164f6ed628b42807f79640666a7ac2838af0fca61c"
+    },
+    {
+      "file": "P00CC.mp3",
+      "text": "Brzostek.",
+      "reuse": false,
+      "sha256": "6e767e17ef40a27ef7c2857a39f749e728dce69a222e4db3d60d22f96acd3739"
+    },
+    {
+      "file": "P00CD.mp3",
+      "text": "Nawsie Brzosteckie jeden, klub.",
+      "reuse": false,
+      "sha256": "6a552e1a413d5c6b7761fe2279cb3b9a1a2c7d5c4b3c6bea7cfaab77298d3e65"
+    },
+    {
+      "file": "P00CE.mp3",
+      "text": "Nawsie brzosteckie szkoła.",
+      "reuse": false,
+      "sha256": "189e6b6865dd769d3865e7377e0ad9d6844f2cec1beea1ca032c55cc11096a59"
+    },
+    {
+      "file": "P00CF.mp3",
+      "text": "Wola brzostecka klub.",
+      "reuse": false,
+      "sha256": "b01eefbe6fc78e6580dedd3ef458c962fbe3fd48a0d5985b5aa0ee438a2da5c8"
+    },
+    {
+      "file": "P00D0.mp3",
+      "text": "Wola brzostecka dąbie.",
+      "reuse": false,
+      "sha256": "c4e1cd9bd94888a1cef5a2a77f889a33ef5ac6bc555cffc1be0a0025878628f4"
+    },
+    {
+      "file": "P00D1.mp3",
+      "text": "Kamienica górna skrzyżowanie.",
+      "reuse": false,
+      "sha256": "66878a9ef607e46e6bb4542018ed19fcb5e3f646322b8660f6af64dd562eba06"
+    },
+    {
+      "file": "P00D2.mp3",
+      "text": "Kamienica Górna, klub.",
+      "reuse": false,
+      "sha256": "41be290f3b88443685406195241a2a470157e0a5be108ff7f4a22a4ab19cbaf8"
+    },
+    {
+      "file": "P00D3.mp3",
+      "text": "Bączałka skrzyżowanie.",
+      "reuse": false,
+      "sha256": "0f896af07c1f2ffb90900d446071caa61930f570f535d99c63e3c88ba56f94a0"
+    },
+    {
+      "file": "P00D4.mp3",
+      "text": "Bączałka skrzyżowanie.",
+      "reuse": false,
+      "sha256": "0f896af07c1f2ffb90900d446071caa61930f570f535d99c63e3c88ba56f94a0"
+    },
+    {
+      "file": "P00D5.mp3",
+      "text": "Kamienica górna klub.",
+      "reuse": false,
+      "sha256": "02bb3dc39fa49e0c70d71832c4cd65d96c83f1ef6d5777f9200fac4efc723530"
+    },
+    {
+      "file": "P00D6.mp3",
+      "text": "Kamienica górna skrzyżowanie.",
+      "reuse": false,
+      "sha256": "66878a9ef607e46e6bb4542018ed19fcb5e3f646322b8660f6af64dd562eba06"
+    },
+    {
+      "file": "P00D7.mp3",
+      "text": "Wola brzostecka dąbie.",
+      "reuse": false,
+      "sha256": "c4e1cd9bd94888a1cef5a2a77f889a33ef5ac6bc555cffc1be0a0025878628f4"
+    },
+    {
+      "file": "P00D8.mp3",
+      "text": "Wola brzostecka klub.",
+      "reuse": false,
+      "sha256": "b01eefbe6fc78e6580dedd3ef458c962fbe3fd48a0d5985b5aa0ee438a2da5c8"
+    },
+    {
+      "file": "P00D9.mp3",
+      "text": "Nawsie brzosteckie szkoła.",
+      "reuse": false,
+      "sha256": "189e6b6865dd769d3865e7377e0ad9d6844f2cec1beea1ca032c55cc11096a59"
+    },
+    {
+      "file": "P00DA.mp3",
+      "text": "Nawsie Brzosteckie jeden, klub.",
+      "reuse": false,
+      "sha256": "6a552e1a413d5c6b7761fe2279cb3b9a1a2c7d5c4b3c6bea7cfaab77298d3e65"
+    },
+    {
+      "file": "P00DB.mp3",
+      "text": "Brzostek.",
+      "reuse": false,
+      "sha256": "6e767e17ef40a27ef7c2857a39f749e728dce69a222e4db3d60d22f96acd3739"
+    },
+    {
+      "file": "P00DC.mp3",
+      "text": "Zawadka Brzostecka jeden.",
+      "reuse": false,
+      "sha256": "7d8c2704909b38b814fde1f5aa398ce0b48d9ab93dfa4051acfb16c1ce77a6cc"
+    },
+    {
+      "file": "P00DD.mp3",
+      "text": "Zawadka Brzostecka dwa, Przeczyca.",
+      "reuse": false,
+      "sha256": "4289aba62539c1f97031f0164f6ed628b42807f79640666a7ac2838af0fca61c"
+    },
+    {
+      "file": "P00AE.mp3",
+      "text": "Jaworze górne.",
+      "reuse": true,
+      "sha256": "f7b869eec90f96604008201b4c3fc81cf77ac9794afef59371f2ebfad595b71f"
+    },
+    {
+      "file": "P00DF.mp3",
+      "text": "Jaworze Górne dwa.",
+      "reuse": false,
+      "sha256": "4187fd45e8a91b42e03635fcf18412e194314911d2cb033deba0d32fde1a9e96"
+    },
+    {
+      "file": "P00E0.mp3",
+      "text": "Bielowy sklep.",
+      "reuse": false,
+      "sha256": "cb90e300bb47c6184e31eee4cc79c54e06382782c1b48db2eb632d563ac04dde"
+    },
+    {
+      "file": "P00E1.mp3",
+      "text": "Strzegocice.",
+      "reuse": false,
+      "sha256": "9cd1f0b35491092d6b0968c223b2dafb54b3afe9352d8ad0e4d6ccc6db7e8c65"
+    },
+    {
+      "file": "P00E2.mp3",
+      "text": "Strzegocice, ce pe en.",
+      "reuse": false,
+      "sha256": "e3bee8d107fa59287e9a92c2c55bc066f28e8098c5c80e90c4e047b2dd949c7b"
+    },
+    {
+      "file": "P00E3.mp3",
+      "text": "Pilzno, Bujnowskiego.",
+      "reuse": false,
+      "sha256": "4421d2e806b7e6105637aef10b91019f4ea8309d7e827ee442a0155bdd030afb"
+    },
+    {
+      "file": "K7F00.mp3",
+      "text": "Kierunek Bączałka, skrzyżowanie.",
+      "reuse": false,
+      "sha256": "4487448d6ec8e463fc2b36a40deb4a840e6f0b11c2da08cc33d37a08d7a44812"
+    },
+    {
+      "file": "K7F01.mp3",
+      "text": "Kierunek Dębica, Głowackiego poczta.",
+      "reuse": false,
+      "sha256": "afe8c2066214646d2f227575ea9062502705f2aeffbcd2b2a1110620f9bec3eb"
+    }
+  ]
+}

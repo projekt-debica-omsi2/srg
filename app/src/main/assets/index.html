@@ -254,7 +254,7 @@ function parseStops(b,h){const s=h.sections.Prz;if(!s||!s.recSize||!s.count)retu
 function parseVariants(b,h,stopByAddress){const v=h.sections.Vtr;if(!v||!v.recSize||!v.count||v.recSize<32)return[];const variants=[];for(let i=0;i<v.count;i++){const a=v.offset+i*v.recSize;if(a+v.recSize>b.length)break;const code=u16(b,a),variantNo=u16(b,a+2),line=decodeCP852(b.slice(a+4,a+9)).replace(/\0/g,'').trim()||String(code),directionPtr=u32(b,a+9),direction2Ptr=u32(b,a+13),descriptionPtr=u32(b,a+19),segmentCount=u16(b,a+25),routePtr=u32(b,a+27),transport=b[a+31]?String.fromCharCode(b[a+31]):'',routeStops=[],trs=h.sections.Trs,odc=h.sections.Odc;if(trs&&odc&&trs.recSize>=4&&odc.recSize>=10&&routePtr>=trs.offset){for(let j=0;j<segmentCount;j++){const trAddr=routePtr+j*trs.recSize;if(trAddr+4>b.length)break;const odcAddr=u32(b,trAddr);if(odcAddr<odc.offset||odcAddr+10>b.length)continue;const fromAddr=u32(b,odcAddr+2),toAddr=u32(b,odcAddr+6),from=stopByAddress.get(fromAddr),to=stopByAddress.get(toAddr);if(j===0&&from)routeStops.push(from);if(to&&(!routeStops.length||routeStops[routeStops.length-1].address!==to.address))routeStops.push(to)}}variants.push({index:i,address:a,code,variantNo,line,direction:resolveText(b,h,directionPtr),direction2:resolveText(b,h,direction2Ptr),description:resolveText(b,h,descriptionPtr),segmentCount,routePtr,transport,stops:routeStops})}return variants}
 function parseCourses(b,h,variants){const k=h.sections.Krs;if(!k||!k.recSize||!k.count||k.recSize<8)return[];const byAddress=new Map(variants.map(v=>[v.address,v])),courses=[];for(let i=0;i<k.count;i++){const a=k.offset+i*k.recSize;if(a+k.recSize>b.length)break;const variantPtr=u32(b,a),lineCode=u16(b,a+4),courseNo=u16(b,a+6),v=byAddress.get(variantPtr);courses.push({index:i,address:a,variantPtr,variantIndex:v?.index??null,line:v?.line||String(lineCode),courseNo,raw:[...b.slice(a,a+k.recSize)]})}return courses}
 function parse(input){const b=input instanceof Uint8Array?input:new Uint8Array(input),header=parseHeader(b),stops=parseStops(b,header),stopByAddress=new Map(stops.map(s=>[s.address,s])),variants=parseVariants(b,header,stopByAddress),courses=parseCourses(b,header,variants);return{header,stops,variants,courses,bytes:b.length}}
-root.RJParser={parse,parseHeader,decodeCP852,readZ,resolveText,hex,correctedStopStreet};})(window);</script><script src="edition.js"></script><script src="local-timetable.js"></script><script src="local-speech.js"></script><script src="grg-audio-data.js"></script><script src="grg-audio.js"></script><script src="berdechow-audio-data.js"></script><script src="berdechow-audio.js"></script><script src="bundled-rj.js"></script><script src="reviewed-gps.js"></script><script src="user-rj.js"></script><script src="transfers-data.js"></script><script src="pks-rzeszow-data.js"></script><script src="mpk-rzeszow-data.js"></script><script src="rail-rzeszow-data.js"></script><script src="station-rail-data.js"></script><script src="ropczyce-data.js"></script><script src="ropczyce.js"></script><script src="monis-transfers-data.js"></script><script src="monis-transfers.js"></script><script src="transfers.js"></script><script src="mks-debica-data.js"></script><script src="mks-network-data.js"></script><script src="mks-network.js"></script><script src="timetable-sync.js"></script><script src="auto-gps.js"></script><script src="voice-gps.js"></script><script src="road-eta-weights.js"></script><script src="schedule-deviation.js"></script><script src="lcd-cycle.js"></script><script src="lcd-led.js"></script><script>(()=>{'use strict';
+root.RJParser={parse,parseHeader,decodeCP852,readZ,resolveText,hex,correctedStopStreet};})(window);</script><script src="edition.js"></script><script src="local-timetable.js"></script><script src="local-speech.js"></script><script src="grg-audio-data.js"></script><script src="bak-audio-data.js"></script><script src="grg-audio.js"></script><script src="berdechow-audio-data.js"></script><script src="berdechow-audio.js"></script><script src="bundled-rj.js"></script><script src="reviewed-gps.js"></script><script src="user-rj.js"></script><script src="transfers-data.js"></script><script src="pks-rzeszow-data.js"></script><script src="mpk-rzeszow-data.js"></script><script src="rail-rzeszow-data.js"></script><script src="station-rail-data.js"></script><script src="ropczyce-data.js"></script><script src="ropczyce.js"></script><script src="monis-transfers-data.js"></script><script src="monis-transfers.js"></script><script src="transfers.js"></script><script src="mks-debica-data.js"></script><script src="mks-network-data.js"></script><script src="mks-network.js"></script><script src="timetable-sync.js"></script><script src="auto-gps.js"></script><script src="voice-gps.js"></script><script src="road-eta-weights.js"></script><script src="schedule-deviation.js"></script><script src="lcd-cycle.js"></script><script src="lcd-led.js"></script><script>(()=>{'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let vehicleNumber='75';try{const n=localStorage.getItem('srgVehicleNumber');if(/^\d{1,8}$/.test(n||''))vehicleNumber=n}catch(e){}
 const state={nativeGpsCode:'INIT',gpsRequested:false,roadStatus:'GPS NIEURUCHOMIONY',view:'idle',returnView:'idle',menuPage:1,validatorOn:false,volume:90,speaker:'Wewn.',pendingStop:null,routeIndex:0,rj:null,course:null,variant:null,streams:[],serial:null,writer:null,reader:null,connected:false,mode:'mock',selectedDuty:'S-25',dayType:'O',tripChoiceIndex:0,tripChoiceEntries:[],tripChoiceFromNext:false,tripChoiceNoFuture:false,calendarMonth:new Date().getMonth(),calendarYear:new Date().getFullYear(),gpsWatch:null,gpsLast:null,driverLoggedIn:true,driverNumber:'',driverChangeReason:null,courseDepartureAt:null,courseStartedNotified:false};
@@ -2227,7 +2227,7 @@ const MANUAL_DUTIES=[
   {
     "id": "BAK-DEBICA-BACZALKA",
     "label": "BĄK BĄCZAŁKA",
-    "line": "—",
+    "line": "BĄK",
     "trips": [
       {
         "tripNo": 1,
@@ -2735,7 +2735,8 @@ const MANUAL_DUTIES=[
         "routePending": false,
         "serviceDescription": "Codziennie",
         "exactTimesOnly": true,
-        "preserveUnknownTimes": true
+        "preserveUnknownTimes": true,
+        "routeLine": "BĄK"
       },
       {
         "tripNo": 2,
@@ -3246,7 +3247,8 @@ const MANUAL_DUTIES=[
         "routePending": false,
         "serviceDescription": "Codziennie",
         "exactTimesOnly": true,
-        "preserveUnknownTimes": true
+        "preserveUnknownTimes": true,
+        "routeLine": "BĄK"
       },
       {
         "tripNo": 3,
@@ -3754,7 +3756,8 @@ const MANUAL_DUTIES=[
         "routePending": false,
         "serviceDescription": "Codziennie",
         "exactTimesOnly": true,
-        "preserveUnknownTimes": true
+        "preserveUnknownTimes": true,
+        "routeLine": "BĄK"
       },
       {
         "tripNo": 4,
@@ -4265,7 +4268,8 @@ const MANUAL_DUTIES=[
         "routePending": false,
         "serviceDescription": "Codziennie",
         "exactTimesOnly": true,
-        "preserveUnknownTimes": true
+        "preserveUnknownTimes": true,
+        "routeLine": "BĄK"
       },
       {
         "tripNo": 5,
@@ -4773,7 +4777,8 @@ const MANUAL_DUTIES=[
         "routePending": false,
         "serviceDescription": "Codziennie",
         "exactTimesOnly": true,
-        "preserveUnknownTimes": true
+        "preserveUnknownTimes": true,
+        "routeLine": "BĄK"
       },
       {
         "tripNo": 6,
@@ -5295,7 +5300,8 @@ const MANUAL_DUTIES=[
         "routePending": false,
         "serviceDescription": "Codziennie",
         "exactTimesOnly": true,
-        "preserveUnknownTimes": true
+        "preserveUnknownTimes": true,
+        "routeLine": "BĄK"
       }
     ]
   }
@@ -5357,7 +5363,7 @@ function renderDutySelect(){
  }
 
  if(!activeDuties().some(d=>d.id===state.selectedDuty))state.selectedDuty=activeDuties()[0]?.id||'';
- const el=$('#taskItems');if(!el)return;el.innerHTML='';activeDuties().forEach(d=>{const b=document.createElement('button');b.className='taskItem'+(state.selectedDuty===d.id?' active':'');b.textContent=d.label;b.onclick=()=>{state.selectedDuty=d.id;renderDutySelect()};el.appendChild(b)});$('#dutyLine').textContent=state.rj?.localTimetable?[...new Set(dutyEntries(state.selectedDuty).map(c=>c.line))].join(', '):'1';$('#dayType').value=state.dayType;
+ const el=$('#taskItems');if(!el)return;el.innerHTML='';activeDuties().forEach(d=>{const b=document.createElement('button');b.className='taskItem'+(state.selectedDuty===d.id?' active':'');b.textContent=d.label;b.onclick=()=>{state.selectedDuty=d.id;renderDutySelect()};el.appendChild(b)});$('#dutyLine').textContent=state.rj?.localTimetable?[...new Set(dutyEntries(state.selectedDuty).map(c=>c.line))].join(', '):(dutyById(state.selectedDuty)?.line||'1');$('#dayType').value=state.dayType;
 }
 $('#dayType').onchange=e=>{state.dayType=e.target.value;renderDutySelect();};
 function stepDuty(delta){if(state.taskTab==='extra'){const es=extraEntries(),i=es.findIndex(e=>e.id===state.selectedExtra);if(es.length)state.selectedExtra=es[(i+delta+es.length)%es.length].id;renderExtraChoices();return;}
@@ -5931,7 +5937,7 @@ function manualCourseEntries(){if(state.rj?.localTimetable)return state.rj.cours
  if(c.routeStops&&state.rj){
    let v=state.rj.variants.find(v=>v.srgDutyCourse===c.index);
    if(!v){const used=new Set(state.rj.variants.map(v=>v.index));index=c.variantIndex;while(used.has(index))index++;
-     v={index,srgDutyCourse:c.index,line:'—',code:c.task+'-'+c.tripNo,variantNo:c.tripNo,stops:c.routeStops.map(stop=>({...stop}))};
+     v={index,srgDutyCourse:c.index,line:c.routeLine||'—',code:c.task+'-'+c.tripNo,variantNo:c.tripNo,stops:c.routeStops.map(stop=>({...stop}))};
      state.rj.variants.push(v);
    }
    index=v.index;
