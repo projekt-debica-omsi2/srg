@@ -11,4 +11,9 @@ Testy: JUnit harmonogramu i świeżości telemetrycznej, regresje automatycznych
 
 Format TXT zamiast .011 jest osobnym, odłożonym zadaniem dla 1.5.10. Nie jest częścią tego wydania. Lokalne edytory i surowe ślady GPS nie zostały dodane do repozytorium.
 
-Po odzyskaniu internetu sterownik od razu ponawia wysy�anie najnowszego stanu kursu i �wie�ego GPS. Bez �wie�ej pozycji wysy�a stan kursu i prosi o nowy pomiar; starych wsp�rz�dnych nie oznacza jako aktualne. Zwyk�e ponawianie co 5/15 sekund pozostaje aktywne tak�e przy awarii samego serwera.
+Po odzyskaniu internetu sterownik od razu ponawia wysyłanie najnowszego stanu kursu i świeżego GPS. Bez świeżej pozycji wysyła stan kursu i prosi o nowy pomiar; starych współrzędnych nie oznacza jako aktualne. Zwykłe ponawianie co 5/15 sekund pozostaje aktywne także przy awarii samego serwera.
+Migracja numeru: Ustawienia → Serwer / GPS → Migracja numeru taborowego.
+Na starym urządzeniu pokaż QR; na nowym, bez rezerwacji i z włączonym połączeniem z tym samym serwerem, zeskanuj go i potwierdź.
+QR wygasa po 24 godzinach; wygenerowanie kolejnego unieważnia poprzedni. Otwarty ekran QR odświeża go po wygaśnięciu.
+Serwer przenosi numer i nazwę profilu atomowo. Stare urządzenie traci uprawnienia, a po następnym żądaniu wyłącza udostępnianie. Nie przenosimy starego GPS ani aktywnego kursu.
+Migracja wymaga internetu podczas generowania i odebrania kodu. Stary telefon może być offline podczas skanowania.

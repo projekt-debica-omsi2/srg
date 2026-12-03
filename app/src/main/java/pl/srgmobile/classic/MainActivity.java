@@ -246,6 +246,7 @@ public final class MainActivity extends Activity implements LocationListener {
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
+        if(fleet!=null&&fleet.migrationResult(requestCode,resultCode,data))return;
         if(requestCode==47){
             if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
             final android.net.Uri uri=data.getData();

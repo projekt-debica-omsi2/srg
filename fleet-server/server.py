@@ -20,11 +20,13 @@ class Fleet:
   with self.connect() as c:
    if not c.execute('SELECT value FROM settings WHERE key="admin_hash"').fetchone():
     password=secrets.token_urlsafe(20);c.execute('INSERT INTO settings VALUES("admin_hash",?)',(self.digest(password),));(self.directory/'LOGOWANIE.txt').write_text('Panel lokalny: http://127.0.0.1:8790\nLogin: admin\nHasło: '+password+'\nNie publikuj tego pliku ani bazy SQL.\n',encoding='utf-8')
+  with self.connect() as c:c.executescript('CREATE TABLE IF NOT EXISTS migrations(device TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,expires REAL NOT NULL);CREATE TABLE IF NOT EXISTS migrated_devices(device TEXT PRIMARY KEY);CREATE TABLE IF NOT EXISTS migration_receipts(token_hash TEXT PRIMARY KEY,device TEXT NOT NULL,expires REAL NOT NULL);')
  def connect(self):
   c=sqlite3.connect(self.db,timeout=10,factory=Connection);c.row_factory=sqlite3.Row;return c
  @staticmethod
  def digest(s):return hashlib.sha256(s.encode()).hexdigest()
  def auth_device(self,c,d):
+  if c.execute('SELECT 1 FROM migrated_devices WHERE device=?',(d.get('device'),)).fetchone():raise PermissionError('Numer przeniesiono na inne urządzenie')
   row=c.execute('SELECT * FROM vehicles WHERE device=?',(d.get('device'),)).fetchone()
   if not row or not hmac.compare_digest(row['secret_hash'],self.digest(str(d.get('secret','')))):raise ValueError('Nieprawidłowy klucz sterownika')
   return row
@@ -38,7 +40,41 @@ class Fleet:
     if old['number']!=number:raise ValueError('Ten sterownik ma już numer '+old['number']+'. Administrator może zwolnić rezerwację.')
    try:c.execute('INSERT INTO vehicles(device,secret_hash,number,display) VALUES(?,?,?,?) ON CONFLICT(device) DO UPDATE SET display=excluded.display',(device,self.digest(secret),number,display))
    except sqlite3.IntegrityError:raise FileExistsError('Numer jest już zarezerwowany, także gdy pojazd jest offline')
+   if not old:
+    c.execute('DELETE FROM migrations WHERE device=?',(device,))
+    c.execute('DELETE FROM migrated_devices WHERE device=?',(device,))
   return {'number':number,'display':display,'reserved':True}
+ def migration_create(self,d):
+  now=time.time()
+  with self.connect() as c:
+   c.execute('BEGIN IMMEDIATE');row=self.auth_device(c,d)
+   token=secrets.token_urlsafe(32);expires=now+86400
+   c.execute('DELETE FROM migrations WHERE expires<=?',(now,))
+   c.execute('INSERT OR REPLACE INTO migrations VALUES(?,?,?)',(row['device'],self.digest(token),expires))
+  return {'migrationToken':token,'number':row['number'],'expiresAt':int(expires*1000)}
+ def migration_claim(self,d):
+  device=str(d.get('device',''));secret=str(d.get('secret',''));token=str(d.get('migrationToken',''))
+  if not 16<=len(device)<=128 or not 32<=len(secret)<=128 or not 32<=len(token)<=128:raise ValueError('Nieprawidłowy kod migracji')
+  with self.connect() as c:
+   c.execute('BEGIN IMMEDIATE')
+   receipt=c.execute('SELECT * FROM migration_receipts WHERE token_hash=?',(self.digest(token),)).fetchone()
+   if receipt and receipt['device']==device and receipt['expires']>time.time():
+    row=self.auth_device(c,d)
+    return {'number':row['number'],'display':row['display'],'migrated':True}
+   migration=c.execute('SELECT * FROM migrations WHERE token_hash=?',(self.digest(token),)).fetchone()
+   if not migration or migration['expires']<=time.time():raise ValueError('Kod wygasł lub został już wykorzystany')
+   if migration['device']==device:raise ValueError('Zeskanuj kod na nowym urządzeniu')
+   if c.execute('SELECT 1 FROM vehicles WHERE device=?',(device,)).fetchone():raise ValueError('Nowy telefon ma już zarezerwowany numer')
+   row=c.execute('SELECT * FROM vehicles WHERE device=?',(migration['device'],)).fetchone()
+   if not row:raise ValueError('Numer nie jest już dostępny')
+   c.execute('UPDATE vehicles SET device=?,secret_hash=?,last_seen=NULL,position_seen=NULL,payload=NULL,sharing=0,stop_mode=NULL WHERE device=?',(device,self.digest(secret),row['device']))
+   c.execute('INSERT OR IGNORE INTO migrated_devices VALUES(?)',(row['device'],))
+   c.execute('DELETE FROM migrated_devices WHERE device=?',(device,))
+   c.execute('DELETE FROM migrations WHERE device=?',(row['device'],))
+   c.execute('DELETE FROM migration_receipts WHERE expires<=?',(time.time(),))
+   c.execute('INSERT INTO migration_receipts VALUES(?,?,?)',(self.digest(token),device,migration['expires']))
+  self.sessions={k:v for k,v in self.sessions.items() if v.get('device')!=row['device']}
+  return {'number':row['number'],'display':row['display'],'migrated':True}
  def telemetry(self,d):
   p=d.get('payload',{});lat=p.get('lat');lon=p.get('lon');accuracy=p.get('accuracy');age=p.get('ageMs')
   if not isinstance(p,dict) or not isinstance(lat,(int,float)) or not isinstance(lon,(int,float)) or not -90<=lat<=90 or not -180<=lon<=180 or not isinstance(accuracy,(int,float)) or not 0<=accuracy<=10000 or not isinstance(age,(int,float)) or not 0<=age<=30000:raise ValueError('Brak świeżej prawidłowej pozycji GPS')
@@ -118,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
      if not row or not hmac.compare_digest(row['secret_hash'],f.digest(str(d.get('password','')))):return self.answer(401,{'error':'Błędny numer lub klucz kierowcy'})
      s={'role':'driver','device':row['device'],'expires':now+28800}
     token=secrets.token_urlsafe(32);f.sessions[token]=s;return self.answer(200,{'ok':True},{'Set-Cookie':'srg='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'})
+   if self.path=='/api/migration/create':return self.answer(200,f.migration_create(d))
+   if self.path=='/api/migration/claim':return self.answer(200,f.migration_claim(d))
    if self.path=='/api/reserve':return self.answer(200,f.reserve(d))
    if self.path=='/api/heartbeat':return self.answer(200,f.heartbeat(d))
    if self.path=='/api/telemetry':return self.answer(200,f.telemetry(d))
@@ -130,6 +168,7 @@ class Handler(BaseHTTPRequestHandler):
     with f.connect() as c:c.execute('DELETE FROM vehicles WHERE number=?',(str(d.get('number','')),))
     return self.answer(200,{'ok':True})
    return self.answer(404,{'error':'Nie znaleziono'})
+  except PermissionError as e:self.answer(410,{'error':str(e),'migrated':True})
   except FileExistsError as e:self.answer(409,{'error':str(e)})
   except (ValueError,TypeError,KeyError) as e:self.answer(400,{'error':str(e)})
   except Exception:self.answer(500,{'error':'Błąd serwera'})
