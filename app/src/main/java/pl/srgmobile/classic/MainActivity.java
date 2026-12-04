@@ -73,6 +73,7 @@ public final class MainActivity extends Activity implements LocationListener {
         super.onCreate(state);
         requested = getPreferences(MODE_PRIVATE).getBoolean("gps_requested", false);
         if (state != null) requested = state.getBoolean("gps_requested", requested);
+        getSharedPreferences("gps-control",MODE_PRIVATE).edit().putBoolean("enabled",requested).apply();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         gps = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         chimeIndex = 1; // Jedyny dzwonek B2-E4-C4
@@ -453,6 +454,7 @@ public final class MainActivity extends Activity implements LocationListener {
 
     private void storeRequested() {
         getPreferences(MODE_PRIVATE).edit().putBoolean("gps_requested", requested).apply();
+        getSharedPreferences("gps-control",MODE_PRIVATE).edit().putBoolean("enabled",requested).apply();
     }
     private boolean hasFinePermission() {
         return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -497,22 +499,27 @@ public final class MainActivity extends Activity implements LocationListener {
     }
     private void refreshFleetGps() {
         if(!requested||fleet==null||!fleet.isSharingEnabled()||!hasFinePermission()||!gpsEnabled())return;
+        Location serviceFix=CourseGpsService.latestFix();
+        if(serviceFix!=null&&GpsFixAge.fresh(android.os.SystemClock.elapsedRealtimeNanos(),serviceFix.getElapsedRealtimeNanos())){
+            if(!listening)startGpsNative();
+            onLocationChanged(serviceFix);return;
+        }
         if(!listening){startGpsNative();if(!listening)return;}
         if(lastFixAt>0&&android.os.SystemClock.elapsedRealtime()-lastFixAt<30000)return;
         cancelFleetGpsProbe();
-        android.util.Log.i("SRG-Fleet","One-minute GPS watchdog: requesting a fresh satellite fix");
+        android.util.Log.i("SRG-Fleet","GPS watchdog: requesting a fresh satellite fix");
         try{
             gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,this,Looper.getMainLooper());
             if(android.os.Build.VERSION.SDK_INT>=30){
                 android.os.CancellationSignal signal=new android.os.CancellationSignal();fleetGpsCancellation=signal;
                 gps.getCurrentLocation(LocationManager.GPS_PROVIDER,signal,command->handler.post(command),loc->{
                     if(fleetGpsCancellation==signal)fleetGpsCancellation=null;
-                    if(requested&&fleet!=null&&fleet.isSharingEnabled()&&loc!=null)fleet.onLocation(loc);
+                    if(requested&&fleet!=null&&fleet.isSharingEnabled()&&loc!=null)onLocationChanged(loc);
                 });
                 handler.postDelayed(()->{if(fleetGpsCancellation==signal){signal.cancel();fleetGpsCancellation=null;}},45000);
             }else{
                 LocationListener probe=new LocationListener(){
-                    @Override public void onLocationChanged(Location loc){if(requested&&fleet!=null&&fleet.isSharingEnabled()&&loc!=null)fleet.onLocation(loc);if(fleetGpsProbe==this)cancelFleetGpsProbe();}
+                    @Override public void onLocationChanged(Location loc){if(requested&&fleet!=null&&fleet.isSharingEnabled()&&loc!=null)MainActivity.this.onLocationChanged(loc);if(fleetGpsProbe==this)cancelFleetGpsProbe();}
                     @Override public void onStatusChanged(String p,int s,Bundle b){}
                     @Override public void onProviderEnabled(String p){}
                     @Override public void onProviderDisabled(String p){}
@@ -595,9 +602,10 @@ public final class MainActivity extends Activity implements LocationListener {
     @Override public void onLocationChanged(Location loc) {
         if (!requested || !listening || loc == null) return;
         if (!loc.hasAccuracy()) return;
+        if(!GpsFixAge.fresh(android.os.SystemClock.elapsedRealtimeNanos(),loc.getElapsedRealtimeNanos()))return;
         if(fleet!=null)fleet.onLocation(loc);
         receivedFix = true;
-        lastFixAt = android.os.SystemClock.elapsedRealtime();
+        lastFixAt = loc.getElapsedRealtimeNanos()/1000000L;
         String speed = loc.hasSpeed() ? Float.toString(loc.getSpeed()) : "null";
         String direction = loc.hasBearing() ? Float.toString(loc.getBearing()) : "null";
         String sats = satellitesUsed < 0 ? "null" : Integer.toString(satellitesUsed);

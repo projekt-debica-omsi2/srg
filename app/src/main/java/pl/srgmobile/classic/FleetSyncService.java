@@ -13,7 +13,7 @@ public final class FleetSyncService extends Service {
   NotificationManager nm=getSystemService(NotificationManager.class);
   nm.createNotificationChannel(new NotificationChannel("fleet_sync","Udostępnianie kursu",NotificationManager.IMPORTANCE_LOW));
   PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-  startForeground(8793,new Notification.Builder(this,"fleet_sync").setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("SRGMobile — udostępnianie kursu").setContentText("Stan kursu co 5 sekund; kontrola GPS co minutę. Wyłącz udostępnianie w ustawieniach, aby zatrzymać.").setContentIntent(open).setOngoing(true).build());
+  startForeground(8793,new Notification.Builder(this,"fleet_sync").setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("SRGMobile — udostępnianie kursu").setContentText("Stan kursu co 5 sekund; kontrola GPS co 15 sekund. Wyłącz udostępnianie w ustawieniach, aby zatrzymać.").setContentIntent(open).setOngoing(true).build());
   lock=((PowerManager)getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"SRGMobile:FleetSync");lock.acquire();
  }
  @Override public int onStartCommand(Intent intent,int flags,int id){return START_NOT_STICKY;}

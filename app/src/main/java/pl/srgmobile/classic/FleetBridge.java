@@ -67,6 +67,8 @@ public final class FleetBridge {
    boolean course=p!=null&&!p.isNull("duty")&&!p.optString("duty").isEmpty();
    long now=android.os.SystemClock.elapsedRealtime();if(lastTick!=0&&now-lastTick<(course?5000:15000))return;lastTick=now;
    android.location.Location fix=lastLocation;
+   android.location.Location serviceFix=CourseGpsService.latestFix();
+   if(serviceFix!=null&&(fix==null||serviceFix.getElapsedRealtimeNanos()>fix.getElapsedRealtimeNanos()))fix=serviceFix;
    if(p!=null&&fix!=null){long age=(android.os.SystemClock.elapsedRealtimeNanos()-fix.getElapsedRealtimeNanos())/1000000L;
     FleetTelemetry.fix(p,fix.getLatitude(),fix.getLongitude(),fix.getAccuracy(),age,System.currentTimeMillis());
    }
