@@ -8110,11 +8110,11 @@
     {
      "id": 288,
      "name": "ZWIERNIK GRANICA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.956056,
+     "lon": 21.205389,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°57'21.8\"N 21°12'19.4\"E (Zwiernik Granica)",
      "sourceName": "Zwiernik Granica"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    288,
     289,
     290,
     291,
@@ -12344,11 +12343,11 @@
     {
      "id": 288,
      "name": "ZWIERNIK GRANICA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.956056,
+     "lon": 21.205389,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°57'21.8\"N 21°12'19.4\"E (Zwiernik Granica)",
      "sourceName": "Zwiernik Granica"
     },
     {
@@ -12583,7 +12582,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    288,
     289,
     290,
     291,
@@ -32518,11 +32516,11 @@
     {
      "id": 284,
      "name": "ZWIERNIK GRANICA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.956056,
+     "lon": 21.205389,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°57'21.8\"N 21°12'19.4\"E (Zwiernik Granica)",
      "sourceName": "Zwiernik Granica"
     },
     {
@@ -32556,8 +32554,7 @@
     280,
     281,
     282,
-    283,
-    284
+    283
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
