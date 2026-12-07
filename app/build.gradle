@@ -12,8 +12,8 @@ android {
         applicationId gpsTestEdition ? 'pl.srgmobile.testgps' : testEdition ? 'pl.srgmobile.test' : publicEdition ? 'pl.srgmobile.publicapp' : 'pl.srgmobile.classic.lcd23'
         minSdk 26
         targetSdk 34
-        versionCode 1151200
-        versionName '1.5.12'
+        versionCode 1151300
+        versionName '1.5.13'
         if (gpsTestEdition) versionNameSuffix '-testgps'
         else if (testEdition) versionNameSuffix '-test'
         buildConfigField 'boolean', 'SRG_PUBLIC', publicEdition.toString()
