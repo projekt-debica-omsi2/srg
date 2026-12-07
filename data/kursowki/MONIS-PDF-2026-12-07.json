@@ -8130,11 +8130,11 @@
     {
      "id": 290,
      "name": "ŁĘKI GÓRNE GRANICA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.967833,
+     "lon": 21.203639,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°58'04.2\"N 21°12'13.1\"E (Łęki Górne Granica)",
      "sourceName": "Łęki Górne Granica"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    290,
     291,
     292,
     293,
@@ -12362,11 +12361,11 @@
     {
      "id": 290,
      "name": "ŁĘKI GÓRNE GRANICA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.967833,
+     "lon": 21.203639,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°58'04.2\"N 21°12'13.1\"E (Łęki Górne Granica)",
      "sourceName": "Łęki Górne Granica"
     },
     {
@@ -12581,7 +12580,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    290,
     291,
     292,
     293,
@@ -32494,11 +32492,11 @@
     {
      "id": 282,
      "name": "ŁĘKI GÓRNE GRANICA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.967833,
+     "lon": 21.203639,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°58'04.2\"N 21°12'13.1\"E (Łęki Górne Granica)",
      "sourceName": "Łęki Górne Granica"
     },
     {
@@ -32550,8 +32548,7 @@
     278,
     279,
     280,
-    281,
-    282
+    281
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
