@@ -402,6 +402,12 @@ def main():
                 stops.append({**{k2: v2 for k2, v2 in rec.items() if k2 not in ('newStop', 'registryKey')},
                               'sourceName': src_name})
                 times.append(dep or arr)
+            if t['line'] == '3':
+                # Użytkownik 2026-12-07: „wyjeb zurta i technikum” — Zwiernik kończy/zaczyna na Dębica DA.
+                da = [j for j, s in enumerate(stops) if s['id'] in (1, 68)]
+                assert len(da) == 1, (no, da)
+                sl = slice(da[0], None) if t['direction'] != 'POWRÓT' else slice(0, da[0] + 1)
+                stops, times = stops[sl], times[sl]
             mins = [minutes(x) for x in times]
             assert all(b >= a for a, b in zip(mins, mins[1:])), ('czasy nie rosną', t['line'], no)
             assert len(stops) >= 2

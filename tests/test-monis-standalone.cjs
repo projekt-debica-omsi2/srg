@@ -25,7 +25,9 @@ for(const c of ctx.standalone){
 const byId=id=>ctx.standalone.find(c=>c.id===id);
 assert.equal(byId('MONIS-503-T-741').startTime,'13:21');assert.equal(byId('MONIS-503-T-741').endTime,'14:33');
 assert.equal(byId('MONIS-500-P-708').startTime,'04:30');assert.equal(byId('MONIS-500-P-708').endTime,'05:25');
-assert.equal(byId('MONIS-3-P-335').routeStops.length,28);
+// Zwiernik: bez ZURT/Technikum/Placu Gryfitów — start i koniec na Dębica DA (polecenie użytkownika).
+assert.equal(byId('MONIS-3-P-335').routeStops.length,26);assert.equal(byId('MONIS-3-P-335').endTime,'07:20');
+assert.equal(byId('MONIS-3-T-352').routeStops[0].name,'DĘBICA DWORZEC AUTOBUSOWY');assert.equal(byId('MONIS-3-T-352').startTime,'15:15');
 // Aktualny kurs 07:15 Dębica → Rzeszów (pks-debica.pl): godziny tylko z tablic, reszta pusta.
 const k=byId('MONIS-DR-T-0715-Dn');
 assert(k);assert.equal(k.startTime,'07:15');assert.equal(k.routeStops.length,30);
