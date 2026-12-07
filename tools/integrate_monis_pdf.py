@@ -249,6 +249,10 @@ USER_GPS = {
     289: (49.961639, 21.201111, 'GPS od użytkownika 2026-12-07: 49°57\'41.9"N 21°12\'04.0"E (Zwiernik nż)'),
     282: (49.967833, 21.203639, 'GPS od użytkownika 2026-12-07: 49°58\'04.2"N 21°12\'13.1"E (Łęki Górne Granica)'),
     290: (49.967833, 21.203639, 'GPS od użytkownika 2026-12-07: 49°58\'04.2"N 21°12\'13.1"E (Łęki Górne Granica)'),
+    247: (49.867349, 21.410979, 'GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Klecia'),
+    250: (49.866125, 21.411169, 'GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Brzostku/Bączałki/Dębicy'),
+    248: (49.86036, 21.4108031, 'GPS od użytkownika 2026-12-07: Klecie Szkoła'),
+    251: (49.86036, 21.4108031, 'GPS od użytkownika 2026-12-07: Klecie Szkoła'),
     281: (49.974472, 21.208667, 'GPS od użytkownika 2026-12-07: 49°58\'28.1"N 21°12\'31.2"E (Łęki Górne Skrzyżowanie)'),
     291: (49.974472, 21.208667, 'GPS od użytkownika 2026-12-07: 49°58\'28.1"N 21°12\'31.2"E (Łęki Górne Skrzyżowanie)'),
 }
@@ -473,6 +477,20 @@ def main():
                 'source': 'Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika',
                 'exactTimesOnly': True, 'preserveUnknownTimes': True, 'routePending': False,
             })
+    # Brzostek Podklecie (Mostek) ma dwa stanowiska (GPS od użytkownika 2026-12-07): przed Kleciem
+    # „w stronę Klecia” = 247, po Kleciu „w stronę Brzostku/Bączałki/Dębicy” = 250. Klecie Szkoła 248/251.
+    for c in courses:
+        if c['routeLine'] != '503':
+            continue
+        st = c['routeStops']
+        for j, s in enumerate(st):
+            if s['id'] not in (247, 250):
+                continue
+            nxt = st[j + 1]['id'] if j + 1 < len(st) else None
+            want = 247 if nxt in (248, 251) else 250
+            st[j] = {**{k2: v2 for k2, v2 in registry[want].items() if k2 not in ('newStop', 'registryKey')},
+                     'sourceName': s['sourceName']}
+        c['gpsMissingStopIds'] = sorted({s['id'] for s in st if s['lat'] is None})
     courses += pks_courses(ROUTES)
     courses += pilzno_zwiernik_courses(next(c for c in courses if c['id'] == 'MONIS-3-T-352'))
     courses.sort(key=lambda c: (minutes(c['startTime']), c['routeLine'], c['tripNo']))

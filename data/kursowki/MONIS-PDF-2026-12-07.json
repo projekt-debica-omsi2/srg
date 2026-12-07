@@ -8706,28 +8706,25 @@
     {
      "id": 247,
      "name": "BRZOSTEK PODKLECIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.867349,
+     "lon": 21.410979,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Klecia",
      "sourceName": "Brzostek Podklecie"
     },
     {
      "id": 248,
      "name": "KLECIE SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.86036,
+     "lon": 21.4108031,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Klecie Szkoła",
      "sourceName": "Klecie szkoła"
     }
    ],
-   "gpsMissingStopIds": [
-    247,
-    248
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -10428,33 +10425,33 @@
      "sourceName": "Brzostek"
     },
     {
-     "id": 250,
+     "id": 247,
      "name": "BRZOSTEK PODKLECIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.867349,
+     "lon": 21.410979,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Klecia",
      "sourceName": "Brzostek Podklecie"
     },
     {
      "id": 251,
      "name": "KLECIE SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.86036,
+     "lon": 21.4108031,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Klecie Szkoła",
      "sourceName": "Klecie szkoła"
     },
     {
      "id": 250,
      "name": "BRZOSTEK PODKLECIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.866125,
+     "lon": 21.411169,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Brzostku/Bączałki/Dębicy",
      "sourceName": "Brzostek Podklecie"
     },
     {
@@ -10698,10 +10695,7 @@
      "sourceName": "Dębica ul. Głowackiego D. A."
     }
    ],
-   "gpsMissingStopIds": [
-    250,
-    251
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -26069,31 +26063,31 @@
     {
      "id": 247,
      "name": "BRZOSTEK PODKLECIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.867349,
+     "lon": 21.410979,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Klecia",
      "sourceName": "Brzostek Podklecie"
     },
     {
      "id": 248,
      "name": "KLECIE SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.86036,
+     "lon": 21.4108031,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Klecie Szkoła",
      "sourceName": "Klecie szkoła"
     },
     {
-     "id": 247,
+     "id": 250,
      "name": "BRZOSTEK PODKLECIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.866125,
+     "lon": 21.411169,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Brzostku/Bączałki/Dębicy",
      "sourceName": "Brzostek Podklecie"
     },
     {
@@ -26177,10 +26171,7 @@
      "sourceName": "Bączałka"
     }
    ],
-   "gpsMissingStopIds": [
-    247,
-    248
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -29182,31 +29173,31 @@
     {
      "id": 247,
      "name": "BRZOSTEK PODKLECIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.867349,
+     "lon": 21.410979,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Klecia",
      "sourceName": "Brzostek Podklecie"
     },
     {
      "id": 248,
      "name": "KLECIE SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.86036,
+     "lon": 21.4108031,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Klecie Szkoła",
      "sourceName": "Klecie szkoła"
     },
     {
-     "id": 247,
+     "id": 250,
      "name": "BRZOSTEK PODKLECIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.866125,
+     "lon": 21.411169,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Brzostku/Bączałki/Dębicy",
      "sourceName": "Brzostek Podklecie"
     },
     {
@@ -29290,10 +29281,7 @@
      "sourceName": "Bączałka"
     }
    ],
-   "gpsMissingStopIds": [
-    247,
-    248
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -29818,21 +29806,21 @@
     {
      "id": 251,
      "name": "KLECIE SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.86036,
+     "lon": 21.4108031,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Klecie Szkoła",
      "sourceName": "Klecie szkoła"
     },
     {
      "id": 250,
      "name": "BRZOSTEK PODKLECIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.866125,
+     "lon": 21.411169,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Brzostku/Bączałki/Dębicy",
      "sourceName": "Brzostek Podklecie"
     },
     {
@@ -30076,10 +30064,7 @@
      "sourceName": "Dębica ul. Głowackiego D. A."
     }
    ],
-   "gpsMissingStopIds": [
-    250,
-    251
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -32558,21 +32543,21 @@
     {
      "id": 251,
      "name": "KLECIE SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.86036,
+     "lon": 21.4108031,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Klecie Szkoła",
      "sourceName": "Klecie szkoła"
     },
     {
      "id": 250,
      "name": "BRZOSTEK PODKLECIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.866125,
+     "lon": 21.411169,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: Brzostek Mostek (Podklecie), w stronę Brzostku/Bączałki/Dębicy",
      "sourceName": "Brzostek Podklecie"
     },
     {
@@ -32816,10 +32801,7 @@
      "sourceName": "Dębica ul. Głowackiego D. A."
     }
    ],
-   "gpsMissingStopIds": [
-    250,
-    251
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
