@@ -287,7 +287,7 @@ def route_index(route, pks_name):
     return hits[0]
 
 
-def pks_courses(routes):
+def pks_courses(routes, lokalny=None):
     """Aktualne kursy MONIS Dębica/Ropczyce – Rzeszów z tablic pks-debica.pl.
     Godziny tylko tam, gdzie podaje je tablica; pozostałe przystanki trasy bez godziny (null)."""
     d = json.loads(PKS_JSON.read_text(encoding='utf-8'))
@@ -311,6 +311,11 @@ def pks_courses(routes):
             assert max(known) <= last, (key, c)
             sel = route[first:last + 1]
             times = [known.get(first + j) for j in range(len(sel))]
+            if lokalny and rdir == 'TAM' and not to_ropczyce and c['code'].startswith('6'):
+                # Użytkownik 2026-12-07: „w tygodniu z głównego DA w Rzeszowie, w sobotę tylko z lokalnego”
+                # (tablice: sobotnie powroty tylko z Dworca Lokalnego) — sobotnie kursy kończą na Lokalnym.
+                cut = next(j for j, (_, rec) in enumerate(sel) if rec['id'] == 32) + 1
+                sel, times = sel[:cut] + [('Rzeszów Dworzec Lokalny', lokalny)], times[:cut] + [None]
             stops = [{**{k2: v2 for k2, v2 in rec.items() if k2 not in ('newStop', 'registryKey')},
                       'sourceName': src} for src, rec in sel]
             kt = [t for t in times if t]
@@ -491,7 +496,10 @@ def main():
             st[j] = {**{k2: v2 for k2, v2 in registry[want].items() if k2 not in ('newStop', 'registryKey')},
                      'sourceName': s['sourceName']}
         c['gpsMissingStopIds'] = sorted({s['id'] for s in st if s['lat'] is None})
-    courses += pks_courses(ROUTES)
+    kl = known[33]   # Rzeszów Dworzec Lokalny, stanowisko w stronę Rzeszowa (jak w kursach SRG)
+    courses += pks_courses(ROUTES, {'id': 33, 'name': kl['name'], 'lat': kl['lat'], 'lon': kl['lon'],
+                                    'gpsVerified': False, 'gpsSource': kl['source'],
+                                    'gpsStatus': 'współrzędne istniejącego przystanku SRG'})
     courses += pilzno_zwiernik_courses(next(c for c in courses if c['id'] == 'MONIS-3-T-352'))
     courses.sort(key=lambda c: (minutes(c['startTime']), c['routeLine'], c['tripNo']))
     for i, c in enumerate(courses):

@@ -3761,7 +3761,7 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "Rzeszów",
    "from": "Dębica ul. Głowackiego Dworzec Autobusowy",
-   "to": "Rzeszów D.A. ul. Grottgera",
+   "to": "Rzeszów Dworzec Lokalny",
    "startTime": "06:00",
    "endTime": "06:56",
    "endTimeIsLastKnown": true,
@@ -3795,7 +3795,6 @@
     "06:52",
     null,
     "06:56",
-    null,
     null,
     null,
     null
@@ -4082,29 +4081,17 @@
      "sourceName": "Rzeszów Krakowska Szpital"
     },
     {
-     "id": 343,
-     "name": "RZESZÓW PIŁSUDSKIEGO URZĄD MARSZAŁKOWSKI",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Rzeszów Piłsudskiego U.Marszałkowski"
-    },
-    {
-     "id": 34,
-     "name": "RZESZÓW DWORZEC AUTOBUSOWY",
-     "lat": 50.04214,
-     "lon": 22.00312,
+     "id": 33,
+     "name": "RZESZÓW DWORZEC LOKALNY",
+     "lat": 50.04273,
+     "lon": 21.99384,
      "gpsVerified": false,
      "gpsSource": "edytor tras S-24!:2",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Rzeszów D.A. ul. Grottgera"
+     "sourceName": "Rzeszów Dworzec Lokalny"
     }
    ],
-   "gpsMissingStopIds": [
-    343
-   ],
+   "gpsMissingStopIds": [],
    "source": "Tablice przystankowe pks-debica.pl (informacja MONIS), pobrane 2026-12-07; godziny tylko dla przystanków z tablic",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -14470,7 +14457,7 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "Rzeszów",
    "from": "Dębica ul. Głowackiego Dworzec Autobusowy",
-   "to": "Rzeszów D.A. ul. Grottgera",
+   "to": "Rzeszów Dworzec Lokalny",
    "startTime": "08:30",
    "endTime": "09:26",
    "endTimeIsLastKnown": true,
@@ -14504,7 +14491,6 @@
     "09:22",
     null,
     "09:26",
-    null,
     null,
     null,
     null
@@ -14791,29 +14777,17 @@
      "sourceName": "Rzeszów Krakowska Szpital"
     },
     {
-     "id": 343,
-     "name": "RZESZÓW PIŁSUDSKIEGO URZĄD MARSZAŁKOWSKI",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Rzeszów Piłsudskiego U.Marszałkowski"
-    },
-    {
-     "id": 34,
-     "name": "RZESZÓW DWORZEC AUTOBUSOWY",
-     "lat": 50.04214,
-     "lon": 22.00312,
+     "id": 33,
+     "name": "RZESZÓW DWORZEC LOKALNY",
+     "lat": 50.04273,
+     "lon": 21.99384,
      "gpsVerified": false,
      "gpsSource": "edytor tras S-24!:2",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Rzeszów D.A. ul. Grottgera"
+     "sourceName": "Rzeszów Dworzec Lokalny"
     }
    ],
-   "gpsMissingStopIds": [
-    343
-   ],
+   "gpsMissingStopIds": [],
    "source": "Tablice przystankowe pks-debica.pl (informacja MONIS), pobrane 2026-12-07; godziny tylko dla przystanków z tablic",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -22395,7 +22369,7 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "Rzeszów",
    "from": "Ropczyce Zielona D.A.",
-   "to": "Rzeszów D.A. ul. Grottgera",
+   "to": "Rzeszów Dworzec Lokalny",
    "startTime": "12:00",
    "endTime": "12:33",
    "endTimeIsLastKnown": true,
@@ -22418,7 +22392,6 @@
     "12:28",
     null,
     "12:33",
-    null,
     null,
     null,
     null
@@ -22595,29 +22568,17 @@
      "sourceName": "Rzeszów Krakowska Szpital"
     },
     {
-     "id": 343,
-     "name": "RZESZÓW PIŁSUDSKIEGO URZĄD MARSZAŁKOWSKI",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Rzeszów Piłsudskiego U.Marszałkowski"
-    },
-    {
-     "id": 34,
-     "name": "RZESZÓW DWORZEC AUTOBUSOWY",
-     "lat": 50.04214,
-     "lon": 22.00312,
+     "id": 33,
+     "name": "RZESZÓW DWORZEC LOKALNY",
+     "lat": 50.04273,
+     "lon": 21.99384,
      "gpsVerified": false,
      "gpsSource": "edytor tras S-24!:2",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Rzeszów D.A. ul. Grottgera"
+     "sourceName": "Rzeszów Dworzec Lokalny"
     }
    ],
-   "gpsMissingStopIds": [
-    343
-   ],
+   "gpsMissingStopIds": [],
    "source": "Tablice przystankowe pks-debica.pl (informacja MONIS), pobrane 2026-12-07; godziny tylko dla przystanków z tablic",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -25079,7 +25040,7 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "Rzeszów",
    "from": "Dębica ul. Głowackiego Dworzec Autobusowy",
-   "to": "Rzeszów D.A. ul. Grottgera",
+   "to": "Rzeszów Dworzec Lokalny",
    "startTime": "13:15",
    "endTime": "14:11",
    "endTimeIsLastKnown": true,
@@ -25113,7 +25074,6 @@
     "14:07",
     null,
     "14:11",
-    null,
     null,
     null,
     null
@@ -25400,29 +25360,17 @@
      "sourceName": "Rzeszów Krakowska Szpital"
     },
     {
-     "id": 343,
-     "name": "RZESZÓW PIŁSUDSKIEGO URZĄD MARSZAŁKOWSKI",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Rzeszów Piłsudskiego U.Marszałkowski"
-    },
-    {
-     "id": 34,
-     "name": "RZESZÓW DWORZEC AUTOBUSOWY",
-     "lat": 50.04214,
-     "lon": 22.00312,
+     "id": 33,
+     "name": "RZESZÓW DWORZEC LOKALNY",
+     "lat": 50.04273,
+     "lon": 21.99384,
      "gpsVerified": false,
      "gpsSource": "edytor tras S-24!:2",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Rzeszów D.A. ul. Grottgera"
+     "sourceName": "Rzeszów Dworzec Lokalny"
     }
    ],
-   "gpsMissingStopIds": [
-    343
-   ],
+   "gpsMissingStopIds": [],
    "source": "Tablice przystankowe pks-debica.pl (informacja MONIS), pobrane 2026-12-07; godziny tylko dla przystanków z tablic",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -31786,7 +31734,7 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "Rzeszów",
    "from": "Dębica ul. Głowackiego Dworzec Autobusowy",
-   "to": "Rzeszów D.A. ul. Grottgera",
+   "to": "Rzeszów Dworzec Lokalny",
    "startTime": "15:05",
    "endTime": "16:04",
    "endTimeIsLastKnown": true,
@@ -31820,7 +31768,6 @@
     "15:59",
     null,
     "16:04",
-    null,
     null,
     null,
     null
@@ -32107,29 +32054,17 @@
      "sourceName": "Rzeszów Krakowska Szpital"
     },
     {
-     "id": 343,
-     "name": "RZESZÓW PIŁSUDSKIEGO URZĄD MARSZAŁKOWSKI",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Rzeszów Piłsudskiego U.Marszałkowski"
-    },
-    {
-     "id": 34,
-     "name": "RZESZÓW DWORZEC AUTOBUSOWY",
-     "lat": 50.04214,
-     "lon": 22.00312,
+     "id": 33,
+     "name": "RZESZÓW DWORZEC LOKALNY",
+     "lat": 50.04273,
+     "lon": 21.99384,
      "gpsVerified": false,
      "gpsSource": "edytor tras S-24!:2",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Rzeszów D.A. ul. Grottgera"
+     "sourceName": "Rzeszów Dworzec Lokalny"
     }
    ],
-   "gpsMissingStopIds": [
-    343
-   ],
+   "gpsMissingStopIds": [],
    "source": "Tablice przystankowe pks-debica.pl (informacja MONIS), pobrane 2026-12-07; godziny tylko dla przystanków z tablic",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -40333,7 +40268,7 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "Rzeszów",
    "from": "Ropczyce Zielona D.A.",
-   "to": "Rzeszów D.A. ul. Grottgera",
+   "to": "Rzeszów Dworzec Lokalny",
    "startTime": "18:05",
    "endTime": "18:38",
    "endTimeIsLastKnown": true,
@@ -40356,7 +40291,6 @@
     "18:33",
     null,
     "18:38",
-    null,
     null,
     null,
     null
@@ -40533,29 +40467,17 @@
      "sourceName": "Rzeszów Krakowska Szpital"
     },
     {
-     "id": 343,
-     "name": "RZESZÓW PIŁSUDSKIEGO URZĄD MARSZAŁKOWSKI",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Rzeszów Piłsudskiego U.Marszałkowski"
-    },
-    {
-     "id": 34,
-     "name": "RZESZÓW DWORZEC AUTOBUSOWY",
-     "lat": 50.04214,
-     "lon": 22.00312,
+     "id": 33,
+     "name": "RZESZÓW DWORZEC LOKALNY",
+     "lat": 50.04273,
+     "lon": 21.99384,
      "gpsVerified": false,
      "gpsSource": "edytor tras S-24!:2",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Rzeszów D.A. ul. Grottgera"
+     "sourceName": "Rzeszów Dworzec Lokalny"
     }
    ],
-   "gpsMissingStopIds": [
-    343
-   ],
+   "gpsMissingStopIds": [],
    "source": "Tablice przystankowe pks-debica.pl (informacja MONIS), pobrane 2026-12-07; godziny tylko dla przystanków z tablic",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -43242,7 +43164,7 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "Rzeszów",
    "from": "Dębica ul. Głowackiego Dworzec Autobusowy",
-   "to": "Rzeszów D.A. ul. Grottgera",
+   "to": "Rzeszów Dworzec Lokalny",
    "startTime": "20:25",
    "endTime": "21:21",
    "endTimeIsLastKnown": true,
@@ -43276,7 +43198,6 @@
     "21:17",
     null,
     "21:21",
-    null,
     null,
     null,
     null
@@ -43563,29 +43484,17 @@
      "sourceName": "Rzeszów Krakowska Szpital"
     },
     {
-     "id": 343,
-     "name": "RZESZÓW PIŁSUDSKIEGO URZĄD MARSZAŁKOWSKI",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Rzeszów Piłsudskiego U.Marszałkowski"
-    },
-    {
-     "id": 34,
-     "name": "RZESZÓW DWORZEC AUTOBUSOWY",
-     "lat": 50.04214,
-     "lon": 22.00312,
+     "id": 33,
+     "name": "RZESZÓW DWORZEC LOKALNY",
+     "lat": 50.04273,
+     "lon": 21.99384,
      "gpsVerified": false,
      "gpsSource": "edytor tras S-24!:2",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Rzeszów D.A. ul. Grottgera"
+     "sourceName": "Rzeszów Dworzec Lokalny"
     }
    ],
-   "gpsMissingStopIds": [
-    343
-   ],
+   "gpsMissingStopIds": [],
    "source": "Tablice przystankowe pks-debica.pl (informacja MONIS), pobrane 2026-12-07; godziny tylko dla przystanków z tablic",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
