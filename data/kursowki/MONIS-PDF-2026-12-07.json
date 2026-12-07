@@ -155,7 +155,6 @@
     "04:54",
     "04:56",
     "04:58",
-    "05:00",
     "05:01",
     "05:03",
     "05:05",
@@ -331,16 +330,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -1525,7 +1514,6 @@
     "05:47",
     "05:49",
     "05:51",
-    "05:53",
     "05:54",
     "05:56",
     "05:58",
@@ -1641,16 +1629,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -2274,7 +2252,6 @@
     "06:09",
     "06:11",
     "06:13",
-    "06:15",
     "06:16",
     "06:18",
     "06:20",
@@ -2450,16 +2427,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -5143,7 +5110,6 @@
     "06:28",
     "06:29",
     "06:31",
-    "06:32",
     "06:33",
     "06:34",
     "06:36",
@@ -5282,16 +5248,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -6544,7 +6500,6 @@
     "06:54",
     "06:56",
     "06:58",
-    "07:00",
     "07:01",
     "07:03",
     "07:05",
@@ -6722,16 +6677,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -6947,7 +6892,6 @@
     "07:00",
     "07:02",
     "07:04",
-    "07:06",
     "07:07",
     "07:09",
     "07:11",
@@ -7135,16 +7079,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -8396,7 +8330,6 @@
     "06:58",
     "06:59",
     "07:01",
-    "07:02",
     "07:03",
     "07:05",
     "07:07",
@@ -8531,16 +8464,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -9250,7 +9173,6 @@
     "07:02",
     "07:04",
     "07:06",
-    "07:08",
     "07:09",
     "07:11",
     "07:13",
@@ -9366,16 +9288,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -9917,7 +9829,6 @@
     "07:24",
     "07:26",
     "07:28",
-    "07:30",
     "07:31",
     "07:33",
     "07:35",
@@ -10095,16 +10006,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -10324,7 +10225,6 @@
     "07:44",
     "07:46",
     "07:48",
-    "07:50",
     "07:51",
     "07:53",
     "07:55",
@@ -10550,16 +10450,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -13011,7 +12901,6 @@
     "08:40",
     "08:42",
     "08:44",
-    "08:46",
     "08:47",
     "08:49",
     "08:51",
@@ -13197,16 +13086,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -16405,7 +16284,6 @@
     "09:54",
     "09:56",
     "09:58",
-    "10:00",
     "10:01",
     "10:03",
     "10:05",
@@ -16581,16 +16459,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -17017,7 +16885,6 @@
     "10:03",
     "10:04",
     "10:06",
-    "10:07",
     "10:08",
     "10:10",
     "10:12",
@@ -17150,16 +17017,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -18982,7 +18839,6 @@
     "11:08",
     "11:09",
     "11:11",
-    "11:12",
     "11:13",
     "11:14",
     "11:16",
@@ -19121,16 +18977,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -19697,7 +19543,6 @@
     "11:22",
     "11:23",
     "11:25",
-    "11:26",
     "11:27",
     "11:29",
     "11:31",
@@ -19813,16 +19658,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -23147,7 +22982,6 @@
     "12:54",
     "12:56",
     "12:58",
-    "13:00",
     "13:01",
     "13:03",
     "13:05",
@@ -23323,16 +23157,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -23759,7 +23583,6 @@
     "13:03",
     "13:04",
     "13:06",
-    "13:07",
     "13:08",
     "13:09",
     "13:11",
@@ -23898,16 +23721,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -25555,7 +25368,6 @@
     "13:43",
     "13:44",
     "13:46",
-    "13:47",
     "13:48",
     "13:50",
     "13:52",
@@ -25719,16 +25531,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -28343,7 +28145,6 @@
     "14:28",
     "14:29",
     "14:31",
-    "14:32",
     "14:33",
     "14:34",
     "14:36",
@@ -28502,16 +28303,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -28732,7 +28523,6 @@
     "14:28",
     "14:29",
     "14:31",
-    "14:32",
     "14:33",
     "14:35",
     "14:37",
@@ -28876,16 +28666,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -29617,7 +29397,6 @@
     "14:36",
     "14:38",
     "14:40",
-    "14:42",
     "14:43",
     "14:45",
     "14:47",
@@ -29753,16 +29532,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -32200,7 +31969,6 @@
     "15:32",
     "15:33",
     "15:35",
-    "15:36",
     "15:37",
     "15:39",
     "15:41",
@@ -32355,16 +32123,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -32533,7 +32291,6 @@
     "15:31",
     "15:33",
     "15:35",
-    "15:37",
     "15:38",
     "15:40",
     "15:42",
@@ -32669,16 +32426,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Bujnowskiego"
-    },
-    {
-     "id": 252,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9834,
-     "lon": 21.30053,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -33367,7 +33114,6 @@
     "15:38",
     "15:39",
     "15:41",
-    "15:42",
     "15:43",
     "15:45",
     "15:47",
@@ -33507,16 +33253,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -33735,7 +33471,6 @@
     "15:38",
     "15:39",
     "15:41",
-    "15:42",
     "15:43",
     "15:45",
     "15:47",
@@ -33868,16 +33603,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -34331,7 +34056,6 @@
     "15:43",
     "15:44",
     "15:46",
-    "15:47",
     "15:48",
     "15:49",
     "15:51",
@@ -34470,16 +34194,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -37129,7 +36843,6 @@
     "16:33",
     "16:34",
     "16:36",
-    "16:37",
     "16:38",
     "16:39",
     "16:41",
@@ -37268,16 +36981,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -37857,7 +37560,6 @@
     "16:58",
     "16:59",
     "17:01",
-    "17:02",
     "17:03",
     "17:05",
     "17:07",
@@ -37990,16 +37692,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,
@@ -40513,7 +40205,6 @@
     "18:33",
     "18:34",
     "18:36",
-    "18:37",
     "18:38",
     "18:39",
     "18:41",
@@ -40652,16 +40343,6 @@
      "gpsSource": "SRG BAK-DEBICA-BACZALKA",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Pilzno ul. Lwowska"
-    },
-    {
-     "id": 246,
-     "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": 49.9826,
-     "lon": 21.29903,
-     "gpsVerified": false,
-     "gpsSource": "użytkownik",
-     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
-     "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
      "id": 163,

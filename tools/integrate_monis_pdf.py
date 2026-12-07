@@ -28,6 +28,9 @@ JAW_IN = [123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135]     #
 RZ = [67, 39, 1]                                                              # Mechanik → Plac Gryfitów → DA
 TO_RZ = [68, 2, 3]                                                            # DA → ZURIT → Mechanik
 
+DROPPED_STOP = 'Pilzno ul. Lwowska Rynek'  # z PDF, w rzeczywistości nie istnieje
+
+
 def N(key):
     return 'N:' + key
 
@@ -224,8 +227,6 @@ def osm_match(name, osm, near):
 
 # GPS podany przez użytkownika (ma pierwszeństwo przed OSM); id -> (lat, lon, opis)
 USER_GPS = {
-    246: (49.9826, 21.29903, 'Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)'),
-    252: (49.9834, 21.30053, 'Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)'),
     275: (49.9767872, 21.2664576, 'Street View od użytkownika 2026-12-07: kamera @49.9767872,21.2664576 (Pilzno DT Centrum)'),
     297: (49.9767872, 21.2664576, 'Street View od użytkownika 2026-12-07: kamera @49.9767872,21.2664576 (Pilzno DT Centrum)'),
     276: (49.9771106, 21.2591324, 'Street View od użytkownika 2026-12-07: kamera @49.9771106,21.2591324 (Pilzno Metchem, w stronę Zwiernika)'),
@@ -395,6 +396,8 @@ def main():
                 v = vals[ci]
                 if v == '-':
                     continue
+                if rec.get('registryKey', '').startswith(DROPPED_STOP):
+                    continue   # użytkownik 2026-12-07: przystanek nie istnieje, jest tylko Pilzno ul. Lwowska
                 arr, _, dep = v.partition('/')
                 stops.append({**{k2: v2 for k2, v2 in rec.items() if k2 not in ('newStop', 'registryKey')},
                               'sourceName': src_name})

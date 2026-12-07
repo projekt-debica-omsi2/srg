@@ -44,7 +44,8 @@ assert(mine.every(e=>e.standalone&&e.task==='Bez kursówki'&&e.manualDuty));
 assert.equal(new Set(mine.map(e=>e.variantIndex)).size,N);
 const v=state.rj.variants.find(v=>v.srgDutyCourse==='standalone-MONIS-503-T-741');
 // Bez numeru linii (polecenie użytkownika).
-assert.equal(v.line,'');assert.equal(v.stops.length,37);
+assert.equal(v.line,'');assert.equal(v.stops.length,36); // bez nieistniejącego „Pilzno ul. Lwowska Rynek”
+assert(!state.rj.variants.some(x=>x.stops.some(s=>/LWOWSKA RYNEK/i.test(s.name||''))));
 assert(mine.every(e=>e.noLine===true&&e.line===''&&!/L\.\d/.test(e.courseLabel||'')));
 assert(!h.includes("line:t.routeLine||'1'"));
 console.log('PASS MONIS: '+N+' osobnych kursów poza kursówkami, bez numerów linii, Dębica–Rzeszów aktualny');
