@@ -8170,11 +8170,11 @@
     {
      "id": 294,
      "name": "ŁĘKI DOLNE SKLEP",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9787349,
+     "lon": 21.2400042,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Pinezka od użytkownika 2026-12-07: 49°58'43.5N",
      "sourceName": "Łęki Dolne Sklep"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    294,
     295,
     296,
     297
@@ -12398,11 +12397,11 @@
     {
      "id": 294,
      "name": "ŁĘKI DOLNE SKLEP",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9787349,
+     "lon": 21.2400042,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Pinezka od użytkownika 2026-12-07: 49°58'43.5N",
      "sourceName": "Łęki Dolne Sklep"
     },
     {
@@ -12577,7 +12576,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    294,
     295,
     296,
     297
@@ -32446,11 +32444,11 @@
     {
      "id": 278,
      "name": "ŁĘKI DOLNE SKLEP",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9787349,
+     "lon": 21.2400042,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Pinezka od użytkownika 2026-12-07: 49°58'43.5N",
      "sourceName": "Łęki Dolne Sklep"
     },
     {
@@ -32538,8 +32536,7 @@
     246,
     275,
     276,
-    277,
-    278
+    277
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
