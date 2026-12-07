@@ -8100,11 +8100,11 @@
     {
      "id": 287,
      "name": "ZWIERNIK SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9453009,
+     "lon": 21.2099846,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07 (Zwiernik Szkoła), punkt kamery",
      "sourceName": "Zwiernik Szkoła"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    287,
     288,
     289,
     290,
@@ -12335,11 +12334,11 @@
     {
      "id": 287,
      "name": "ZWIERNIK SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9453009,
+     "lon": 21.2099846,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07 (Zwiernik Szkoła), punkt kamery",
      "sourceName": "Zwiernik Szkoła"
     },
     {
@@ -12584,7 +12583,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    287,
     288,
     289,
     290,
@@ -32530,11 +32528,11 @@
     {
      "id": 285,
      "name": "ZWIERNIK SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9453009,
+     "lon": 21.2099846,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07 (Zwiernik Szkoła), punkt kamery",
      "sourceName": "Zwiernik Szkoła"
     },
     {
@@ -32559,8 +32557,7 @@
     281,
     282,
     283,
-    284,
-    285
+    284
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,

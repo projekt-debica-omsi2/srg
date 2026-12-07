@@ -225,6 +225,9 @@ def osm_match(name, osm, near):
 # GPS podany przez użytkownika (ma pierwszeństwo przed OSM); id -> (lat, lon, opis)
 USER_GPS = {
     286: (49.940583, 21.207472, 'GPS od użytkownika 2026-12-07: 49°56\'26.1"N 21°12\'26.9"E (Zwiernik)'),
+    # Jeden punkt Street View dla obu kierunków; stanowiska do rozdzielenia, jeśli użytkownik poda drugie.
+    285: (49.9453009, 21.2099846, 'Street View od użytkownika 2026-12-07 (Zwiernik Szkoła), punkt kamery'),
+    287: (49.9453009, 21.2099846, 'Street View od użytkownika 2026-12-07 (Zwiernik Szkoła), punkt kamery'),
 }
 ROUTES = {}   # kierunek linii 30 z PDF -> [(nazwa źródłowa, rekord przystanku)]
 PKS_JSON = ROOT / 'data' / 'kursowki' / 'PKS-DEBICA-2026-12-07.json'
