@@ -8140,11 +8140,11 @@
     {
      "id": 291,
      "name": "ŁĘKI GÓRNE SKRZYŻOWANIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.974472,
+     "lon": 21.208667,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°58'28.1\"N 21°12'31.2\"E (Łęki Górne Skrzyżowanie)",
      "sourceName": "Łęki Górne Skrzyżowanie"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    291,
     292,
     293,
     294,
@@ -12371,11 +12370,11 @@
     {
      "id": 291,
      "name": "ŁĘKI GÓRNE SKRZYŻOWANIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.974472,
+     "lon": 21.208667,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°58'28.1\"N 21°12'31.2\"E (Łęki Górne Skrzyżowanie)",
      "sourceName": "Łęki Górne Skrzyżowanie"
     },
     {
@@ -12580,7 +12579,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    291,
     292,
     293,
     294,
@@ -32482,11 +32480,11 @@
     {
      "id": 281,
      "name": "ŁĘKI GÓRNE SKRZYŻOWANIE",
-     "lat": null,
-     "lon": null,
+     "lat": 49.974472,
+     "lon": 21.208667,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°58'28.1\"N 21°12'31.2\"E (Łęki Górne Skrzyżowanie)",
      "sourceName": "Łęki Górne Skrzyżowanie"
     },
     {
@@ -32547,8 +32545,7 @@
     277,
     278,
     279,
-    280,
-    281
+    280
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,

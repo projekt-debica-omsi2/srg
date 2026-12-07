@@ -234,6 +234,8 @@ USER_GPS = {
     289: (49.961639, 21.201111, 'GPS od użytkownika 2026-12-07: 49°57\'41.9"N 21°12\'04.0"E (Zwiernik nż)'),
     282: (49.967833, 21.203639, 'GPS od użytkownika 2026-12-07: 49°58\'04.2"N 21°12\'13.1"E (Łęki Górne Granica)'),
     290: (49.967833, 21.203639, 'GPS od użytkownika 2026-12-07: 49°58\'04.2"N 21°12\'13.1"E (Łęki Górne Granica)'),
+    281: (49.974472, 21.208667, 'GPS od użytkownika 2026-12-07: 49°58\'28.1"N 21°12\'31.2"E (Łęki Górne Skrzyżowanie)'),
+    291: (49.974472, 21.208667, 'GPS od użytkownika 2026-12-07: 49°58\'28.1"N 21°12\'31.2"E (Łęki Górne Skrzyżowanie)'),
 }
 ROUTES = {}   # kierunek linii 30 z PDF -> [(nazwa źródłowa, rekord przystanku)]
 PKS_JSON = ROOT / 'data' / 'kursowki' / 'PKS-DEBICA-2026-12-07.json'
