@@ -8180,11 +8180,11 @@
     {
      "id": 295,
      "name": "ŁĘKI DOLNE POGWIZDÓW",
-     "lat": null,
-     "lon": null,
+     "lat": 49.975184,
+     "lon": 21.2482691,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07: kamera @49.975184,21.2482691 (Łęki Dolne Pogwizdów)",
      "sourceName": "Łęki Dolne Pogwizdów"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    295,
     296,
     297
    ],
@@ -12407,11 +12406,11 @@
     {
      "id": 295,
      "name": "ŁĘKI DOLNE POGWIZDÓW",
-     "lat": null,
-     "lon": null,
+     "lat": 49.975184,
+     "lon": 21.2482691,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07: kamera @49.975184,21.2482691 (Łęki Dolne Pogwizdów)",
      "sourceName": "Łęki Dolne Pogwizdów"
     },
     {
@@ -12576,7 +12575,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    295,
     296,
     297
    ],
@@ -32434,11 +32432,11 @@
     {
      "id": 277,
      "name": "ŁĘKI DOLNE POGWIZDÓW",
-     "lat": null,
-     "lon": null,
+     "lat": 49.975184,
+     "lon": 21.2482691,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07: kamera @49.975184,21.2482691 (Łęki Dolne Pogwizdów)",
      "sourceName": "Łęki Dolne Pogwizdów"
     },
     {
@@ -32535,8 +32533,7 @@
    "gpsMissingStopIds": [
     246,
     275,
-    276,
-    277
+    276
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
