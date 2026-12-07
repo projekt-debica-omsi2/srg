@@ -333,6 +333,50 @@ def pks_courses(routes):
     return out
 
 
+# Użytkownik 2026-12-07 „tylko kursy które znamy zrób”: Pilzno Zajezdnia -> Zwiernik z tablic
+# pks-debica.pl (sprawdzone 2026-12-07). Godziny tylko z tablic, reszta trasy bez godziny.
+# Pominięte: 15:45 (ten sam autobus co 15:15 z Dębicy), 08:05/08:10 (brak początku w Pilźnie),
+# 13:10 na Łęki Górne Skrz. (sprzeczne), powroty (tablice nie podają trasy).
+PZ_COURSES = [
+    ('05:30', 'S', {'Pilzno Zajezdnia': '05:30', 'Pilzno Metchem': '05:33', 'Łęki Dolne Pogwizdów': '05:35', 'Zwiernik Szkoła': '05:46'}),
+    ('06:35', 'S', {'Pilzno Zajezdnia': '06:35', 'Pilzno Metchem': '06:38', 'Łęki Dolne Pogwizdów': '06:40', 'Łęki Górne Skrzyżowanie': '06:45', 'Zwiernik Szkoła': '06:51'}),
+    ('11:20', 'S', {'Pilzno Zajezdnia': '11:20', 'Pilzno Metchem': '11:23', 'Łęki Dolne Pogwizdów': '11:25', 'Zwiernik Szkoła': '11:36'}),
+    ('13:10', 'DnWp', {'Pilzno Zajezdnia': '13:10', 'Pilzno Metchem': '13:13', 'Łęki Dolne Pogwizdów': '13:15', 'Zwiernik Szkoła': '13:26'}),
+    # Zajezdnia i Łęki Górne: S, Metchem i Pogwizdów: DnWp — przyjęto S.
+    ('14:45', 'S', {'Pilzno Zajezdnia': '14:45', 'Pilzno Metchem': '14:47', 'Łęki Dolne Pogwizdów': '14:50', 'Łęki Górne Skrzyżowanie': '14:55'}),
+]
+
+
+def pilzno_zwiernik_courses(base):
+    names = [s['sourceName'] for s in base['routeStops']]
+    first = names.index('Pilzno Zajezdnia')
+    stops = base['routeStops'][first:]
+    assert stops[-1]['sourceName'] == 'Zwiernik', stops[-1]
+    out = []
+    for dep, code, known in PZ_COURSES:
+        assert set(known) <= {s['sourceName'] for s in stops}, known
+        times = [known.get(s['sourceName']) for s in stops]
+        kt = [t for t in times if t]
+        assert kt[0] == dep and all(minutes(b) > minutes(a) for a, b in zip(kt, kt[1:]))
+        hhmm = dep.replace(':', '')
+        out.append({
+            'id': 'MONIS-PZ-T-%s' % hhmm, 'tripNo': int(hhmm), 'courseNo': dep, 'routeLine': 'PZ',
+            'lineName': 'Pilzno – Zwiernik', 'operator': 'MONIS Sp. z o.o.', 'direction': 'TAM',
+            'from': stops[0]['sourceName'], 'to': stops[-1]['sourceName'],
+            'startTime': kt[0], 'endTime': kt[-1], 'endTimeIsLastKnown': True,
+            'serviceCode': code,
+            'serviceDescription': '; '.join(PKS_LEGEND[ch] for ch in code if ch in PKS_LEGEND),
+            'validity': 'aktualny na 2026-12-07',
+            'localStopTimes': times, 'routeStops': [dict(s) for s in stops],
+            'gpsMissingStopIds': sorted({s['id'] for s in stops if s['lat'] is None}),
+            'source': 'Tablice przystankowe pks-debica.pl (informacja MONIS), sprawdzone 2026-12-07; '
+                      'godziny tylko dla przystanków z tablic',
+            'exactTimesOnly': True, 'preserveUnknownTimes': True, 'routePending': False,
+        })
+    print('  kursy Pilzno – Zwiernik:', len(out))
+    return out
+
+
 def main():
     html = ASSET.read_text(encoding='utf-8')
     tables = parse(SRC.read_text(encoding='utf-8-sig'))
@@ -426,6 +470,7 @@ def main():
                 'exactTimesOnly': True, 'preserveUnknownTimes': True, 'routePending': False,
             })
     courses += pks_courses(ROUTES)
+    courses += pilzno_zwiernik_courses(next(c for c in courses if c['id'] == 'MONIS-3-T-352'))
     courses.sort(key=lambda c: (minutes(c['startTime']), c['routeLine'], c['tripNo']))
     for i, c in enumerate(courses):
         c['variantIndex'] = 3000 + i
