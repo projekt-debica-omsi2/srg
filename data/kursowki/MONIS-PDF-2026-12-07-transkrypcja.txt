@@ -1,0 +1,641 @@
+# Transkrypcja rozkładów MONIS z PDF (skany) — 2026-12-07, Claude.
+# Format: LINE nr | nazwa | przewoźnik | kierunek | ważność
+#         COURSES numer:oznaczenia ...
+#         nazwa przystanku | godziny w kolejności kursów; "-" = kurs nie obsługuje ("<" lub "|" w PDF)
+# Oznaczenia: D pn-pt oprócz świąt; S dni nauki szkolnej; x/H/n/p wg legendy danego PDF (patrz LEGEND).
+
+LINE 202 | Brzostek-Brzostek przez Jaworze Dolne | MONIS Usługi Transportowe Gustaw Fediów | Z POWROTEM | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII
+COURSES 935:Dn 936:Dn
+WTZ Brzostek | 06:15 14:15
+Brzostek Rynek | 06:16 14:17
+Nawsie Brzosteckie Klub | 06:18 14:19
+Nawsie Brzosteckie Szkoła | 06:20 14:21
+Wola Brzostecka Klub | 06:22 14:23
+Wola Brzostecka Dąbie | 06:24 14:25
+Kamienica Górna Skrzyżowanie | 06:27 14:28
+Kamienica Górna Klub | 06:29 14:30
+Bączałka Skrzyżowanie | 06:32 14:33
+Grudna Górna sklep | 06:34 14:35
+Grudna Dolna | 06:35 14:36
+Smarżowa Ośrodek Zdrowia | 06:37 14:38
+Smarżowa CPN | 06:38 14:40
+Siedliska-Bogusz Dom Ludowy | 06:40 14:42
+Siedliska-Bogusz Kmiecie Skrzy | 06:42 14:44
+Gorzejowa Szkoła | 06:44 14:46
+Gorzejowa Młyn | 06:46 14:48
+Gorzejowa Nż | 06:47 14:50
+Kamienica Dolna | 06:49 14:52
+Jaworze Górne | 06:51 14:55
+Jaworze Górne Osiedle | 06:53 14:57
+Jaworze Górne Nż | 06:54 14:58
+Jaworze Dolne Szkoła | 06:56 15:00
+Jaworze Dolne nż | 06:57 15:02
+Jaworze Dolne Ośr. wypoczynkowy | 06:59 15:04
+Gołęczyna | 07:00 15:06
+Parkosz Łabuzie | 07:03 15:10
+Pilzno ul. Lwowska | 07:04 15:12
+Pilzno Zajezdnia | 07:05 15:14
+Pilzno Bujnowskiego | 07:09 15:19
+Strzegocice CPN | 07:11 15:21
+Strzegocice | 07:12 15:23
+Bielowy | 07:13 15:24
+Jaworze Górne | 07:14 15:25
+Jaworze Górne | 07:17 15:28
+Kamienica Dolna | 07:20 15:31
+Przeczyca skrzyżowanie | 07:24 15:35
+Zawadka Brzostecka | 07:26 15:37
+Brzostek Rynek | 07:28 15:40
+WTZ Brzostek | 07:30 15:42
+
+LINE 126 | Czarna-Dębica przez Grabiny | MONIS Usługi Transportowe Gustaw Fediów | TAM | 01.01.2026-31.12.2030
+LEGEND S=kursuje w dni nauki szkolnej
+COURSES 638:S
+Czarna | 06:20
+Golemki Sklep | 06:23
+Głowaczowa | 06:28
+Przyborów | 06:32
+Grabiny sklep | 06:34
+Grabiny I | 06:36
+Grabiny | 06:38
+Straszęcin Szkoła | 06:40
+DK MORS | 06:45
+Dębica ul. Głowackiego Dworzec Autobusowy | 06:50
+
+LINE 126 | Czarna-Dębica przez Grabiny | MONIS Usługi Transportowe Gustaw Fediów | POWRÓT | 01.01.2026-31.12.2030
+LEGEND S=kursuje w dni nauki szkolnej
+COURSES 640:S
+Dębica ul. Głowackiego Dworzec Autobusowy | 15:25
+DK MORS | 15:30
+Straszęcin Szkoła | 15:35
+Grabiny | 15:38
+Grabiny I | 15:41
+Grabiny sklep | 15:43
+Przyborów | 15:45
+Głowaczowa | 15:47
+Golemki Sklep | 15:52
+Czarna | 15:55
+
+LINE 503 | Dębica-Bączałka przez Bielowy | MONIS Sp. z o.o. | TAM | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; H=kursuje w dni robocze w okresie ferii letnich i zimowych oraz szkolnych przerw świątecznych; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; p=kursuje w piątek po Bożym Ciele, 02.05 i 14.10; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05 (S i x z legendy MONIS Sp. z o.o., linia 502/500)
+COURSES 736:Sx 738:Dn 741:Sx 742:Dn 744:Sx 745:Hnp 746:Dn
+D-ca Rzeszowska Szkoła Mechanik | - - 13:21 - - - -
+Dębica Rzeszowska Plac Gryfitt | - - 13:23 - - - -
+Dębica ul. Głowackiego D. A. | 06:40 09:45 13:25 14:10 15:20 15:20 16:40
+Dębica Osiedle Matejki | 06:44 09:49 13:29 14:14 15:24 15:24 16:44
+Dębica szpital | 06:45 09:50 13:30 14:15 15:25 15:25 16:45
+Dębica Krakowska Kępa | 06:47 09:52 13:32 14:17 15:27 15:27 16:47
+Dębica Kępa Obwodnica | 06:48 09:53 13:33 14:18 15:28 15:28 16:48
+Latoszyn | 06:50 09:55 13:35 14:20 15:30 15:30 16:50
+Podgrodzie Nż | 06:52 09:57 13:37 14:22 15:32 15:32 16:52
+Podgrodzie | 06:54 09:59 13:39 14:24 15:34 15:34 16:54
+Podgrodzie Maga | 06:56 10:01 13:41 14:26 15:36 15:36 16:56
+Parkosz | 06:58 10:03 13:43 14:28 15:38 15:38 16:58
+Parkosz Łabuzie | 06:59 10:04 13:44 14:29 15:39 15:39 16:59
+Pilzno ul. Lwowska | 07:01 10:06 13:46 14:31 15:41 15:41 17:01
+Pilzno ul. Lwowska Rynek | 07:02 10:07 13:47 14:32 15:42 15:42 17:02
+Pilzno Zajezdnia | 07:03 10:08 13:48 14:33 15:43 15:43 17:03
+Pilzno ul. Bujnowskiego | 07:05 10:10 13:50 14:35 15:45 15:45 17:05
+Strzegocice CPN | 07:07 10:12 13:52 14:37 15:47 15:47 17:07
+Strzegocice | 07:09 10:14 13:54 14:39 15:49 15:49 17:09
+Bielowy | 07:11 10:16 13:56 14:41 15:51 15:51 17:11
+Jaworze Górne | 07:12 10:17 13:57 14:42 15:52 15:52 17:12
+Jaworze Górne | 07:15 10:20 14:00 14:45 15:55 15:55 17:15
+Kamienica Dolna | 07:18 10:23 14:03 14:48 15:58 15:58 17:18
+Przeczyca nż | 07:22 10:27 14:07 14:52 16:02 16:02 17:22
+Zawadka Brzostecka | 07:23 10:28 14:08 14:53 16:03 16:03 17:23
+Brzostek | 07:26 10:31 14:11 14:56 16:06 16:06 17:26
+Brzostek Podklecie | 07:29 - 14:14 14:59 - - -
+Klecie szkoła | 07:30 - 14:15 15:00 - - -
+Brzostek Podklecie | - - 14:17 15:02 - - -
+Brzostek | - - 14:19 15:04 - - -
+Nawsie Brzosteckie Klub | - - 14:22 15:07 16:08 - -
+Nawsie Brzosteckie Szkoła | - - 14:24 15:09 16:10 - -
+Wola Brzostecka klub | - - 14:25 15:10 16:11 - -
+Wola Brzostecka Dąbie | - - 14:27 15:12 16:13 - -
+Kamienica Górna skrzyżowanie | - - 14:29 15:14 16:15 - -
+Kamienica Górna Klub | - - 14:31 15:16 16:17 - -
+Bączałka | - - 14:33 15:18 16:19 - -
+
+LINE 503 | Dębica-Bączałka przez Bielowy | MONIS Sp. z o.o. | POWRÓT | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; H=kursuje w dni robocze w okresie ferii letnich i zimowych oraz szkolnych przerw świątecznych; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; p=kursuje w piątek po Bożym Ciele, 02.05 i 14.10; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05 (S, x, p z legendy MONIS Sp. z o.o.)
+COURSES 749:Dn 750:Sx 751:Hnp 752:Sx 753:Dn 204:Dn 757:Sx 758:Sx
+Bączałka | - 06:30 - 07:05 08:10 - - -
+Kamienica Górna Dom Nauczyc. | - 06:32 - 07:07 08:12 - - -
+Kamienica Górna skrzyżowanie | - 06:33 - 07:08 08:13 - - -
+Wola Brzostecka Dąbie | - 06:35 - 07:10 08:15 - - -
+Wola Brzostecka klub | - 06:37 - 07:12 08:17 - - -
+Nawsie Brzosteckie Szkoła | - 06:38 - 07:13 08:18 - - -
+Nawsie Brzosteckie Klub | - 06:40 - 07:15 08:20 - - -
+Brzostek | 05:30 06:43 06:45 07:18 08:23 - - -
+Brzostek Podklecie | - - - 07:21 - - - -
+Klecie szkoła | - - - 07:23 - - 14:15 15:10
+Brzostek Podklecie | - - - 07:24 - - 14:16 15:11
+Brzostek | - - - 07:27 - 11:05 14:19 15:14
+Zawadka Brzostecka | 05:33 06:46 06:48 07:30 08:26 11:08 14:22 15:17
+Przeczyca skrzyżowanie | 05:34 06:47 06:49 07:31 08:27 11:09 14:23 15:18
+Kamienica Dolna | 05:38 06:51 06:53 07:35 08:31 11:13 14:27 15:22
+Jaworze Górne | 05:41 06:54 06:56 07:38 08:34 11:16 14:30 15:25
+Jaworze Górne | 05:44 06:57 06:59 07:41 08:37 11:19 14:33 15:28
+Bielowy | 05:45 06:58 07:00 07:42 08:38 11:20 14:34 15:29
+Strzegocice | 05:47 07:00 07:02 07:44 08:40 11:22 14:36 15:31
+Strzegocice CPN | 05:49 07:02 07:04 07:46 08:42 11:23 14:38 15:33
+Pilzno ul. Bujnowskiego | 05:51 07:04 07:06 07:48 08:44 11:25 14:40 15:35
+Pilzno ul. Lwowska Rynek | 05:53 07:06 07:08 07:50 08:46 11:26 14:42 15:37
+Pilzno Zajezdnia | 05:54 07:07 07:09 07:51 08:47 11:27 14:43 15:38
+Pilzno ul. Lwowska | 05:56 07:09 07:11 07:53 08:49 11:29 14:45 15:40
+Parkosz Łabuzie | 05:58 07:11 07:13 07:55 08:51 11:31 14:47 15:42
+Parkosz | 05:59 07:12 07:14 07:56 08:52 11:32 14:48 15:43
+Podgrodzie Maga | 06:01 07:14 07:16 07:58 08:54 11:33 14:50 15:45
+Podgrodzie | 06:03 07:16 07:18 08:00 08:56 11:35 14:52 15:47
+Podgrodzie Nż | 06:05 07:18 07:20 08:02 08:58 11:37 14:54 15:49
+Latoszyn | 06:07 07:20 07:22 08:04 09:00 11:39 14:56 15:51
+Dębica Kępa Obwodnica | 06:09 07:22 07:24 08:06 09:02 11:41 14:58 15:53
+Dębica Krakowska Kępa | 06:10 07:23 07:25 08:07 09:03 11:43 14:59 15:54
+Dębica szpital | 06:12 07:25 07:27 08:09 09:05 11:45 15:01 15:56
+Dębica Osiedle Matejki | 06:13 07:26 07:28 08:10 09:06 11:46 15:02 15:57
+Dębica Krakowska Klasztor | 06:15 07:28 07:30 08:12 09:08 11:51 15:04 15:59
+Dębica ul. Głowackiego D. A. | 06:17 07:30 07:32 08:14 09:10 11:52 15:06 16:01
+Dębica Rzeszowska ZURIT | - 07:32 - - - - - -
+D-ca Rzeszowska Szkoła Mechanik | - 07:34 - - - - - -
+
+LINE 502 | Dębica-Jaworze Górne przez Dobrków | MONIS Sp. z o.o. | TAM | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; H=kursuje w dni robocze w okresie ferii letnich i zimowych oraz szkolnych przerw świątecznych; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; p=kursuje w piątek po Bożym Ciele, 02.05 i 14.10; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05
+COURSES 747:Dn 651:Sx 720:Dn 717:Hnp 718:Dn 654:Dn
+Dębica ul. Głowackiego Dworzec Autobusowy | 08:25 08:55 11:50 15:35 17:35 19:10
+Dębica Os. Matejki | 08:30 09:00 11:55 15:40 17:40 19:15
+Dębica szpital | 08:31 09:01 11:56 15:41 17:41 19:16
+Dębica Krakowska Kępa | 08:33 09:03 11:58 15:43 17:43 19:18
+Dębica Kępa Obwodnica | 08:35 09:05 12:00 15:45 17:45 19:20
+Latoszyn | 08:37 09:07 12:02 15:47 17:47 19:22
+Podgrodzie Nż | 08:39 09:09 12:04 15:49 17:49 19:24
+Podgrodzie | 08:41 09:11 12:06 15:51 17:51 19:26
+Podgrodzie Maga | 08:43 09:13 12:08 15:53 17:53 19:28
+Parkosz | 08:44 09:14 12:09 15:54 17:54 19:29
+Parkosz Łabuzie | 08:45 09:15 12:10 15:55 17:55 19:30
+Pilzno ul. Lwowska | 08:47 09:17 12:12 15:57 17:57 19:32
+Pilzno Zajezdnia | 08:49 09:19 12:14 15:59 17:59 19:34
+Pilzno ul. Lwowska | - - - 16:01 18:01 -
+Parkosz Łabuzie | - - - 16:03 18:03 -
+Dobrków I Nż | - - - 16:04 18:04 -
+Dobrków | - - - 16:06 18:06 -
+Gołęczyna | - - - 16:07 18:07 -
+Jaworze Dolne Ośr. wypoczynkowy | - - - 16:09 18:09 -
+Jaworze Dolne nż | - - - 16:11 18:11 -
+Jaworze Dolne Szkoła | - - - 16:13 18:13 -
+Jaworze Górne Nż | - - - 16:15 18:15 -
+Jaworze Górne Osiedle | - - - 16:16 18:16 -
+Jaworze Górne | - - - 16:18 18:18 -
+
+LINE 502 | Dębica-Jaworze Górne przez Dobrków | MONIS Sp. z o.o. | POWRÓT | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05
+COURSES 719:Sx 653:Dn 159:Dn 725:Dn 66:Dn
+Jaworze Górne | 06:45 - 11:08 - -
+Jaworze Górne Osiedle | 06:47 - 11:10 - -
+Jaworze Górne Nż | 06:48 - 11:11 - -
+Jaworze Dolne Szkoła | 06:50 - 11:13 - -
+Jaworze Dolne nż | 06:52 - 11:15 - -
+Jaworze Dolne Ośr. wypoczynkowy | 06:54 - 11:17 - -
+Gołęczyna | 06:56 - 11:19 - -
+Dobrków | 06:57 - 11:20 - -
+Dobrków I Nż | 06:59 - 11:22 - -
+Parkosz Łabuzie | 07:00 - 11:23 - -
+Pilzno ul. Lwowska | 07:02 - 11:25 - -
+Pilzno Zajezdnia | 07:04 09:20 11:27 14:50 17:00
+Pilzno ul. Lwowska | 07:06 09:22 11:29 14:52 17:02
+Parkosz Łabuzie | 07:08 09:24 11:31 14:54 17:04
+Parkosz | 07:09 09:25 11:32 14:55 17:05
+Podgrodzie Maga | 07:10 09:26 11:33 14:56 17:06
+Podgrodzie | 07:12 09:28 11:35 14:58 17:08
+Podgrodzie Nż | 07:14 09:30 11:37 15:00 17:10
+Latoszyn | 07:16 09:32 11:39 15:02 17:12
+Dębica Kępa Obwodnica | 07:18 09:34 11:41 15:04 17:14
+Dębica Krakowska Kępa | 07:20 09:36 11:43 15:06 17:16
+Dębica szpital | 07:22 09:38 11:45 15:08 17:18
+Dębica Os. Matejki | 07:23 09:39 11:46 15:09 17:19
+Dębica Krakowska Klasztor | 07:28 09:44 11:51 15:14 17:24
+Dębica ul. Głowackiego Dworzec Autobusowy | 07:29 09:45 11:52 15:15 17:25
+
+LINE 500 | Dębica-Jodłowa przez Pilzno | MONIS Sp. z o.o. | TAM | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05
+COURSES 700:Dn 702:Sx 701:Dn 703:Sx 704:Dn 705:Dn 706:Sx 707:Dn
+Dębica Rzeszowska Szkoła Mechanik | - - - - 14:07 - - -
+Dębica Rzeszowska Plac Gryfittów | - - - - 14:09 - - -
+Dębica ul. Głowackiego Dworzec Autobusowy | 06:10 - 10:50 12:45 14:10 15:25 16:15 18:15
+Dębica Os. Matejki | 06:14 - 10:54 12:49 14:14 15:29 16:19 18:19
+Dębica szpital | 06:15 - 10:55 12:50 14:15 15:30 16:20 18:20
+Dębica Krakowska Kępa | 06:17 - 10:57 12:52 14:17 15:32 16:22 18:22
+Dębica Kępa Obwodnica | 06:18 - 10:58 12:53 14:18 15:33 16:23 18:23
+Latoszyn | 06:20 - 11:00 12:55 14:20 15:35 16:25 18:25
+Podgrodzie Nż | 06:22 - 11:02 12:57 14:22 15:37 16:27 18:27
+Podgrodzie | 06:24 - 11:04 12:59 14:24 15:39 16:29 18:29
+Podgrodzie Maga | 06:26 - 11:06 13:01 14:26 15:41 16:31 18:31
+Parkosz | 06:28 - 11:08 13:03 14:28 15:43 16:33 18:33
+Parkosz Łabuzie | 06:29 - 11:09 13:04 14:29 15:44 16:34 18:34
+Pilzno ul. Lwowska | 06:31 - 11:11 13:06 14:31 15:46 16:36 18:36
+Pilzno ul. Lwowska Rynek | 06:32 - 11:12 13:07 14:32 15:47 16:37 18:37
+Pilzno Zajezdnia | 06:33 08:55 11:13 13:08 14:33 15:48 16:38 18:38
+Pilzno Bujnowskiego | 06:34 08:57 11:14 13:09 14:34 15:49 16:39 18:39
+Strzegocice CPN | 06:36 08:59 11:16 13:11 14:36 15:51 16:41 18:41
+Strzegocice | 06:38 09:01 11:18 13:13 14:38 15:53 16:43 18:43
+Bielowy | 06:40 09:03 11:20 13:15 14:40 15:55 16:45 18:45
+Jaworze Górne | 06:41 09:04 11:21 13:16 14:41 15:56 16:46 18:46
+Dęborzyn /Dół- most/ | 06:44 09:07 11:24 13:19 14:44 15:59 16:49 18:49
+Dęborzyn Góra | 06:46 09:09 11:26 13:21 14:46 16:01 16:51 18:51
+Jodłowa Przymiarki | 06:47 09:10 11:27 13:22 14:47 16:02 16:52 18:52
+Jodłowa /Przeczyca/ | 06:49 09:12 11:29 13:24 14:49 16:04 16:54 18:54
+Jodłowa /Poręby/ | 06:51 09:14 11:31 13:26 14:51 16:06 16:56 18:56
+Jodłowa ( Rynek) | 06:54 09:17 11:34 13:29 14:54 16:09 16:59 18:59
+Jodłowa Mrozowa Górka | 06:55 09:18 11:35 13:30 14:55 16:10 17:00 19:00
+Jodłowa(Hyłówka- skrzy.Wiso) | 06:57 09:20 11:37 13:32 14:57 16:12 17:02 19:02
+Jodłowa (Górna Zakręt) | 06:58 09:21 11:38 13:33 14:58 16:13 17:03 19:03
+Jodłowa /Górna-szkoła/ | 06:59 09:22 11:39 13:34 14:59 16:14 17:04 19:04
+Jodłowa /Zjazd za Gilową/ | 07:02 09:25 11:42 13:37 15:02 16:17 17:07 19:07
+
+LINE 500 | Dębica-Jodłowa przez Pilzno | MONIS Sp. z o.o. | POWRÓT | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05
+COURSES 708:Dn 709:Dn 710:Sx 711:Dn 713:Dn 714:nD
+Jodłowa /Zjazd za Gilową/ | 04:30 05:45 06:30 07:00 09:30 12:30
+Jodłowa /Górna-szkoła/ | 04:33 05:48 06:33 07:03 09:33 12:33
+Jodłowa (Górna Zakręt) | 04:34 05:49 06:34 07:04 09:34 12:34
+Jodłowa(Hyłówka- skrzy.Wiso) | 04:35 05:50 06:35 07:05 09:35 12:35
+Jodłowa Mrozowa Górka | 04:37 05:52 06:37 07:07 09:37 12:37
+Jodłowa ( Rynek) | 04:38 05:53 06:38 07:08 09:38 12:38
+Jodłowa /Poręby/ | 04:41 05:56 06:41 07:11 09:41 12:41
+Jodłowa /Przeczyca/ | 04:43 05:58 06:43 07:13 09:43 12:43
+Jodłowa Przymiarki | 04:45 06:00 06:45 07:15 09:45 12:45
+Dęborzyn Góra | 04:46 06:01 06:46 07:16 09:46 12:46
+Dęborzyn /Dół- most/ | 04:48 06:03 06:48 07:18 09:48 12:48
+Jaworze Górne | 04:51 06:06 06:51 07:21 09:51 12:51
+Bielowy | 04:52 06:07 06:52 07:22 09:52 12:52
+Strzegocice | 04:54 06:09 06:54 07:24 09:54 12:54
+Strzegocice CPN | 04:56 06:11 06:56 07:26 09:56 12:56
+Pilzno Bujnowskiego | 04:58 06:13 06:58 07:28 09:58 12:58
+Pilzno ul. Lwowska Rynek | 05:00 06:15 07:00 07:30 10:00 13:00
+Pilzno Zajezdnia | 05:01 06:16 07:01 07:31 10:01 13:01
+Pilzno ul. Lwowska | 05:03 06:18 07:03 07:33 10:03 13:03
+Parkosz Łabuzie | 05:05 06:20 07:05 07:35 10:05 13:05
+Parkosz | 05:06 06:21 07:06 07:36 10:06 13:06
+Podgrodzie Maga | 05:08 06:23 07:08 07:38 10:08 13:08
+Podgrodzie | 05:10 06:25 07:10 07:40 10:10 13:10
+Podgrodzie Nż | 05:12 06:27 07:12 07:42 10:12 13:12
+Latoszyn | 05:14 06:29 07:14 07:44 10:14 13:14
+Dębica Kępa Obwodnica | 05:16 06:31 07:16 07:46 10:16 13:16
+Dębica Krakowska Kępa | 05:17 06:32 07:17 07:47 10:17 13:17
+Dębica szpital | 05:19 06:34 07:19 07:49 10:19 13:19
+Dębica Os. Matejki | 05:20 06:35 07:20 07:50 10:20 13:20
+Dębica Krakowska Klasztor | 05:23 06:38 07:23 07:53 10:23 13:23
+Dębica ul. Głowackiego Dworzec Autobusowy | 05:25 06:40 07:25 07:55 10:25 13:25
+Dębica Rzeszowska ZURIT | - - 07:27 07:57 - -
+Dębica Rzeszowska Szkoła Mechanik | - - 07:29 07:59 - -
+
+LINE 3 | Dębica-Zwiernik przez Pilzno | MONIS Sp. z o.o. | TAM | 01.01.2026-31.12.2030
+LEGEND S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05 (legenda jak w pozostałych rozkładach MONIS Sp. z o.o.)
+COURSES 352:Sx
+Dębica Rzeszowska Szkoła Mechanik | 15:10
+Dębica Rzeszowska Plac Gryfittów | 15:13
+Dębica ul. Głowackiego Dworzec Autobusowy | 15:15
+Dębica Os. Matejki | 15:19
+Dębica szpital | 15:20
+Dębica Krakowska Kępa | 15:22
+Dębica Kępa Obwodnica | 15:23
+Latoszyn | 15:25
+Podgrodzie Nż | 15:27
+Podgrodzie | 15:29
+Podgrodzie Maga | 15:31
+Parkosz | 15:32
+Parkosz Łabuzie | 15:33
+Pilzno ul. Lwowska | 15:35
+Pilzno ul. Lwowska Rynek | 15:36
+Pilzno Zajezdnia | 15:37
+Pilzno DT CENTRUM | 15:39
+Pilzno Metchem | 15:41
+Łęki Dolne Pogwizdów | 15:42
+Łęki Dolne Sklep | 15:44
+Łęki Dolne Szkoła | 15:45
+Łęki Dolne Kościół | 15:46
+Łęki Górne Skrzyżowanie | 15:47
+Łęki Górne Granica | 15:49
+Zwiernik nż | 15:51
+Zwiernik Granica | 15:53
+Zwiernik Szkoła | 15:55
+Zwiernik | 15:56
+
+LINE 3 | Dębica-Zwiernik przez Pilzno | MONIS Sp. z o.o. | POWRÓT | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05
+COURSES 335:Sx 110:Dn
+Zwiernik | 06:35 07:55
+Zwiernik Szkoła | 06:37 07:57
+Zwiernik Granica | 06:39 07:59
+Zwiernik nż | 06:41 08:01
+Łęki Górne Granica | 06:43 08:03
+Łęki Górne Skrzyżowanie | 06:45 08:05
+Łęki Dolne Kościół | 06:48 08:08
+Łęki Dolne Szkoła | 06:49 08:09
+Łęki Dolne Sklep | 06:50 08:10
+Łęki Dolne Pogwizdów | 06:52 08:12
+Pilzno Metchem | 06:53 08:13
+Pilzno DT CENTRUM | 06:55 08:15
+Pilzno Zajezdnia | 06:56 08:16
+Pilzno ul. Lwowska | 06:58 08:18
+Parkosz Łabuzie | 07:00 08:20
+Parkosz | 07:01 08:21
+Podgrodzie Maga | 07:02 08:22
+Podgrodzie | 07:04 08:24
+Podgrodzie Nż | 07:06 08:26
+Latoszyn | 07:08 08:28
+Dębica Kępa Obwodnica | 07:10 08:30
+Dębica Krakowska Kępa | 07:11 08:31
+Dębica szpital | 07:13 08:33
+Dębica Os. Matejki | 07:14 08:34
+Dębica Krakowska Klasztor | 07:17 08:37
+Dębica ul. Głowackiego Dworzec Autobusowy | 07:18/07:20 08:38
+Dębica Rzeszowska ZURIT | 07:22 -
+Dębica Rzeszowska Szkoła Mechanik | 07:24 -
+
+LINE 501 | Dębica-Grudna Górna przez Jaworze Dolne | MONIS Sp. z o.o. | TAM | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05
+COURSES 731:Dn 732:Sx 733:Sx 734:Sx
+Dębica ul. Głowackiego Dworzec Autobusowy | 11:10 13:30 14:20 15:40
+Dębica Os. Matejki | 11:15 13:35 14:25 15:45
+Dębica szpital | 11:16 13:36 14:26 15:46
+Dębica Krakowska Kępa | 11:18 13:38 14:28 15:48
+Dębica Kępa Obwodnica | 11:20 13:40 14:30 15:50
+Latoszyn | 11:22 13:42 14:32 15:52
+Podgrodzie Nż | 11:24 13:44 14:34 15:54
+Podgrodzie | 11:26 13:46 14:36 15:56
+Podgrodzie Maga | 11:28 13:48 14:38 15:58
+Parkosz | 11:29 13:49 14:39 15:59
+Parkosz Łabuzie | 11:30 13:50 14:40 16:00
+Pilzno ul. Lwowska | 11:32 13:52 14:42 16:02
+Pilzno Zajezdnia | 11:34 13:54 14:44 16:04
+Pilzno ul. Lwowska | 11:36 13:56 14:46 16:06
+Parkosz Łabuzie | 11:38 13:58 14:48 16:08
+Dobrków I Nż | 11:39 13:59 14:49 16:09
+Dobrków | 11:41 14:01 14:51 16:11
+Gołęczyna | 11:42 14:02 14:52 16:12
+Jaworze Dolne Ośr. wypoczynkowy | 11:44 14:04 14:54 16:14
+Jaworze Dolne nż | 11:46 14:06 14:56 16:16
+Jaworze Dolne Szkoła | 11:48 14:08 14:58 16:18
+Jaworze Górne Nż | 11:50 14:10 15:00 16:20
+Jaworze Górne Osiedle | 11:51 14:11 15:01 16:21
+Jaworze Górne | 11:53 14:13 15:03 16:23
+Kamienica Dolna | 11:56 14:16 15:06 16:26
+Gorzejowa Nż | 11:58 14:18 15:08 16:28
+Gorzejowa Młyn | 11:59 14:19 15:09 16:29
+Gorzejowa Szkoła | 12:01 14:21 15:11 16:31
+Siedliska-Bogusz Kmiecie Skrzy | 12:03 14:23 15:13 16:33
+Siedliska-Bogusz Dom Ludowy | 12:05 14:25 15:15 16:35
+Smarżowa CPN | 12:07 14:27 15:17 16:37
+Smarżowa Ośrodek Zdrowia | 12:09 14:29 15:19 16:39
+Grudna Dolna | 12:11 14:31 15:21 16:41
+Grudna Górna sklep | 12:13 14:33 15:23 16:43
+
+LINE 501 | Dębica-Grudna Górna przez Jaworze Dolne | MONIS Sp. z o.o. | POWRÓT | 01.01.2026-31.12.2030
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05
+COURSES 728:Sx 729:Dn
+Grudna Górna sklep | 06:20 08:00
+Grudna Dolna | 06:22 08:02
+Smarżowa Ośrodek Zdrowia | 06:24 08:04
+Smarżowa CPN | 06:26 08:06
+Siedliska-Bogusz Dom Ludowy | 06:28 08:08
+Siedliska-Bogusz Kmiecie Skrzy | 06:30 08:10
+Gorzejowa Szkoła | 06:32 08:12
+Gorzejowa Młyn | 06:34 08:14
+Gorzejowa Nż | 06:36 08:16
+Kamienica Dolna | 06:38 08:18
+Jaworze Górne | 06:41 08:21
+Jaworze Górne Osiedle | 06:43 08:23
+Jaworze Górne Nż | 06:44 08:24
+Jaworze Dolne Szkoła | 06:46 08:26
+Jaworze Dolne nż | 06:48 08:28
+Jaworze Dolne Ośr. wypoczynkowy | 06:50 08:30
+Gołęczyna | 06:52 08:32
+Dobrków | 06:53 08:33
+Dobrków I Nż | 06:55 08:35
+Parkosz Łabuzie | 06:56 08:36
+Pilzno ul. Lwowska | 06:58 08:38
+Pilzno Zajezdnia | 07:00 08:40
+Pilzno ul. Lwowska | 07:02 08:42
+Parkosz Łabuzie | 07:04 08:44
+Parkosz | 07:05 08:45
+Podgrodzie Maga | 07:06 08:46
+Podgrodzie | 07:08 08:48
+Podgrodzie Nż | 07:10 08:50
+Latoszyn | 07:12 08:52
+Dębica Kępa Obwodnica | 07:14 08:54
+Dębica Krakowska Kępa | 07:16 08:56
+Dębica szpital | 07:18 08:58
+Dębica Os. Matejki | 07:19 08:59
+Dębica Krakowska Klasztor | 07:24 09:04
+Dębica ul. Głowackiego Dworzec Autobusowy | 07:25 09:05
+
+LINE 100 | Korzeniów-Dębica przez Nagoszyn | MONIS Usługi Transportowe Gustaw Fediów | TAM | 01.01.2026-31.12.2030
+LEGEND S=kursuje w dni nauki szkolnej
+COURSES 528:S
+Korzeniów Granica | 06:05
+Korzeniów Granica I | 06:06
+Korzeniów Sklep | 06:07
+Bobrowa Wola Skrzyżowanie | 06:08
+Bobrowa I | 06:10
+Bobrowa Szkoła | 06:11
+Bobrowa Skrzyż. | 06:12
+Nagoszyn Kapliczka | 06:13
+Nagoszyn Kościół | 06:14
+Nagoszyn Sklep | 06:15
+Nagoszyn Szkoła | 06:16
+Nagoszyn Sklep I | 06:17
+Nagoszyn | 06:18
+Nagoszyn Skrzyż. | 06:19
+Nagoszyn Wola | 06:20
+Nagoszyn Skrzyż. | 06:21
+Nagoszyn | 06:22
+Nagoszyn Sklep I | 06:23
+Nagoszyn Szkoła | 06:24
+Nagoszyn Sklep | 06:25
+Nagoszyn Kościół | 06:26
+Nagoszyn Kapliczka | 06:27
+Bobrowa Skrzyż. | 06:28
+Bobrowa Staw | 06:29
+Bobrowa | 06:30
+Wola Żyrakowska | 06:33
+Wola Żyrakowska Młyn | 06:34
+Żyraków | 06:35
+Żyraków Szkoła | 06:37
+Żyraków Rynek | 06:38
+Żyraków Węzeł A4 | 06:41
+DK MORS | 06:45
+Dębica ul. Głowackiego Dworzec Autobusowy | 06:47
+
+LINE 100 | Korzeniów-Dębica przez Nagoszyn | MONIS Usługi Transportowe Gustaw Fediów | POWRÓT | 01.01.2026-31.12.2030
+LEGEND S=kursuje w dni nauki szkolnej
+COURSES 179:S
+Dębica ul. Głowackiego Dworzec Autobusowy | 15:28
+DK MORS | 15:30
+Żyraków Węzeł A4 | 15:34
+Żyraków Rynek | 15:35
+Żyraków Szkoła | 15:36
+Żyraków | 15:37
+Wola Żyrakowska Młyn | 15:39
+Wola Żyrakowska | 15:40
+Bobrowa | 15:41
+Bobrowa Staw | 15:42
+Bobrowa Skrzyż. | 15:43
+Nagoszyn Kapliczka | 15:44
+Nagoszyn Kościół | 15:45
+Nagoszyn Sklep | 15:46
+Nagoszyn Szkoła | 15:47
+Nagoszyn Sklep I | 15:48
+Nagoszyn | 15:49
+Nagoszyn Skrzyż. | 15:50
+Nagoszyn Wola | 15:51
+Nagoszyn Skrzyż. | 15:52
+Nagoszyn | 15:53
+Nagoszyn Sklep I | 15:54
+Nagoszyn Szkoła | 15:55
+Nagoszyn Sklep | 15:56
+Nagoszyn Kościół | 15:57
+Nagoszyn Kapliczka | 15:58
+Bobrowa Skrzyż. | 15:59
+Bobrowa Szkoła | 16:00
+Bobrowa I | 16:01
+Bobrowa Wola Skrzyżowanie | 16:03
+Korzeniów Sklep | 16:04
+Korzeniów Granica I | 16:05
+Korzeniów Granica | 16:06
+
+LINE 30 | Dębica-Rzeszów przez Olchowa | MONIS Sp. z o.o. | TAM | zatwierdzony 21.12.2023 (BIP 2142); daty ważności nieodczytane
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej
+COURSES 2027:Dn 2026:Dn 2024:Dn 2023:Dn 2022:Dn 2021:S 2020:Dn 2019:Dn
+Dębica ul. Głowackiego Dworzec Autobusowy | 05:00 05:50 06:30 07:20 08:00 08:45 09:15 10:15
+Dębica Rzeszowska ZURIT | 05:02 05:52 06:32 07:22 08:02 08:47 09:17 10:18
+Dębica Rzeszowska Szkoła Mechanik | 05:04 05:54 06:34 07:24 08:04 08:49 09:19 10:20
+Dębica Rzeszowska Centrum Handlowe | 05:06 05:56 06:36 07:26 08:06 08:51 09:21 10:22
+Dębica ul. Rzeszowska Nadleśnictwo | 05:08 05:58 06:38 07:28 08:08 08:53 09:23 10:24
+Nagawczyna | 05:09 05:59 06:39 07:29 08:09 08:54 09:24 10:25
+Nagawczyna I | 05:10 06:00 06:40 07:30 08:10 08:55 09:25 10:26
+Zawada | 05:11 06:01 06:41 07:31 08:11 08:56 09:26 10:27
+Lubzina Osiedle | 05:13 06:03 06:43 07:33 08:13 08:58 09:28 10:29
+Lubzina E40 | 05:16 06:06 06:46 07:36 08:16 09:01 09:31 10:31
+Brzezówka E40 | 05:19 06:09 06:49 07:39 08:19 09:04 09:34 10:34
+Ropczyce Zielona D.A. | 05:24 06:14 06:54 07:44 08:24 09:09 09:39 10:39
+Ropczyce ul. Mickiewicza | 05:26 06:16 06:56 07:46 08:26 09:11 09:41 10:41
+Ropczyce Witkowice | 05:29 06:19 06:59 07:49 08:29 09:14 09:44 10:44
+Ropczyce, Wesoła | 05:32 06:22 07:02 07:52 08:32 09:17 09:47 10:47
+Sędziszów Małopolski ul.Wesoła-Os-Młodych | 05:35 06:25 07:05 07:55 08:35 09:20 09:50 10:50
+Sędziszów Małopolski Rynek (Ratusz) | 05:37 06:27 07:07 07:57 08:37 09:22 09:52 10:52
+Sędziszów Małopolski ul.Piłsudskiego | 05:39 06:29 07:09 07:59 08:39 09:24 09:54 10:53
+Sędziszów Małopolski ul. Grunwaldzka | 05:41 06:31 07:11 08:01 08:41 09:26 09:56 10:55
+Olchowa E4 | 05:45 06:35 07:15 08:05 08:45 09:30 10:00 10:59
+Kłęczany Stadion | 05:46 06:36 07:16 08:06 08:46 09:31 10:01 11:00
+Dąbrowa | 05:50 06:40 07:20 08:10 08:50 09:35 10:05 11:04
+Dąbrowa II | 05:51 06:41 07:21 08:11 08:51 09:36 10:06 11:05
+Trzciana | 05:53 06:43 07:23 08:13 08:53 09:38 10:08 11:07
+Trzciana, Woliczka | 05:56 06:46 07:26 08:16 08:56 09:41 10:11 11:10
+Świlcza | 05:59 06:49 07:29 08:19 08:59 09:44 10:14 11:13
+Rzeszów Krakowska Galeria | 06:09 06:59 07:39 08:29 09:09 09:54 10:24 11:23
+Rzeszów Krakowska Szpital | 06:11 07:01 07:41 08:31 09:11 09:56 10:26 11:25
+Rzeszów Piłsudskiego U.Marszałkowski | 06:13 07:03 07:43 08:33 09:13 09:58 10:28 11:27
+Rzeszów D.A. ul. Grottgera | 06:15 07:05 07:45 08:35 09:15 10:00 10:30 11:29
+
+LINE 30 | Dębica-Rzeszów przez Olchowa | MONIS Sp. z o.o. | TAM | zatwierdzony 21.12.2023 (BIP 2142); daty ważności nieodczytane
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej
+COURSES 2018:Dn 2017:Dn 2016:Dn 2025:Dn 2015:Dn 2014:Dn 2029:Dn
+Dębica ul. Głowackiego Dworzec Autobusowy | 11:00 11:30 12:05 12:50 13:30 14:25 16:00
+Dębica Rzeszowska ZURIT | 11:02 11:32 12:07 12:52 13:32 14:27 16:02
+Dębica Rzeszowska Szkoła Mechanik | 11:04 11:34 12:09 12:54 13:34 14:29 16:04
+Dębica Rzeszowska Centrum Handlowe | 11:06 11:36 12:11 12:56 13:36 14:31 16:06
+Dębica ul. Rzeszowska Nadleśnictwo | 11:08 11:38 12:13 12:58 13:38 14:33 16:08
+Nagawczyna | 11:09 11:39 12:14 12:59 13:39 14:34 16:09
+Nagawczyna I | 11:10 11:40 12:15 13:00 13:40 14:35 16:10
+Zawada | 11:11 11:41 12:16 13:01 13:41 14:36 16:11
+Lubzina Osiedle | 11:13 11:43 12:18 13:03 13:43 14:38 16:13
+Lubzina E40 | 11:16 11:46 12:21 13:06 13:46 14:41 16:16
+Brzezówka E40 | 11:19 11:49 12:24 13:09 13:49 14:44 16:19
+Ropczyce Zielona D.A. | 11:24 11:54 12:29 13:14 13:54 14:49 16:24
+Ropczyce ul. Mickiewicza | 11:26 11:56 12:31 13:16 13:56 14:51 16:26
+Ropczyce Witkowice | 11:29 11:59 12:34 13:19 13:59 14:54 16:29
+Ropczyce, Wesoła | 11:32 12:02 12:37 13:22 14:02 14:57 16:32
+Sędziszów Małopolski ul.Wesoła-Os-Młodych | 11:35 12:05 12:40 13:25 14:05 15:00 16:35
+Sędziszów Małopolski Rynek (Ratusz) | 11:37 12:07 12:42 13:27 14:07 15:02 16:37
+Sędziszów Małopolski ul.Piłsudskiego | 11:39 12:09 12:44 13:29 14:09 15:04 16:39
+Sędziszów Małopolski ul. Grunwaldzka | 11:41 12:11 12:46 13:31 14:11 15:06 16:41
+Olchowa E4 | 11:45 12:15 12:50 13:35 14:15 15:10 16:45
+Kłęczany Stadion | 11:46 12:16 12:51 13:36 14:16 15:11 16:46
+Dąbrowa | 11:50 12:20 12:55 13:40 14:20 15:15 16:50
+Dąbrowa II | 11:51 12:21 12:56 13:41 14:21 15:16 16:51
+Trzciana | 11:53 12:23 12:58 13:43 14:23 15:18 16:53
+Trzciana, Woliczka | 11:56 12:26 13:01 13:46 14:26 15:21 16:56
+Świlcza | 11:59 12:29 13:04 13:49 14:29 15:24 16:59
+Rzeszów Krakowska Galeria | 12:09 12:39 13:14 13:59 14:39 15:34 17:09
+Rzeszów Krakowska Szpital | 12:11 12:41 13:16 14:01 14:41 15:36 17:11
+Rzeszów Piłsudskiego U.Marszałkowski | 12:13 12:43 13:18 14:03 14:43 15:38 17:13
+Rzeszów D.A. ul. Grottgera | 12:15 12:45 13:20 14:05 14:45 15:40 17:15
+
+LINE 30 | Dębica-Rzeszów przez Olchowa | MONIS Sp. z o.o. | POWRÓT | zatwierdzony 21.12.2023 (BIP 2142); daty ważności nieodczytane
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII
+COURSES 2013:Dn 2012:Dn 2028:Dn 2011:Dn 2010:Dn 2009:Dn 2008:Dn 2007:Dn
+Rzeszów D.A. ul. Grottgera | 06:25 07:15 08:20 09:05 09:50 10:45 11:15 11:45
+Rzeszów Dworzec Lokalny | - 07:18 08:23 09:08 09:53 10:48 11:18 11:48
+Rzeszów Krakowska Szpital | 06:29 07:20 08:25 09:10 09:55 10:50 11:20 11:50
+Rzeszów Krakowska Galeria | 06:31 07:22 08:27 09:12 09:57 10:52 11:22 11:52
+Świlcza | 06:40 07:31 08:36 09:21 10:06 11:01 11:31 12:01
+Trzciana, Woliczka | 06:43 07:34 08:39 09:24 10:09 11:04 11:34 12:04
+Trzciana | 06:46 07:37 08:42 09:27 10:12 11:07 11:37 12:07
+Dąbrowa I | 06:48 07:39 08:44 09:29 10:14 11:09 11:39 12:09
+Dąbrowa | 06:49 07:40 08:45 09:30 10:15 11:10 11:40 12:10
+Kłęczany Stadion | 06:53 07:44 08:49 09:34 10:19 11:14 11:44 12:14
+Olchowa E4 | 06:54 07:45 08:50 09:35 10:20 11:15 11:45 12:15
+Sędziszów Małopolski ul. Grunwaldzka | 06:58 07:49 08:54 09:39 10:24 11:19 11:49 12:19
+Sędziszów Małopolski ul.Piłsudskiego | 07:00 07:51 08:56 09:41 10:26 11:21 11:51 12:21
+Sędziszów Małopolski Rynek (Ratusz) | 07:02 07:53 08:58 09:43 10:28 11:23 11:53 12:23
+Sędziszów Małopolski ul.Wesoła-Os-Młodych | 07:04 07:55 09:00 09:45 10:30 11:25 11:55 12:25
+Ropczyce, Wesoła | 07:07 07:58 09:03 09:48 10:33 11:28 11:58 12:28
+Ropczyce Witkowice | 07:10 08:01 09:06 09:51 10:36 11:31 12:01 12:31
+Ropczyce ul. Mickiewicza | 07:13 08:04 09:09 09:54 10:39 11:34 12:04 12:34
+Ropczyce Zielona D.A. | 07:15 08:06 09:11 09:56 10:41 11:36 12:06 12:36
+Brzezówka E40 | 07:20 08:11 09:16 10:01 10:46 11:41 12:11 12:41
+Lubzina E40 | 07:23 08:14 09:19 10:04 10:49 11:44 12:14 12:44
+Lubzina Osiedle | 07:26 08:17 09:22 10:07 10:52 11:47 12:17 12:47
+Zawada | 07:28 08:19 09:24 10:09 10:54 11:49 12:19 12:49
+Nagawczyna I | 07:30 08:21 09:26 10:11 10:56 11:51 12:21 12:51
+Nagawczyna | 07:31 08:22 09:27 10:12 10:57 11:52 12:22 12:52
+Dębica ul. Rzeszowska Nadleśnictwo | 07:33 08:24 09:29 10:14 10:59 11:54 12:24 12:54
+Dębica Rzeszowska CPN | 07:35 08:26 09:31 10:16 11:01 11:56 12:26 12:56
+Dębica Rzeszowska Szkoła Mechanik | 07:36 08:27 09:32 10:17 11:02 11:57 12:27 12:57
+Dębica Rzeszowska Plac Gryfittów | 07:38 08:29 09:34 10:19 11:04 11:59 12:29 12:59
+Dębica ul. Głowackiego Dworzec Autobusowy | 07:39 08:30 09:35 10:20 11:05 12:00 12:30 13:00
+
+LINE 30 | Dębica-Rzeszów przez Olchowa | MONIS Sp. z o.o. | POWRÓT | zatwierdzony 21.12.2023 (BIP 2142); daty ważności nieodczytane
+LEGEND D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII
+COURSES 2006:Dn 2005:Dn 2004:Dn 2003:Dn 2001:Dn 2000:Dn
+Rzeszów D.A. ul. Grottgera | 12:50 13:45 14:20 15:10 16:05 17:15
+Rzeszów Dworzec Lokalny | 12:53 13:48 14:23 15:13 16:08 17:18
+Rzeszów Krakowska Szpital | 12:55 13:50 14:25 15:15 16:10 17:20
+Rzeszów Krakowska Galeria | 12:57 13:52 14:27 15:17 16:12 17:22
+Świlcza | 13:06 14:01 14:36 15:26 16:21 17:31
+Trzciana, Woliczka | 13:09 14:04 14:39 15:29 16:24 17:34
+Trzciana | 13:12 14:07 14:42 15:32 16:27 17:37
+Dąbrowa I | 13:14 14:09 14:44 15:34 16:29 17:39
+Dąbrowa | 13:15 14:10 14:45 15:35 16:30 17:40
+Kłęczany Stadion | 13:19 14:14 14:49 15:39 16:34 17:44
+Olchowa E4 | 13:20 14:15 14:50 15:40 16:35 17:45
+Sędziszów Małopolski ul. Grunwaldzka | 13:24 14:19 14:54 15:44 16:39 17:49
+Sędziszów Małopolski ul.Piłsudskiego | 13:26 14:21 14:56 15:46 16:41 17:51
+Sędziszów Małopolski Rynek (Ratusz) | 13:28 14:23 14:58 15:48 16:43 17:53
+Sędziszów Małopolski ul.Wesoła-Os-Młodych | 13:30 14:25 15:00 15:50 16:45 17:55
+Ropczyce, Wesoła | 13:33 14:28 15:03 15:53 16:48 17:58
+Ropczyce Witkowice | 13:36 14:31 15:06 15:56 16:51 18:01
+Ropczyce ul. Mickiewicza | 13:39 14:34 15:09 15:59 16:54 18:04
+Ropczyce Zielona D.A. | 13:41 14:36 15:11 16:01 16:56 18:06
+Brzezówka E40 | 13:46 14:41 15:16 16:06 17:01 18:11
+Lubzina E40 | 13:49 14:44 15:19 16:09 17:04 18:14
+Lubzina Osiedle | 13:52 14:47 15:22 16:12 17:07 18:17
+Zawada | 13:54 14:49 15:24 16:14 17:09 18:19
+Nagawczyna I | 13:56 14:51 15:26 16:16 17:11 18:21
+Nagawczyna | 13:57 14:52 15:27 16:17 17:12 18:22
+Dębica ul. Rzeszowska Nadleśnictwo | 13:59 14:54 15:29 16:19 17:14 18:24
+Dębica Rzeszowska CPN | 14:01 14:56 15:31 16:21 17:16 18:27
+Dębica Rzeszowska Szkoła Mechanik | 14:02 14:57 15:32 16:22 17:17 18:28
+Dębica Rzeszowska Plac Gryfittów | 14:04 14:59 15:34 16:24 17:19 18:30
+Dębica ul. Głowackiego Dworzec Autobusowy | 14:05 15:00 15:35 16:25 17:20 18:31
