@@ -8150,11 +8150,11 @@
     {
      "id": 292,
      "name": "ŁĘKI DOLNE KOŚCIÓŁ",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9754339,
+     "lon": 21.2154844,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07 (Łęki Dolne Kościół), punkt kamery",
      "sourceName": "Łęki Dolne Kościół"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    292,
     293,
     294,
     295,
@@ -12380,11 +12379,11 @@
     {
      "id": 292,
      "name": "ŁĘKI DOLNE KOŚCIÓŁ",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9754339,
+     "lon": 21.2154844,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07 (Łęki Dolne Kościół), punkt kamery",
      "sourceName": "Łęki Dolne Kościół"
     },
     {
@@ -12579,7 +12578,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    292,
     293,
     294,
     295,
@@ -32470,11 +32468,11 @@
     {
      "id": 280,
      "name": "ŁĘKI DOLNE KOŚCIÓŁ",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9754339,
+     "lon": 21.2154844,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07 (Łęki Dolne Kościół), punkt kamery",
      "sourceName": "Łęki Dolne Kościół"
     },
     {
@@ -32544,8 +32542,7 @@
     276,
     277,
     278,
-    279,
-    280
+    279
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
