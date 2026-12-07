@@ -32420,11 +32420,11 @@
     {
      "id": 276,
      "name": "PILZNO METCHEM",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9771106,
+     "lon": 21.2591324,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07: kamera @49.9771106,21.2591324 (Pilzno Metchem, w stronę Zwiernika)",
      "sourceName": "Pilzno Metchem"
     },
     {
@@ -32530,8 +32530,7 @@
    ],
    "gpsMissingStopIds": [
     246,
-    275,
-    276
+    275
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
