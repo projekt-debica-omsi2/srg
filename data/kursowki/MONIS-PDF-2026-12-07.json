@@ -335,11 +335,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -484,7 +484,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    252,
     264,
     265,
     266,
@@ -1646,11 +1645,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -1794,9 +1793,7 @@
      "sourceName": "Dębica ul. Głowackiego D. A."
     }
    ],
-   "gpsMissingStopIds": [
-    252
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -2457,11 +2454,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -2606,7 +2603,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    252,
     264,
     265,
     266,
@@ -5290,11 +5286,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -5469,7 +5465,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     253,
     254,
     255,
@@ -6731,11 +6726,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -6900,7 +6895,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    252,
     264,
     265,
     266,
@@ -7145,11 +7139,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -7313,9 +7307,7 @@
      "sourceName": "D-ca Rzeszowska Szkoła Mechanik"
     }
    ],
-   "gpsMissingStopIds": [
-    252
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -8543,11 +8535,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -8682,7 +8674,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     247,
     248
    ],
@@ -9379,11 +9370,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -9527,9 +9518,7 @@
      "sourceName": "Dębica ul. Głowackiego D. A."
     }
    ],
-   "gpsMissingStopIds": [
-    252
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -10110,11 +10099,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -10279,7 +10268,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    252,
     264,
     265,
     266,
@@ -10566,11 +10554,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -10716,8 +10704,7 @@
    ],
    "gpsMissingStopIds": [
     250,
-    251,
-    252
+    251
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
@@ -13214,11 +13201,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -13362,9 +13349,7 @@
      "sourceName": "Dębica ul. Głowackiego D. A."
     }
    ],
-   "gpsMissingStopIds": [
-    252
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -16600,11 +16585,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -16749,7 +16734,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    252,
     264,
     265,
     266,
@@ -17170,11 +17154,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -17288,9 +17272,7 @@
      "sourceName": "Brzostek"
     }
    ],
-   "gpsMissingStopIds": [
-    246
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -19143,11 +19125,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -19322,7 +19304,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     253,
     254,
     255,
@@ -19836,11 +19817,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -19984,9 +19965,7 @@
      "sourceName": "Dębica ul. Głowackiego D. A."
     }
    ],
-   "gpsMissingStopIds": [
-    252
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -23348,11 +23327,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -23497,7 +23476,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    252,
     264,
     265,
     266,
@@ -23924,11 +23902,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -24103,7 +24081,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     253,
     254,
     255,
@@ -25746,11 +25723,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -25975,7 +25952,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     247,
     248
    ],
@@ -28530,11 +28506,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -28709,7 +28685,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     253,
     254,
     255,
@@ -28905,11 +28880,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -29134,7 +29109,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     247,
     248
    ],
@@ -29783,11 +29757,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -29933,8 +29907,7 @@
    ],
    "gpsMissingStopIds": [
     250,
-    251,
-    252
+    251
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
@@ -32386,11 +32359,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -32524,9 +32497,7 @@
      "sourceName": "Zwiernik"
     }
    ],
-   "gpsMissingStopIds": [
-    246
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -32702,11 +32673,11 @@
     {
      "id": 252,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9834,
+     "lon": 21.30053,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 133)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -32852,8 +32823,7 @@
    ],
    "gpsMissingStopIds": [
     250,
-    251,
-    252
+    251
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
@@ -33541,11 +33511,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -33729,9 +33699,7 @@
      "sourceName": "Bączałka"
     }
    ],
-   "gpsMissingStopIds": [
-    246
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -33904,11 +33872,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -34022,9 +33990,7 @@
      "sourceName": "Brzostek"
     }
    ],
-   "gpsMissingStopIds": [
-    246
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -34508,11 +34474,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -34687,7 +34653,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     253,
     254,
     255,
@@ -37307,11 +37272,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -37486,7 +37451,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     253,
     254,
     255,
@@ -38030,11 +37994,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -38148,9 +38112,7 @@
      "sourceName": "Brzostek"
     }
    ],
-   "gpsMissingStopIds": [
-    246
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -40694,11 +40656,11 @@
     {
      "id": 246,
      "name": "PILZNO UL. LWOWSKA RYNEK",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9826,
+     "lon": 21.29903,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Użytkownik 2026-12-07: „pilzno lwowska już jest” — GPS istniejącego przystanku SRG Pilzno Lwowska (ID 162)",
      "sourceName": "Pilzno ul. Lwowska Rynek"
     },
     {
@@ -40873,7 +40835,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
     253,
     254,
     255,
