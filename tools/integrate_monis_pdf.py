@@ -222,6 +222,87 @@ def osm_match(name, osm, near):
     return cands[0]
 
 
+ROUTES = {}   # kierunek linii 30 z PDF -> [(nazwa źródłowa, rekord przystanku)]
+PKS_JSON = ROOT / 'data' / 'kursowki' / 'PKS-DEBICA-2026-12-07.json'
+# nazwa tablicy pks-debica.pl -> nazwa przystanku w trasie z rozkładu (dokładna "=" albo fragment)
+PKS_KEYS = {
+    'Dębica D.A.': ['Głowackiego', '=Dębica DA', '=Dębica D.A.'], 'Dębica Rzeszowska Mechanik': ['Szkoła Mechanik'],
+    'Nagawczyna': ['=Nagawczyna'], 'Zawada E4': ['=Zawada'], 'Lubzina E4': ['Lubzina E40'],
+    'Brzezówka': ['Brzezówka E40'], 'Ropczyce D.A.': ['Zielona'], 'Ropczyce Mickiewicza': ['Mickiewicza'],
+    'Sędziszów Os. Młodych': ['Os-Młodych'], 'Olchowa E4': ['Olchowa'], 'Klęczany': ['Stadion'],
+    'Dąbrowa': ['=Dąbrowa'], 'Trzciana': ['=Trzciana'], 'Świlcza': ['=Świlcza'],
+    'Rzeszów Dworzec Lokalny': ['Dworzec Lokalny'], 'Rzeszów D.A.': ['Grottgera'],
+}
+PKS_LEGEND = {'D': 'kursuje w dni robocze od poniedziałku do piątku', 'S': 'kursuje w dni nauki szkolnej',
+              'H': 'kursuje w dni robocze w okresie wakacji i ferii zimowych oraz szkolnych przerw świątecznych',
+              '6': 'kursuje w soboty', 'n': 'nie kursuje 24 XII, 31 XII i w Wielką Sobotę',
+              'x': 'nie kursuje w piątek po Bożym Ciele, 02.05 i 14.10',
+              'p': 'kursuje w piątek po Bożym Ciele, 02.05 i 14.10'}
+
+
+def route_index(route, pks_name):
+    hits = []
+    for i, (src, _) in enumerate(route):
+        s = re.sub(r'\s+', ' ', src).strip()
+        for k in PKS_KEYS[pks_name]:
+            if (k[1:] == s) if k.startswith('=') else (k in s):
+                hits.append(i)
+                break
+    assert len(hits) == 1, (pks_name, hits)
+    return hits[0]
+
+
+def pks_courses(routes):
+    """Aktualne kursy MONIS Dębica/Ropczyce – Rzeszów z tablic pks-debica.pl.
+    Godziny tylko tam, gdzie podaje je tablica; pozostałe przystanki trasy bez godziny (null)."""
+    d = json.loads(PKS_JSON.read_text(encoding='utf-8'))
+    spec = {  # klucz -> (trasa, koniec na Ropczycach?, nazwa, kierunek, prefiks id)
+        'Dębica-Rzeszów': ('TAM', False, 'Dębica – Rzeszów', 'Rzeszów', 'T'),
+        'Rzeszów-Dębica': ('POWRÓT', False, 'Rzeszów – Dębica', 'Dębica', 'P'),
+        'Dębica-Ropczyce': ('TAM', True, 'Dębica – Ropczyce', 'Ropczyce', 'T'),
+        'Rzeszów-Ropczyce': ('POWRÓT', True, 'Rzeszów – Ropczyce', 'Ropczyce', 'P'),
+    }
+    out, skipped = [], []
+    for key, (rdir, to_ropczyce, name, direction, pref) in spec.items():
+        route = routes[rdir]
+        stop_ropczyce = route_index(route, 'Ropczyce D.A.')
+        for c in d['courses'][key]:
+            known = {route_index(route, s): t for s, t in c['times'].items()}
+            if len(known) < 4:
+                skipped.append((key, c['code'], c['times']))
+                continue
+            first = min(known)
+            last = stop_ropczyce if to_ropczyce else len(route) - 1
+            assert max(known) <= last, (key, c)
+            sel = route[first:last + 1]
+            times = [known.get(first + j) for j in range(len(sel))]
+            stops = [{**{k2: v2 for k2, v2 in rec.items() if k2 not in ('newStop', 'registryKey')},
+                      'sourceName': src} for src, rec in sel]
+            kt = [t for t in times if t]
+            assert all(minutes(b) >= minutes(a) for a, b in zip(kt, kt[1:])), (key, c)
+            hhmm = kt[0].replace(':', '')
+            out.append({
+                'id': 'MONIS-%s-%s-%s-%s%s' % ('RO' if to_ropczyce else 'DR', pref, hhmm, c['code'],
+                                               '' if first == 0 else '-z%d' % stops[0]['id']),
+                'tripNo': int(hhmm), 'courseNo': kt[0], 'routeLine': 'DR',
+                'lineName': name, 'operator': 'MONIS Sp. z o.o.', 'direction': direction,
+                'from': stops[0]['sourceName'], 'to': stops[-1]['sourceName'],
+                'startTime': kt[0], 'endTime': kt[-1], 'endTimeIsLastKnown': times[-1] is None,
+                'serviceCode': c['code'],
+                'serviceDescription': '; '.join(PKS_LEGEND[ch] for ch in c['code'] if ch in PKS_LEGEND),
+                'validity': 'aktualny na %s' % d['fetched'],
+                'localStopTimes': times, 'routeStops': stops,
+                'gpsMissingStopIds': sorted({s['id'] for s in stops if s['lat'] is None}),
+                'source': 'Tablice przystankowe pks-debica.pl (informacja MONIS), pobrane %s; '
+                          'godziny tylko dla przystanków z tablic' % d['fetched'],
+                'exactTimesOnly': True, 'preserveUnknownTimes': True, 'routePending': False,
+            })
+    for s in skipped:
+        print('  pominięty fragment (za mało godzin):', s)
+    print('  kursy z pks-debica.pl:', len(out))
+    return out
+
+
 def main():
     html = ASSET.read_text(encoding='utf-8')
     tables = parse(SRC.read_text(encoding='utf-8-sig'))
@@ -270,6 +351,12 @@ def main():
             if m:
                 rec.update(lat=round(m['lat'], 7), lon=round(m['lon'], 7), gpsSource='OSM node ' + str(m['id']),
                            gpsStatus='OpenStreetMap: „%s” — dopasowanie po nazwie, do sprawdzenia' % m['name'])
+        if t['line'] in ('30', '50'):
+            # Stary rozkład z BIP (2023) — zastąpiony aktualnym z pks-debica.pl (polecenie
+            # użytkownika 2026-12-07). Trasę 30 zostawiamy tylko jako listę przystanków.
+            if t['line'] == '30':
+                ROUTES.setdefault(t['direction'], resolved)
+            continue
         for ci, (no, marks) in enumerate(t['courses']):
             stops, times = [], []
             for (src_name, rec), (_, vals) in zip(resolved, t['rows']):
@@ -286,7 +373,8 @@ def main():
             cid = 'MONIS-%s-%s-%s' % (t['line'], 'T' if t['direction'] != 'POWRÓT' else 'P', no)
             courses.append({
                 'id': cid, 'tripNo': int(no), 'courseNo': no, 'routeLine': t['line'],
-                'courseLabel': 'L.%s kurs %s' % (t['line'], no),
+                # Użytkownik: bez numerów linii w aplikacji, tylko trasa i nr kursu.
+                'courseLabel': 'kurs %s' % no,
                 'lineName': t['name'], 'operator': t['operator'], 'direction': t['direction'],
                 'from': stops[0]['sourceName'], 'to': stops[-1]['sourceName'],
                 'startTime': times[0], 'endTime': times[-1],
@@ -296,6 +384,7 @@ def main():
                 'source': 'Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika',
                 'exactTimesOnly': True, 'preserveUnknownTimes': True, 'routePending': False,
             })
+    courses += pks_courses(ROUTES)
     courses.sort(key=lambda c: (minutes(c['startTime']), c['routeLine'], c['tripNo']))
     for i, c in enumerate(courses):
         c['variantIndex'] = 3000 + i
