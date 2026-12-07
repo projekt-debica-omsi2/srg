@@ -8200,11 +8200,11 @@
     {
      "id": 297,
      "name": "PILZNO DT CENTRUM",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9767872,
+     "lon": 21.2664576,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07: kamera @49.9767872,21.2664576 (Pilzno DT Centrum)",
      "sourceName": "Pilzno DT CENTRUM"
     },
     {
@@ -8368,9 +8368,7 @@
      "sourceName": "Dębica Rzeszowska Szkoła Mechanik"
     }
    ],
-   "gpsMissingStopIds": [
-    297
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -12425,11 +12423,11 @@
     {
      "id": 297,
      "name": "PILZNO DT CENTRUM",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9767872,
+     "lon": 21.2664576,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07: kamera @49.9767872,21.2664576 (Pilzno DT Centrum)",
      "sourceName": "Pilzno DT CENTRUM"
     },
     {
@@ -12573,9 +12571,7 @@
      "sourceName": "Dębica ul. Głowackiego Dworzec Autobusowy"
     }
    ],
-   "gpsMissingStopIds": [
-    297
-   ],
+   "gpsMissingStopIds": [],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
@@ -32410,11 +32406,11 @@
     {
      "id": 275,
      "name": "PILZNO DT CENTRUM",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9767872,
+     "lon": 21.2664576,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07: kamera @49.9767872,21.2664576 (Pilzno DT Centrum)",
      "sourceName": "Pilzno DT CENTRUM"
     },
     {
@@ -32529,8 +32525,7 @@
     }
    ],
    "gpsMissingStopIds": [
-    246,
-    275
+    246
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
