@@ -1,10 +1,10 @@
-// Osobne kursy MONIS z PDF: poza kursówkami, z kompletem godzin i bez zmiany MANUAL_DUTIES.
+﻿// Osobne kursy MONIS z PDF: poza kursówkami, z kompletem godzin i bez zmiany MANUAL_DUTIES.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const h=fs.readFileSync('app/src/main/assets/index.html','utf8'),ctx={};
 vm.runInNewContext(h.match(/const MANUAL_DUTIES=\[[\s\S]*?\n\];/)[0]+h.match(/const MANUAL_STANDALONE_COURSES=\[.*?\];/)[0]+';this.duties=MANUAL_DUTIES;this.standalone=MANUAL_STANDALONE_COURSES',ctx);
 const data=JSON.parse(fs.readFileSync('data/kursowki/MONIS-PDF-2026-12-07.json','utf8'));
 assert.equal(ctx.standalone.length,data.courses.length);
-assert.equal(ctx.standalone.length,84);
+assert.equal(ctx.standalone.length,111);
 // Żaden kurs MONIS nie trafił do kursówek.
 assert.deepEqual(Array.from(ctx.duties,d=>d.id),['S-24!','S-24','S-25','S-27','B','BAK-DEBICA-BACZALKA']);
 assert(!ctx.duties.some(d=>d.trips.some(t=>String(t.id||'').startsWith('MONIS-'))));
@@ -28,9 +28,9 @@ const functions=h.slice(h.indexOf('function manualCourseEntries(){'),h.indexOf('
 const run={...ctx,MANUAL_STANDALONE_COURSES:ctx.standalone,state,activeDuties:()=>ctx.duties,hhmmToMinutes:()=>0};
 vm.runInNewContext(functions+';this.entries=manualCourseEntries()',run);
 const mine=run.entries.filter(e=>String(e.index).startsWith('standalone-MONIS-'));
-assert.equal(mine.length,84);
+assert.equal(mine.length,111);
 assert(mine.every(e=>e.standalone&&e.task==='Bez kursówki'&&e.manualDuty));
-assert.equal(new Set(mine.map(e=>e.variantIndex)).size,84);
+assert.equal(new Set(mine.map(e=>e.variantIndex)).size,111);
 const v=state.rj.variants.find(v=>v.srgDutyCourse==='standalone-MONIS-503-T-741');
 assert.equal(v.line,'503');assert.equal(v.stops.length,37);
-console.log('PASS MONIS: 84 osobne kursy poza kursówkami, godziny rosnące, warianty i GPS null-safe');
+console.log('PASS MONIS: 111 osobne kursy poza kursówkami, godziny rosnące, warianty i GPS null-safe');

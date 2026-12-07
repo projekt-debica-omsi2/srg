@@ -92,6 +92,9 @@ RZ_POW = [40, 41, 42, 43, 37, 38, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55
           N('Dębica Rzeszowska CPN#07'), 67, 39, 68]
 MAP[('30', 'TAM', 1)] = MAP[('30', 'TAM', 2)] = RZ_TAM
 MAP[('30', 'POWRÓT', 1)] = MAP[('30', 'POWRÓT', 2)] = RZ_POW
+# Linia 50 Ropczyce–Rzeszów (BIP 2140): ten sam korytarz co S-24/S-27 od Ropczyc.
+MAP[('50', 'TAM', 1)] = MAP[('50', 'TAM', 2)] = [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 31, 32, 33, 34]
+MAP[('50', 'POWRÓT', 1)] = MAP[('50', 'POWRÓT', 2)] = [40, 41, 42, 43, 37, 38, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56]
 
 # Wyświetlane nazwy przystanków bez ID w SRG (bez dopisków numeru stanowiska).
 def display_name(key):
