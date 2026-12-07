@@ -224,6 +224,7 @@ def osm_match(name, osm, near):
 
 # GPS podany przez użytkownika (ma pierwszeństwo przed OSM); id -> (lat, lon, opis)
 USER_GPS = {
+    296: (49.9770427, 21.258737, 'Street View od użytkownika 2026-12-07: kamera @49.9770427,21.258737 (Pilzno Metchem, w stronę Dębicy)'),
     277: (49.975184, 21.2482691, 'Street View od użytkownika 2026-12-07: kamera @49.975184,21.2482691 (Łęki Dolne Pogwizdów)'),
     295: (49.975184, 21.2482691, 'Street View od użytkownika 2026-12-07: kamera @49.975184,21.2482691 (Łęki Dolne Pogwizdów)'),
     278: (49.9787349, 21.2400042, "Pinezka od użytkownika 2026-12-07: 49°58'43.5N"),

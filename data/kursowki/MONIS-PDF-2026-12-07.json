@@ -8190,11 +8190,11 @@
     {
      "id": 296,
      "name": "PILZNO METCHEM",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9770427,
+     "lon": 21.258737,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07: kamera @49.9770427,21.258737 (Pilzno Metchem, w stronę Dębicy)",
      "sourceName": "Pilzno Metchem"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    296,
     297
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
@@ -12416,11 +12415,11 @@
     {
      "id": 296,
      "name": "PILZNO METCHEM",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9770427,
+     "lon": 21.258737,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Street View od użytkownika 2026-12-07: kamera @49.9770427,21.258737 (Pilzno Metchem, w stronę Dębicy)",
      "sourceName": "Pilzno Metchem"
     },
     {
@@ -12575,7 +12574,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    296,
     297
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
