@@ -23,7 +23,11 @@ for(const c of ctx.standalone){
 }
 // Wybrane godziny z PDF.
 const byId=id=>ctx.standalone.find(c=>c.id===id);
-assert.equal(byId('MONIS-503-T-741').startTime,'13:21');assert.equal(byId('MONIS-503-T-741').endTime,'14:33');
+// Użytkownik 2026-12-07: wszystkie MONIS-y zaczynają/kończą się na dworcu; Czarna usunięta.
+assert.equal(byId('MONIS-503-T-741').startTime,'13:25');assert.equal(byId('MONIS-503-T-741').routeStops[0].name,'DĘBICA DWORZEC AUTOBUSOWY');
+assert(!ctx.standalone.some(c=>/CZARNA/i.test(c.routeStops.map(s=>s.name).join())));
+assert(!ctx.standalone.some(c=>{const i=c.routeStops.findIndex(s=>s.id===1||s.id===68);return i>0&&i<c.routeStops.length-1;}));
+assert.equal(byId('MONIS-503-T-741').endTime,'14:33');
 assert.equal(byId('MONIS-500-P-708').startTime,'04:30');assert.equal(byId('MONIS-500-P-708').endTime,'05:25');
 // Zwiernik: bez ZURT/Technikum/Placu Gryfitów — start i koniec na Dębica DA (polecenie użytkownika).
 assert.equal(byId('MONIS-3-P-335').routeStops.length,26);assert.equal(byId('MONIS-3-P-335').endTime,'07:20');
@@ -46,7 +50,7 @@ assert(mine.every(e=>e.standalone&&e.task==='Bez kursówki'&&e.manualDuty));
 assert.equal(new Set(mine.map(e=>e.variantIndex)).size,N);
 const v=state.rj.variants.find(v=>v.srgDutyCourse==='standalone-MONIS-503-T-741');
 // Bez numeru linii (polecenie użytkownika).
-assert.equal(v.line,'');assert.equal(v.stops.length,36); // bez nieistniejącego „Pilzno ul. Lwowska Rynek”
+assert.equal(v.line,'');assert.equal(v.stops.length,34); // bez nieistniejącego „Pilzno ul. Lwowska Rynek”
 assert(!state.rj.variants.some(x=>x.stops.some(s=>/LWOWSKA RYNEK/i.test(s.name||''))));
 assert(mine.every(e=>e.noLine===true&&e.line===''&&!/L\.\d/.test(e.courseLabel||'')));
 assert(!h.includes("line:t.routeLine||'1'"));

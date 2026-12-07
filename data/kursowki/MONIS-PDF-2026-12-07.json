@@ -6080,152 +6080,6 @@
    "variantIndex": 3019
   },
   {
-   "id": "MONIS-126-T-638",
-   "tripNo": 638,
-   "courseNo": "638",
-   "routeLine": "126",
-   "courseLabel": "kurs 638",
-   "lineName": "Czarna-Dębica przez Grabiny",
-   "operator": "MONIS Usługi Transportowe Gustaw Fediów",
-   "direction": "TAM",
-   "from": "Czarna",
-   "to": "Dębica ul. Głowackiego Dworzec Autobusowy",
-   "startTime": "06:20",
-   "endTime": "06:50",
-   "serviceCode": "S",
-   "serviceDescription": "S=kursuje w dni nauki szkolnej",
-   "validity": "01.01.2026-31.12.2030",
-   "localStopTimes": [
-    "06:20",
-    "06:23",
-    "06:28",
-    "06:32",
-    "06:34",
-    "06:36",
-    "06:38",
-    "06:40",
-    "06:45",
-    "06:50"
-   ],
-   "routeStops": [
-    {
-     "id": 230,
-     "name": "CZARNA",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Czarna"
-    },
-    {
-     "id": 231,
-     "name": "GOLEMKI SKLEP",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Golemki Sklep"
-    },
-    {
-     "id": 232,
-     "name": "GŁOWACZOWA",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Głowaczowa"
-    },
-    {
-     "id": 233,
-     "name": "PRZYBORÓW",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Przyborów"
-    },
-    {
-     "id": 234,
-     "name": "GRABINY SKLEP",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Grabiny sklep"
-    },
-    {
-     "id": 235,
-     "name": "GRABINY I",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Grabiny I"
-    },
-    {
-     "id": 236,
-     "name": "GRABINY",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Grabiny"
-    },
-    {
-     "id": 237,
-     "name": "STRASZĘCIN SZKOŁA",
-     "lat": 50.0638337,
-     "lon": 21.3606448,
-     "gpsVerified": false,
-     "gpsSource": "OSM node 7970251455",
-     "gpsStatus": "OpenStreetMap: „Straszęcin Szkoła” — dopasowanie po nazwie, do sprawdzenia",
-     "sourceName": "Straszęcin Szkoła"
-    },
-    {
-     "id": 238,
-     "name": "DK MORS",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "DK MORS"
-    },
-    {
-     "id": 68,
-     "name": "DĘBICA DWORZEC AUTOBUSOWY",
-     "lat": 50.05387,
-     "lon": 21.40663,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:1",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica ul. Głowackiego Dworzec Autobusowy"
-    }
-   ],
-   "gpsMissingStopIds": [
-    230,
-    231,
-    232,
-    233,
-    234,
-    235,
-    236,
-    238
-   ],
-   "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
-   "exactTimesOnly": true,
-   "preserveUnknownTimes": true,
-   "routePending": false,
-   "variantIndex": 3020
-  },
-  {
    "id": "MONIS-501-P-728",
    "tripNo": 728,
    "courseNo": "728",
@@ -6635,7 +6489,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3021
+   "variantIndex": 3020
   },
   {
    "id": "MONIS-500-P-710",
@@ -6647,9 +6501,9 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "POWRÓT",
    "from": "Jodłowa /Zjazd za Gilową/",
-   "to": "Dębica Rzeszowska Szkoła Mechanik",
+   "to": "Dębica ul. Głowackiego Dworzec Autobusowy",
    "startTime": "06:30",
-   "endTime": "07:29",
+   "endTime": "07:25",
    "serviceCode": "Sx",
    "serviceDescription": "D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05",
    "validity": "01.01.2026-31.12.2030",
@@ -6683,9 +6537,7 @@
     "07:19",
     "07:20",
     "07:23",
-    "07:25",
-    "07:27",
-    "07:29"
+    "07:25"
    ],
    "routeStops": [
     {
@@ -6987,26 +6839,6 @@
      "gpsSource": "edytor tras S-24!:1",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Dębica ul. Głowackiego Dworzec Autobusowy"
-    },
-    {
-     "id": 2,
-     "name": "ZURT",
-     "lat": 50.05191,
-     "lon": 21.41304,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:2",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica Rzeszowska ZURIT"
-    },
-    {
-     "id": 3,
-     "name": "DĘBICA RZESZOWSKA TECHNIKUM",
-     "lat": 50.05382,
-     "lon": 21.42559,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:2",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica Rzeszowska Szkoła Mechanik"
     }
    ],
    "gpsMissingStopIds": [
@@ -7026,7 +6858,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3022
+   "variantIndex": 3021
   },
   {
    "id": "MONIS-503-P-750",
@@ -7038,9 +6870,9 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "POWRÓT",
    "from": "Bączałka",
-   "to": "D-ca Rzeszowska Szkoła Mechanik",
+   "to": "Dębica ul. Głowackiego D. A.",
    "startTime": "06:30",
-   "endTime": "07:34",
+   "endTime": "07:30",
    "serviceCode": "Sx",
    "serviceDescription": "D=kursuje od poniedziałku do piątku oprócz świąt; H=kursuje w dni robocze w okresie ferii letnich i zimowych oraz szkolnych przerw świątecznych; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; p=kursuje w piątek po Bożym Ciele, 02.05 i 14.10; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05 (S, x, p z legendy MONIS Sp. z o.o.)",
    "validity": "01.01.2026-31.12.2030",
@@ -7075,9 +6907,7 @@
     "07:25",
     "07:26",
     "07:28",
-    "07:30",
-    "07:32",
-    "07:34"
+    "07:30"
    ],
    "routeStops": [
     {
@@ -7389,26 +7219,6 @@
      "gpsSource": "edytor tras S-24!:1",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Dębica ul. Głowackiego D. A."
-    },
-    {
-     "id": 2,
-     "name": "ZURT",
-     "lat": 50.05191,
-     "lon": 21.41304,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:2",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica Rzeszowska ZURIT"
-    },
-    {
-     "id": 3,
-     "name": "DĘBICA RZESZOWSKA TECHNIKUM",
-     "lat": 50.05382,
-     "lon": 21.42559,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:2",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "D-ca Rzeszowska Szkoła Mechanik"
     }
    ],
    "gpsMissingStopIds": [],
@@ -7416,7 +7226,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3023
+   "variantIndex": 3022
   },
   {
    "id": "MONIS-DR-T-0630-Dn",
@@ -7775,7 +7585,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3024
+   "variantIndex": 3023
   },
   {
    "id": "MONIS-DR-P-0630-Dn",
@@ -8134,7 +7944,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3025
+   "variantIndex": 3024
   },
   {
    "id": "MONIS-3-P-335",
@@ -8447,7 +8257,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3026
+   "variantIndex": 3025
   },
   {
    "id": "MONIS-PZ-T-0635",
@@ -8617,7 +8427,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3027
+   "variantIndex": 3026
   },
   {
    "id": "MONIS-503-T-736",
@@ -8922,7 +8732,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3028
+   "variantIndex": 3027
   },
   {
    "id": "MONIS-DR-T-0640-Sx-z14",
@@ -9160,7 +8970,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3029
+   "variantIndex": 3028
   },
   {
    "id": "MONIS-502-P-719",
@@ -9462,7 +9272,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3030
+   "variantIndex": 3029
   },
   {
    "id": "MONIS-503-P-751",
@@ -9753,7 +9563,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3031
+   "variantIndex": 3030
   },
   {
    "id": "MONIS-DR-P-0655-Dn",
@@ -10112,7 +9922,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3032
+   "variantIndex": 3031
   },
   {
    "id": "MONIS-500-P-711",
@@ -10124,9 +9934,9 @@
    "operator": "MONIS Sp. z o.o.",
    "direction": "POWRÓT",
    "from": "Jodłowa /Zjazd za Gilową/",
-   "to": "Dębica Rzeszowska Szkoła Mechanik",
+   "to": "Dębica ul. Głowackiego Dworzec Autobusowy",
    "startTime": "07:00",
-   "endTime": "07:59",
+   "endTime": "07:55",
    "serviceCode": "Dn",
    "serviceDescription": "D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05",
    "validity": "01.01.2026-31.12.2030",
@@ -10160,9 +9970,7 @@
     "07:49",
     "07:50",
     "07:53",
-    "07:55",
-    "07:57",
-    "07:59"
+    "07:55"
    ],
    "routeStops": [
     {
@@ -10464,26 +10272,6 @@
      "gpsSource": "edytor tras S-24!:1",
      "gpsStatus": "współrzędne istniejącego przystanku SRG",
      "sourceName": "Dębica ul. Głowackiego Dworzec Autobusowy"
-    },
-    {
-     "id": 2,
-     "name": "ZURT",
-     "lat": 50.05191,
-     "lon": 21.41304,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:2",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica Rzeszowska ZURIT"
-    },
-    {
-     "id": 3,
-     "name": "DĘBICA RZESZOWSKA TECHNIKUM",
-     "lat": 50.05382,
-     "lon": 21.42559,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:2",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica Rzeszowska Szkoła Mechanik"
     }
    ],
    "gpsMissingStopIds": [
@@ -10503,7 +10291,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3033
+   "variantIndex": 3032
   },
   {
    "id": "MONIS-503-P-752",
@@ -10918,7 +10706,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3034
+   "variantIndex": 3033
   },
   {
    "id": "MONIS-DR-T-0715-Dn",
@@ -11277,7 +11065,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3035
+   "variantIndex": 3034
   },
   {
    "id": "MONIS-DR-P-0715-6n-z41",
@@ -11625,7 +11413,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3036
+   "variantIndex": 3035
   },
   {
    "id": "MONIS-DR-T-0725-Sx-z14",
@@ -11863,7 +11651,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3037
+   "variantIndex": 3036
   },
   {
    "id": "MONIS-DR-P-0730-Dn",
@@ -12222,7 +12010,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3038
+   "variantIndex": 3037
   },
   {
    "id": "MONIS-RO-P-0750-Sx",
@@ -12458,7 +12246,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3039
+   "variantIndex": 3038
   },
   {
    "id": "MONIS-3-P-110",
@@ -12771,7 +12559,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3040
+   "variantIndex": 3039
   },
   {
    "id": "MONIS-501-P-729",
@@ -13183,7 +12971,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3041
+   "variantIndex": 3040
   },
   {
    "id": "MONIS-503-P-753",
@@ -13551,7 +13339,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3042
+   "variantIndex": 3041
   },
   {
    "id": "MONIS-DR-T-0815-Dn",
@@ -13910,7 +13698,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3043
+   "variantIndex": 3042
   },
   {
    "id": "MONIS-DR-T-0815-Dn-z14",
@@ -14148,7 +13936,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3044
+   "variantIndex": 3043
   },
   {
    "id": "MONIS-DR-P-0820-Dn",
@@ -14507,7 +14295,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3045
+   "variantIndex": 3044
   },
   {
    "id": "MONIS-502-T-747",
@@ -14677,7 +14465,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3046
+   "variantIndex": 3045
   },
   {
    "id": "MONIS-DR-T-0830-6n",
@@ -15036,7 +14824,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3047
+   "variantIndex": 3046
   },
   {
    "id": "MONIS-DR-P-0845-Sx",
@@ -15395,7 +15183,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3048
+   "variantIndex": 3047
   },
   {
    "id": "MONIS-500-T-702",
@@ -15621,7 +15409,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3049
+   "variantIndex": 3048
   },
   {
    "id": "MONIS-502-T-651",
@@ -15791,7 +15579,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3050
+   "variantIndex": 3049
   },
   {
    "id": "MONIS-DR-T-0900-Sx",
@@ -16150,7 +15938,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3051
+   "variantIndex": 3050
   },
   {
    "id": "MONIS-RO-P-0905-Sx",
@@ -16386,7 +16174,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3052
+   "variantIndex": 3051
   },
   {
    "id": "MONIS-502-P-653",
@@ -16567,7 +16355,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3053
+   "variantIndex": 3052
   },
   {
    "id": "MONIS-500-P-713",
@@ -16936,7 +16724,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3054
+   "variantIndex": 3053
   },
   {
    "id": "MONIS-RO-P-0935-Dn",
@@ -17172,7 +16960,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3055
+   "variantIndex": 3054
   },
   {
    "id": "MONIS-503-T-738",
@@ -17452,7 +17240,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3056
+   "variantIndex": 3055
   },
   {
    "id": "MONIS-DR-T-0945-Dn",
@@ -17811,7 +17599,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3057
+   "variantIndex": 3056
   },
   {
    "id": "MONIS-DR-P-1010-Dn",
@@ -18170,7 +17958,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3058
+   "variantIndex": 3057
   },
   {
    "id": "MONIS-DR-T-1030-Sx-z14",
@@ -18408,7 +18196,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3059
+   "variantIndex": 3058
   },
   {
    "id": "MONIS-DR-T-1035-Dn",
@@ -18767,7 +18555,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3060
+   "variantIndex": 3059
   },
   {
    "id": "MONIS-DR-P-1045-Dn",
@@ -19126,7 +18914,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3061
+   "variantIndex": 3060
   },
   {
    "id": "MONIS-500-T-701",
@@ -19484,7 +19272,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3062
+   "variantIndex": 3061
   },
   {
    "id": "MONIS-DR-P-1100-6n-z41",
@@ -19832,7 +19620,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3063
+   "variantIndex": 3062
   },
   {
    "id": "MONIS-503-P-204",
@@ -20123,7 +19911,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3064
+   "variantIndex": 3063
   },
   {
    "id": "MONIS-502-P-159",
@@ -20425,7 +20213,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3065
+   "variantIndex": 3064
   },
   {
    "id": "MONIS-501-T-731",
@@ -20826,7 +20614,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3066
+   "variantIndex": 3065
   },
   {
    "id": "MONIS-DR-P-1110-Sx",
@@ -21185,7 +20973,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3067
+   "variantIndex": 3066
   },
   {
    "id": "MONIS-DR-T-1115-Dn",
@@ -21544,7 +21332,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3068
+   "variantIndex": 3067
   },
   {
    "id": "MONIS-PZ-T-1120",
@@ -21714,7 +21502,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3069
+   "variantIndex": 3068
   },
   {
    "id": "MONIS-DR-P-1140-Sx",
@@ -22073,7 +21861,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3070
+   "variantIndex": 3069
   },
   {
    "id": "MONIS-DR-T-1145-Dn",
@@ -22432,7 +22220,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3071
+   "variantIndex": 3070
   },
   {
    "id": "MONIS-502-T-720",
@@ -22602,7 +22390,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3072
+   "variantIndex": 3071
   },
   {
    "id": "MONIS-DR-T-1200-6n-z14",
@@ -22840,7 +22628,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3073
+   "variantIndex": 3072
   },
   {
    "id": "MONIS-RO-P-1200-Dn",
@@ -23076,7 +22864,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3074
+   "variantIndex": 3073
   },
   {
    "id": "MONIS-DR-T-1220-Sx",
@@ -23435,7 +23223,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3075
+   "variantIndex": 3074
   },
   {
    "id": "MONIS-500-P-714",
@@ -23804,7 +23592,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3076
+   "variantIndex": 3075
   },
   {
    "id": "MONIS-RO-P-1230-Sx",
@@ -24040,7 +23828,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3077
+   "variantIndex": 3076
   },
   {
    "id": "MONIS-500-T-703",
@@ -24398,7 +24186,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3078
+   "variantIndex": 3077
   },
   {
    "id": "MONIS-DR-T-1245-Dn",
@@ -24757,7 +24545,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3079
+   "variantIndex": 3078
   },
   {
    "id": "MONIS-DR-P-1250-Dn",
@@ -25116,7 +24904,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3080
+   "variantIndex": 3079
   },
   {
    "id": "MONIS-PZ-T-1310",
@@ -25286,7 +25074,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3081
+   "variantIndex": 3080
   },
   {
    "id": "MONIS-DR-T-1315-6n",
@@ -25645,7 +25433,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3082
+   "variantIndex": 3081
   },
   {
    "id": "MONIS-DR-P-1315-6n-z41",
@@ -25993,7 +25781,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3083
+   "variantIndex": 3082
   },
   {
    "id": "MONIS-503-T-741",
@@ -26004,16 +25792,14 @@
    "lineName": "Dębica-Bączałka przez Bielowy",
    "operator": "MONIS Sp. z o.o.",
    "direction": "TAM",
-   "from": "D-ca Rzeszowska Szkoła Mechanik",
+   "from": "Dębica ul. Głowackiego D. A.",
    "to": "Bączałka",
-   "startTime": "13:21",
+   "startTime": "13:25",
    "endTime": "14:33",
    "serviceCode": "Sx",
    "serviceDescription": "D=kursuje od poniedziałku do piątku oprócz świąt; H=kursuje w dni robocze w okresie ferii letnich i zimowych oraz szkolnych przerw świątecznych; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; p=kursuje w piątek po Bożym Ciele, 02.05 i 14.10; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05 (S i x z legendy MONIS Sp. z o.o., linia 502/500)",
    "validity": "01.01.2026-31.12.2030",
    "localStopTimes": [
-    "13:21",
-    "13:23",
     "13:25",
     "13:29",
     "13:30",
@@ -26050,26 +25836,6 @@
     "14:33"
    ],
    "routeStops": [
-    {
-     "id": 67,
-     "name": "DĘBICA RZESZOWSKA TECHNIKUM",
-     "lat": 50.05398,
-     "lon": 21.42704,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:3",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "D-ca Rzeszowska Szkoła Mechanik"
-    },
-    {
-     "id": 39,
-     "name": "DĘBICA RZESZOWSKA PLAC GRYFITÓW",
-     "lat": 50.05243,
-     "lon": 21.41531,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:3",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica Rzeszowska Plac Gryfitt"
-    },
     {
      "id": 1,
      "name": "DĘBICA DWORZEC AUTOBUSOWY",
@@ -26419,7 +26185,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3084
+   "variantIndex": 3083
   },
   {
    "id": "MONIS-DR-T-1325-Sx-z14",
@@ -26657,7 +26423,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3085
+   "variantIndex": 3084
   },
   {
    "id": "MONIS-DR-P-1325-Sx-z56",
@@ -26818,7 +26584,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3086
+   "variantIndex": 3085
   },
   {
    "id": "MONIS-501-T-732",
@@ -27219,7 +26985,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3087
+   "variantIndex": 3086
   },
   {
    "id": "MONIS-RO-P-1330-Dn",
@@ -27455,7 +27221,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3088
+   "variantIndex": 3087
   },
   {
    "id": "MONIS-DR-T-1340-Dn",
@@ -27814,7 +27580,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3089
+   "variantIndex": 3088
   },
   {
    "id": "MONIS-DR-T-1345-Sx-z14",
@@ -28052,7 +27818,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3090
+   "variantIndex": 3089
   },
   {
    "id": "MONIS-DR-P-1400-Dn",
@@ -28411,7 +28177,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3091
+   "variantIndex": 3090
   },
   {
    "id": "MONIS-DR-T-1405-Sx",
@@ -28770,7 +28536,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3092
+   "variantIndex": 3091
   },
   {
    "id": "MONIS-500-T-704",
@@ -28781,16 +28547,14 @@
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "operator": "MONIS Sp. z o.o.",
    "direction": "TAM",
-   "from": "Dębica Rzeszowska Szkoła Mechanik",
+   "from": "Dębica ul. Głowackiego Dworzec Autobusowy",
    "to": "Jodłowa /Zjazd za Gilową/",
-   "startTime": "14:07",
+   "startTime": "14:10",
    "endTime": "15:02",
    "serviceCode": "Dn",
    "serviceDescription": "D=kursuje od poniedziałku do piątku oprócz świąt; n=nie kursuje w Wielką Sobotę oraz w dniach 24 i 31.XII; S=kursuje w dni nauki szkolnej; x=nie kursuje w piątek po Bożym Ciele, 14.10 i 02.05",
    "validity": "01.01.2026-31.12.2030",
    "localStopTimes": [
-    "14:07",
-    "14:09",
     "14:10",
     "14:14",
     "14:15",
@@ -28822,26 +28586,6 @@
     "15:02"
    ],
    "routeStops": [
-    {
-     "id": 67,
-     "name": "DĘBICA RZESZOWSKA TECHNIKUM",
-     "lat": 50.05398,
-     "lon": 21.42704,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:3",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica Rzeszowska Szkoła Mechanik"
-    },
-    {
-     "id": 39,
-     "name": "DĘBICA RZESZOWSKA PLAC GRYFITÓW",
-     "lat": 50.05243,
-     "lon": 21.41531,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:3",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica Rzeszowska Plac Gryfittów"
-    },
     {
      "id": 1,
      "name": "DĘBICA DWORZEC AUTOBUSOWY",
@@ -29150,7 +28894,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3093
+   "variantIndex": 3092
   },
   {
    "id": "MONIS-503-T-742",
@@ -29554,7 +29298,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3094
+   "variantIndex": 3093
   },
   {
    "id": "MONIS-202-T-936",
@@ -30024,7 +29768,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3095
+   "variantIndex": 3094
   },
   {
    "id": "MONIS-503-P-757",
@@ -30340,7 +30084,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3096
+   "variantIndex": 3095
   },
   {
    "id": "MONIS-501-T-733",
@@ -30741,7 +30485,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3097
+   "variantIndex": 3096
   },
   {
    "id": "MONIS-DR-P-1420-Dn",
@@ -31100,7 +30844,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3098
+   "variantIndex": 3097
   },
   {
    "id": "MONIS-DR-T-1430-Dn",
@@ -31459,7 +31203,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3099
+   "variantIndex": 3098
   },
   {
    "id": "MONIS-RO-P-1445-Sx",
@@ -31695,7 +31439,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3100
+   "variantIndex": 3099
   },
   {
    "id": "MONIS-PZ-T-1445",
@@ -31865,7 +31609,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3101
+   "variantIndex": 3100
   },
   {
    "id": "MONIS-502-P-725",
@@ -32046,7 +31790,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3102
+   "variantIndex": 3101
   },
   {
    "id": "MONIS-DR-T-1505-6n",
@@ -32405,7 +32149,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3103
+   "variantIndex": 3102
   },
   {
    "id": "MONIS-DR-P-1505-Dn",
@@ -32764,7 +32508,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3104
+   "variantIndex": 3103
   },
   {
    "id": "MONIS-503-P-758",
@@ -33080,7 +32824,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3105
+   "variantIndex": 3104
   },
   {
    "id": "MONIS-RO-T-1510-Hnp",
@@ -33239,7 +32983,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3106
+   "variantIndex": 3105
   },
   {
    "id": "MONIS-3-T-352",
@@ -33541,7 +33285,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3107
+   "variantIndex": 3106
   },
   {
    "id": "MONIS-DR-P-1515-6n-z41",
@@ -33889,7 +33633,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3108
+   "variantIndex": 3107
   },
   {
    "id": "MONIS-503-T-744",
@@ -34246,7 +33990,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3109
+   "variantIndex": 3108
   },
   {
    "id": "MONIS-503-T-745",
@@ -34526,7 +34270,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3110
+   "variantIndex": 3109
   },
   {
    "id": "MONIS-RO-T-1520-Sx",
@@ -34685,153 +34429,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3111
-  },
-  {
-   "id": "MONIS-126-P-640",
-   "tripNo": 640,
-   "courseNo": "640",
-   "routeLine": "126",
-   "courseLabel": "kurs 640",
-   "lineName": "Czarna-Dębica przez Grabiny",
-   "operator": "MONIS Usługi Transportowe Gustaw Fediów",
-   "direction": "POWRÓT",
-   "from": "Dębica ul. Głowackiego Dworzec Autobusowy",
-   "to": "Czarna",
-   "startTime": "15:25",
-   "endTime": "15:55",
-   "serviceCode": "S",
-   "serviceDescription": "S=kursuje w dni nauki szkolnej",
-   "validity": "01.01.2026-31.12.2030",
-   "localStopTimes": [
-    "15:25",
-    "15:30",
-    "15:35",
-    "15:38",
-    "15:41",
-    "15:43",
-    "15:45",
-    "15:47",
-    "15:52",
-    "15:55"
-   ],
-   "routeStops": [
-    {
-     "id": 1,
-     "name": "DĘBICA DWORZEC AUTOBUSOWY",
-     "lat": 50.05382,
-     "lon": 21.40646,
-     "gpsVerified": false,
-     "gpsSource": "edytor tras S-24!:2",
-     "gpsStatus": "współrzędne istniejącego przystanku SRG",
-     "sourceName": "Dębica ul. Głowackiego Dworzec Autobusowy"
-    },
-    {
-     "id": 238,
-     "name": "DK MORS",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "DK MORS"
-    },
-    {
-     "id": 239,
-     "name": "STRASZĘCIN SZKOŁA",
-     "lat": 50.0638337,
-     "lon": 21.3606448,
-     "gpsVerified": false,
-     "gpsSource": "OSM node 7970251455",
-     "gpsStatus": "OpenStreetMap: „Straszęcin Szkoła” — dopasowanie po nazwie, do sprawdzenia",
-     "sourceName": "Straszęcin Szkoła"
-    },
-    {
-     "id": 240,
-     "name": "GRABINY",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Grabiny"
-    },
-    {
-     "id": 241,
-     "name": "GRABINY I",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Grabiny I"
-    },
-    {
-     "id": 242,
-     "name": "GRABINY SKLEP",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Grabiny sklep"
-    },
-    {
-     "id": 243,
-     "name": "PRZYBORÓW",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Przyborów"
-    },
-    {
-     "id": 244,
-     "name": "GŁOWACZOWA",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Głowaczowa"
-    },
-    {
-     "id": 245,
-     "name": "GOLEMKI SKLEP",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Golemki Sklep"
-    },
-    {
-     "id": 230,
-     "name": "CZARNA",
-     "lat": null,
-     "lon": null,
-     "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
-     "sourceName": "Czarna"
-    }
-   ],
-   "gpsMissingStopIds": [
-    230,
-    238,
-    240,
-    241,
-    242,
-    243,
-    244,
-    245
-   ],
-   "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
-   "exactTimesOnly": true,
-   "preserveUnknownTimes": true,
-   "routePending": false,
-   "variantIndex": 3112
+   "variantIndex": 3110
   },
   {
    "id": "MONIS-500-T-705",
@@ -35189,7 +34787,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3113
+   "variantIndex": 3111
   },
   {
    "id": "MONIS-DR-P-1525-Sx",
@@ -35548,7 +35146,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3114
+   "variantIndex": 3112
   },
   {
    "id": "MONIS-100-P-179",
@@ -35970,7 +35568,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3115
+   "variantIndex": 3113
   },
   {
    "id": "MONIS-DR-T-1530-Dn-z14",
@@ -36208,7 +35806,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3116
+   "variantIndex": 3114
   },
   {
    "id": "MONIS-502-T-717",
@@ -36499,7 +36097,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3117
+   "variantIndex": 3115
   },
   {
    "id": "MONIS-501-T-734",
@@ -36900,7 +36498,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3118
+   "variantIndex": 3116
   },
   {
    "id": "MONIS-DR-P-1550-Dn",
@@ -37259,7 +36857,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3119
+   "variantIndex": 3117
   },
   {
    "id": "MONIS-DR-T-1600-Dn",
@@ -37618,7 +37216,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3120
+   "variantIndex": 3118
   },
   {
    "id": "MONIS-500-T-706",
@@ -37976,7 +37574,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3121
+   "variantIndex": 3119
   },
   {
    "id": "MONIS-DR-P-1615-Dn",
@@ -38335,7 +37933,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3122
+   "variantIndex": 3120
   },
   {
    "id": "MONIS-503-T-746",
@@ -38615,7 +38213,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3123
+   "variantIndex": 3121
   },
   {
    "id": "MONIS-DR-T-1645-Sx",
@@ -38974,7 +38572,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3124
+   "variantIndex": 3122
   },
   {
    "id": "MONIS-RO-P-1650-Sx",
@@ -39210,7 +38808,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3125
+   "variantIndex": 3123
   },
   {
    "id": "MONIS-502-P-66",
@@ -39391,7 +38989,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3126
+   "variantIndex": 3124
   },
   {
    "id": "MONIS-RO-P-1705-6n-z41",
@@ -39616,7 +39214,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3127
+   "variantIndex": 3125
   },
   {
    "id": "MONIS-DR-T-1715-Hnp-z14",
@@ -39854,7 +39452,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3128
+   "variantIndex": 3126
   },
   {
    "id": "MONIS-DR-P-1720-Dn",
@@ -40213,7 +39811,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3129
+   "variantIndex": 3127
   },
   {
    "id": "MONIS-502-T-718",
@@ -40504,7 +40102,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3130
+   "variantIndex": 3128
   },
   {
    "id": "MONIS-DR-T-1750-Sx-z14",
@@ -40742,7 +40340,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3131
+   "variantIndex": 3129
   },
   {
    "id": "MONIS-DR-T-1805-6n-z14",
@@ -40980,7 +40578,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3132
+   "variantIndex": 3130
   },
   {
    "id": "MONIS-500-T-707",
@@ -41338,7 +40936,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3133
+   "variantIndex": 3131
   },
   {
    "id": "MONIS-DR-T-1815-Dn",
@@ -41697,7 +41295,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3134
+   "variantIndex": 3132
   },
   {
    "id": "MONIS-DR-P-1815-Dn",
@@ -42056,7 +41654,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3135
+   "variantIndex": 3133
   },
   {
    "id": "MONIS-502-T-654",
@@ -42226,7 +41824,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3136
+   "variantIndex": 3134
   },
   {
    "id": "MONIS-DR-P-1915-Sx",
@@ -42585,7 +42183,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3137
+   "variantIndex": 3135
   },
   {
    "id": "MONIS-DR-P-1920-6n-z41",
@@ -42933,7 +42531,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3138
+   "variantIndex": 3136
   },
   {
    "id": "MONIS-DR-T-1945-Dn",
@@ -43292,7 +42890,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3139
+   "variantIndex": 3137
   },
   {
    "id": "MONIS-DR-P-2015-Dn",
@@ -43651,7 +43249,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3140
+   "variantIndex": 3138
   },
   {
    "id": "MONIS-DR-T-2025-6n",
@@ -44010,7 +43608,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3141
+   "variantIndex": 3139
   },
   {
    "id": "MONIS-DR-P-2130-Dn",
@@ -44369,7 +43967,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3142
+   "variantIndex": 3140
   },
   {
    "id": "MONIS-DR-P-2130-6n-z41",
@@ -44717,7 +44315,7 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3143
+   "variantIndex": 3141
   }
  ]
 }

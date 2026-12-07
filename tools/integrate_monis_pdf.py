@@ -252,6 +252,7 @@ USER_GPS = {
     281: (49.974472, 21.208667, 'GPS od użytkownika 2026-12-07: 49°58\'28.1"N 21°12\'31.2"E (Łęki Górne Skrzyżowanie)'),
     291: (49.974472, 21.208667, 'GPS od użytkownika 2026-12-07: 49°58\'28.1"N 21°12\'31.2"E (Łęki Górne Skrzyżowanie)'),
 }
+CUT_LINES = {'126'}   # Czarna – Dębica przez Grabiny: usunięta z MONIS (użytkownik 2026-12-07)
 ROUTES = {}   # kierunek linii 30 z PDF -> [(nazwa źródłowa, rekord przystanku)]
 PKS_JSON = ROOT / 'data' / 'kursowki' / 'PKS-DEBICA-2026-12-07.json'
 # nazwa tablicy pks-debica.pl -> nazwa przystanku w trasie z rozkładu (dokładna "=" albo fragment)
@@ -446,9 +447,12 @@ def main():
                 stops.append({**{k2: v2 for k2, v2 in rec.items() if k2 not in ('newStop', 'registryKey')},
                               'sourceName': src_name})
                 times.append(dep or arr)
-            if t['line'] == '3':
-                # Użytkownik 2026-12-07: „wyjeb zurta i technikum” — Zwiernik kończy/zaczyna na Dębica DA.
-                da = [j for j, s in enumerate(stops) if s['id'] in (1, 68)]
+            if t['line'] in CUT_LINES:
+                continue   # użytkownik 2026-12-07: „Czarną wyjeb z MONISa”
+            da = [j for j, s in enumerate(stops) if s['id'] in (1, 68)]
+            if t['line'] == '3' or (da and 0 < da[0] < len(stops) - 1):
+                # Użytkownik 2026-12-07: „wyjeb zurta i technikum”, „wszystkie monisy zaczynają się
+                # i kończą na dworcu” — kurs przejeżdżający przez Dębica DA zaczyna/kończy się na DA.
                 assert len(da) == 1, (no, da)
                 sl = slice(da[0], None) if t['direction'] != 'POWRÓT' else slice(0, da[0] + 1)
                 stops, times = stops[sl], times[sl]
