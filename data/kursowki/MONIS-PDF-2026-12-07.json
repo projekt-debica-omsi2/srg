@@ -8120,11 +8120,11 @@
     {
      "id": 289,
      "name": "ZWIERNIK NŻ",
-     "lat": null,
-     "lon": null,
+     "lat": 49.961639,
+     "lon": 21.201111,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°57'41.9\"N 21°12'04.0\"E (Zwiernik nż)",
      "sourceName": "Zwiernik nż"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    289,
     290,
     291,
     292,
@@ -12353,11 +12352,11 @@
     {
      "id": 289,
      "name": "ZWIERNIK NŻ",
-     "lat": null,
-     "lon": null,
+     "lat": 49.961639,
+     "lon": 21.201111,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°57'41.9\"N 21°12'04.0\"E (Zwiernik nż)",
      "sourceName": "Zwiernik nż"
     },
     {
@@ -12582,7 +12581,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    289,
     290,
     291,
     292,
@@ -32506,11 +32504,11 @@
     {
      "id": 283,
      "name": "ZWIERNIK NŻ",
-     "lat": null,
-     "lon": null,
+     "lat": 49.961639,
+     "lon": 21.201111,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°57'41.9\"N 21°12'04.0\"E (Zwiernik nż)",
      "sourceName": "Zwiernik nż"
     },
     {
@@ -32553,8 +32551,7 @@
     279,
     280,
     281,
-    282,
-    283
+    282
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
