@@ -8090,11 +8090,11 @@
     {
      "id": 286,
      "name": "ZWIERNIK",
-     "lat": 49.9405755,
-     "lon": 21.2074669,
+     "lat": 49.940583,
+     "lon": 21.207472,
      "gpsVerified": false,
-     "gpsSource": "OSM node 7659667841",
-     "gpsStatus": "OpenStreetMap: „Zwiernik” — dopasowanie po nazwie, do sprawdzenia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°56'26.1\"N 21°12'26.9\"E (Zwiernik)",
      "sourceName": "Zwiernik"
     },
     {
@@ -12325,11 +12325,11 @@
     {
      "id": 286,
      "name": "ZWIERNIK",
-     "lat": 49.9405755,
-     "lon": 21.2074669,
+     "lat": 49.940583,
+     "lon": 21.207472,
      "gpsVerified": false,
-     "gpsSource": "OSM node 7659667841",
-     "gpsStatus": "OpenStreetMap: „Zwiernik” — dopasowanie po nazwie, do sprawdzenia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°56'26.1\"N 21°12'26.9\"E (Zwiernik)",
      "sourceName": "Zwiernik"
     },
     {
@@ -32540,11 +32540,11 @@
     {
      "id": 286,
      "name": "ZWIERNIK",
-     "lat": 49.9405755,
-     "lon": 21.2074669,
+     "lat": 49.940583,
+     "lon": 21.207472,
      "gpsVerified": false,
-     "gpsSource": "OSM node 7659667841",
-     "gpsStatus": "OpenStreetMap: „Zwiernik” — dopasowanie po nazwie, do sprawdzenia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "GPS od użytkownika 2026-12-07: 49°56'26.1\"N 21°12'26.9\"E (Zwiernik)",
      "sourceName": "Zwiernik"
     }
    ],

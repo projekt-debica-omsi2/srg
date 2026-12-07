@@ -222,6 +222,10 @@ def osm_match(name, osm, near):
     return cands[0]
 
 
+# GPS podany przez użytkownika (ma pierwszeństwo przed OSM); id -> (lat, lon, opis)
+USER_GPS = {
+    286: (49.940583, 21.207472, 'GPS od użytkownika 2026-12-07: 49°56\'26.1"N 21°12\'26.9"E (Zwiernik)'),
+}
 ROUTES = {}   # kierunek linii 30 z PDF -> [(nazwa źródłowa, rekord przystanku)]
 PKS_JSON = ROOT / 'data' / 'kursowki' / 'PKS-DEBICA-2026-12-07.json'
 # nazwa tablicy pks-debica.pl -> nazwa przystanku w trasie z rozkładu (dokładna "=" albo fragment)
@@ -334,6 +338,9 @@ def main():
                                               'gpsVerified': False, 'gpsSource': None,
                                               'gpsStatus': 'brak GPS — do uzupełnienia', 'newStop': True,
                                               'registryKey': key})
+                if i in USER_GPS and rec.get('gpsSource') != 'użytkownik':
+                    la, lo, note = USER_GPS[i]
+                    rec.update(lat=la, lon=lo, gpsSource='użytkownik', gpsStatus=note)
             resolved.append((src_name, rec))
         # OSM dla nowych przystanków: punkt odniesienia = najbliższy znany sąsiad w trasie
         for idx, (src_name, rec) in enumerate(resolved):
