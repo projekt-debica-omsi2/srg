@@ -8160,11 +8160,11 @@
     {
      "id": 293,
      "name": "ŁĘKI DOLNE SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9778461,
+     "lon": 21.2313731,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Pinezka od użytkownika 2026-12-07: 49°58'40.3N",
      "sourceName": "Łęki Dolne Szkoła"
     },
     {
@@ -8369,7 +8369,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    293,
     294,
     295,
     296,
@@ -12389,11 +12388,11 @@
     {
      "id": 293,
      "name": "ŁĘKI DOLNE SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9778461,
+     "lon": 21.2313731,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Pinezka od użytkownika 2026-12-07: 49°58'40.3N",
      "sourceName": "Łęki Dolne Szkoła"
     },
     {
@@ -12578,7 +12577,6 @@
     }
    ],
    "gpsMissingStopIds": [
-    293,
     294,
     295,
     296,
@@ -32458,11 +32456,11 @@
     {
      "id": 279,
      "name": "ŁĘKI DOLNE SZKOŁA",
-     "lat": null,
-     "lon": null,
+     "lat": 49.9778461,
+     "lon": 21.2313731,
      "gpsVerified": false,
-     "gpsSource": null,
-     "gpsStatus": "brak GPS — do uzupełnienia",
+     "gpsSource": "użytkownik",
+     "gpsStatus": "Pinezka od użytkownika 2026-12-07: 49°58'40.3N",
      "sourceName": "Łęki Dolne Szkoła"
     },
     {
@@ -32541,8 +32539,7 @@
     275,
     276,
     277,
-    278,
-    279
+    278
    ],
    "source": "Rozkład PDF MONIS (transkrypcja Claude 2026-12-07), nie zatwierdzony przez użytkownika",
    "exactTimesOnly": true,
