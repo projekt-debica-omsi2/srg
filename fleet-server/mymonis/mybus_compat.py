@@ -4,7 +4,7 @@ from datetime import datetime,date,timedelta
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from contextlib import closing
-VERSION=48
+VERSION=49
 SHORT={'Dębica - Grudna':'MONIS','Dębica - Rzeszów':'MONIS','Brzeziny Berdechów - Ropczyce':'MONIS'}
 def xml(node):return ET.tostring(node,encoding='unicode',short_empty_elements=True)
 def selected(value):return {x.strip(" []'\"") for x in str(value or '').split(',') if x.strip(" []'\"")}
@@ -34,6 +34,10 @@ class Compat:
   root=ET.Element('Departures',time=now.strftime('%H:%M:%S'))
   ET.SubElement(root,'N').text='Godziny bez zgłoszenia pojazdu są godzinami rozkładowymi.'
   result=[];fleet=self.rows()
+  with self.database() as origin_db:
+   origins_by_pattern={}
+   if origin_db.execute("SELECT 1 FROM sqlite_master WHERE name='SRG_COURSE_ORIGINS'").fetchone():
+    for pattern,origin in origin_db.execute("SELECT variant,origin FROM SRG_COURSE_ORIGINS WHERE line='MONIS'"):origins_by_pattern.setdefault(pattern,[]).append(origin)
   # Użytkownik 2026-12-07: najbliższe odjazdy także z następnego dnia (jak MKS: t=86400+sekundy), cała lista bez limitu.
   for offset,day in ((0,now.date()),(86400,now.date()+timedelta(days=1))):
    with self.database() as c:
@@ -52,7 +56,7 @@ class Compat:
    for row in rows:
     for value in row['odjazdy'].split(',')[::2]:
      if not value.isdigit():continue
-     at=int(value);direction=row['kierunek'];pattern=row['war_trasy'];key=(at,direction)
+     at=int(value);direction=row['kierunek'];pattern=row['war_trasy'];key=(at,direction,row['numer_lini'],pattern)
      candidates=self.app._patternTrips.get(pattern,[])
      if candidates and not any(self.app.network.enabled(t,day) for t in candidates):continue
      # Prefer the known full route when the original departures repeat the same time.
@@ -88,6 +92,9 @@ class Compat:
       identity='|'.join(map(str,(day,sid,row['numer_lini'],pattern,at,vehicle)))
       uid=str(int.from_bytes(hashlib.sha256(identity.encode()).digest()[:4],'big')&0x3fffffff)
       attrs={'i':uid,'t':str(predicted),'d':direction,'dd':pattern,'n':vehicle,'r':row['numer_lini'],'m':str(mode),'v':hhmm,'p':'T' if any(t.get('source')=='PKP' for t in matching) else 'A','vn':('Sterownik online '+vehicle) if mode else 'wg rozkładu','vr':'-1','iks':day.strftime('%Y%m%d')}
+      if row['numer_lini']=='MONIS':
+       origins=origins_by_pattern.get(pattern,[])
+       if origins:attrs['vn']+=' · Początek kursu: '+' / '.join(origins)
       if delay is not None and not v:
        attrs['vn']=('opóźnienie %d min' % round(delay/60) if delay>=60 else 'punktualnie')+' wg PKP PLK'
        self.app._compatVehicleTrips[uid]=dict(train,_rtDelay=delay,_rtNumber='',_rtLabel='prognoza PKP PLK')

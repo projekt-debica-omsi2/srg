@@ -31,7 +31,7 @@ def build():
         if len(route) < 2 or not any(r['time'] for r in route[:-1]):
             continue
         out.append({'id': c['id'], 'serviceCode': c['serviceCode'], 'lineName': c['lineName'],
-                    'direction': c['routeStops'][-1]['name'], 'route': route})  # cel jak w rozkładzie, nawet gdy końcowy bez GPS
+                    'direction': c['routeStops'][-1]['name'], 'origin':c['routeStops'][0]['name'], 'route': route})  # cel jak w rozkładzie, nawet gdy końcowy bez GPS
     data = {'source': str(SOURCE.name), 'note': 'Druga linia MONIS w myBusie; przystanki bez GPS pominięte.',
             'courses': out}
     (ROOT / 'data/monis-dokumentacja.json').write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n',

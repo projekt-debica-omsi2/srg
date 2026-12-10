@@ -26,6 +26,6 @@ class ZwiernikTimetableTests(unittest.TestCase):
    second={int(v) for r in db.execute("SELECT odjazdy FROM odjazdy WHERE bus_stop_id=143 AND typ_dnia=? AND numer_lini='MONIS\u00a0'",(typ,)) for v in r[0].split(',') if v}
    self.assertTrue({(7*60+11)*60,(8*60+31)*60}<=first)
    self.assertEqual(first&second,set())  # znana trasa (Zwiernik) tylko w pierwszej linii (użytkownik 2026-12-07 22:12)
-   self.assertEqual(db.execute("SELECT count(DISTINCT numer) FROM kierunki WHERE numer LIKE 'MONIS%'").fetchone()[0],2)
+   self.assertEqual(db.execute("SELECT count(DISTINCT numer) FROM kierunki WHERE numer LIKE 'MONIS%'").fetchone()[0],1)
 
 if __name__=='__main__':unittest.main()

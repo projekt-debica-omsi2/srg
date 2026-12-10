@@ -7,6 +7,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "JODŁOWA ZJAZD ZA GILOWĄ",
    "route": [
     {
      "id": 223,
@@ -148,6 +149,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -282,6 +284,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -367,6 +370,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -578,6 +582,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -712,6 +717,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "BRZOSTEK",
    "route": [
     {
      "id": 219,
@@ -888,6 +894,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -1029,6 +1036,7 @@
    "serviceCode": "S",
    "lineName": "Pilzno – Zwiernik",
    "direction": "ZWIERNIK",
+   "origin": "PILZNO ZAJEZDNIA 1",
    "route": [
     {
      "id": 134,
@@ -1128,6 +1136,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "SĘDZISZÓW MAŁOPOLSKI OSIEDLE MŁODYCH",
    "route": [
     {
      "id": 52,
@@ -1241,6 +1250,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "JODŁOWA ZJAZD ZA GILOWĄ",
    "route": [
     {
      "id": 223,
@@ -1382,6 +1392,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -1593,6 +1604,7 @@
    "serviceCode": "Hnp",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -1678,6 +1690,7 @@
    "serviceCode": "Hnp",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -1819,6 +1832,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -1953,6 +1967,7 @@
    "serviceCode": "6n",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC LOKALNY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -2164,6 +2179,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -2375,6 +2391,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -2586,6 +2603,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "JODŁOWA ZJAZD ZA GILOWĄ",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -2720,6 +2738,7 @@
    "serviceCode": "Dn",
    "lineName": "Brzostek-Brzostek przez Jaworze Dolne",
    "direction": "WTZ BRZOSTEK",
+   "origin": "WTZ BRZOSTEK",
    "route": [
     {
      "id": 205,
@@ -2980,6 +2999,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Grudna Górna przez Jaworze Dolne",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "GRUDNA SKRZYŻOWANIE",
    "route": [
     {
      "id": 111,
@@ -3233,6 +3253,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "JODŁOWA ZJAZD ZA GILOWĄ",
    "route": [
     {
      "id": 223,
@@ -3374,6 +3395,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "BĄCZAŁKA",
    "route": [
     {
      "id": 249,
@@ -3599,6 +3621,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -3810,6 +3833,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -4021,6 +4045,7 @@
    "serviceCode": "S",
    "lineName": "Pilzno – Zwiernik",
    "direction": "ZWIERNIK",
+   "origin": "PILZNO ZAJEZDNIA 1",
    "route": [
     {
      "id": 134,
@@ -4120,6 +4145,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "KLECIE SZKOŁA",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -4303,6 +4329,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -4437,6 +4464,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "JAWORZE GÓRNE",
    "route": [
     {
      "id": 123,
@@ -4620,6 +4648,7 @@
    "serviceCode": "Hnp",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "BRZOSTEK",
    "route": [
     {
      "id": 219,
@@ -4796,6 +4825,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -5007,6 +5037,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "JODŁOWA ZJAZD ZA GILOWĄ",
    "route": [
     {
      "id": 223,
@@ -5148,6 +5179,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "BĄCZAŁKA",
    "route": [
     {
      "id": 249,
@@ -5401,6 +5433,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -5612,6 +5645,7 @@
    "serviceCode": "6n",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC LOKALNY",
    "route": [
     {
      "id": 41,
@@ -5816,6 +5850,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -5950,6 +5985,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -6161,6 +6197,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -6302,6 +6339,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Grudna Górna przez Jaworze Dolne",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "GRUDNA SKRZYŻOWANIE",
    "route": [
     {
      "id": 111,
@@ -6555,6 +6593,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "BĄCZAŁKA",
    "route": [
     {
      "id": 249,
@@ -6780,6 +6819,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -6991,6 +7031,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -7125,6 +7166,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -7336,6 +7378,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "PILZNO ZAJEZDNIA 1",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -7435,6 +7478,7 @@
    "serviceCode": "6n",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC LOKALNY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -7646,6 +7690,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -7857,6 +7902,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "JODŁOWA ZJAZD ZA GILOWĄ",
+   "origin": "PILZNO ZAJEZDNIA 1",
    "route": [
     {
      "id": 134,
@@ -7907,6 +7953,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "PILZNO ZAJEZDNIA 1",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -8006,6 +8053,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -8217,6 +8265,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -8358,6 +8407,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "PILZNO ZAJEZDNIA",
    "route": [
     {
      "id": 134,
@@ -8464,6 +8514,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "JODŁOWA ZJAZD ZA GILOWĄ",
    "route": [
     {
      "id": 223,
@@ -8605,6 +8656,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -8746,6 +8798,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "BRZOSTEK",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -8915,6 +8968,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -9126,6 +9180,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -9337,6 +9392,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -9471,6 +9527,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -9682,6 +9739,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -9893,6 +9951,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "JODŁOWA ZJAZD ZA GILOWĄ",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -10027,6 +10086,7 @@
    "serviceCode": "6n",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC LOKALNY",
    "route": [
     {
      "id": 41,
@@ -10231,6 +10291,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "BRZOSTEK",
    "route": [
     {
      "id": 219,
@@ -10407,6 +10468,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "JAWORZE GÓRNE",
    "route": [
     {
      "id": 123,
@@ -10590,6 +10652,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Grudna Górna przez Jaworze Dolne",
    "direction": "GRUDNA SKRZYŻOWANIE",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -10836,6 +10899,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -11047,6 +11111,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -11258,6 +11323,7 @@
    "serviceCode": "S",
    "lineName": "Pilzno – Zwiernik",
    "direction": "ZWIERNIK",
+   "origin": "PILZNO ZAJEZDNIA 1",
    "route": [
     {
      "id": 134,
@@ -11357,6 +11423,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -11568,6 +11635,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -11779,6 +11847,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "PILZNO ZAJEZDNIA 1",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -11878,6 +11947,7 @@
    "serviceCode": "6n",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC LOKALNY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -12012,6 +12082,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -12153,6 +12224,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -12364,6 +12436,7 @@
    "serviceCode": "nD",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "JODŁOWA ZJAZD ZA GILOWĄ",
    "route": [
     {
      "id": 223,
@@ -12505,6 +12578,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -12646,6 +12720,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "JODŁOWA ZJAZD ZA GILOWĄ",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -12780,6 +12855,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -12991,6 +13067,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -13202,6 +13279,7 @@
    "serviceCode": "DnWp",
    "lineName": "Pilzno – Zwiernik",
    "direction": "ZWIERNIK",
+   "origin": "PILZNO ZAJEZDNIA 1",
    "route": [
     {
      "id": 134,
@@ -13301,6 +13379,7 @@
    "serviceCode": "6n",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC LOKALNY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -13512,6 +13591,7 @@
    "serviceCode": "6n",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC LOKALNY",
    "route": [
     {
      "id": 41,
@@ -13716,6 +13796,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "BĄCZAŁKA",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -13962,6 +14043,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -14096,6 +14178,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -14181,6 +14264,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Grudna Górna przez Jaworze Dolne",
    "direction": "GRUDNA SKRZYŻOWANIE",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -14427,6 +14511,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -14568,6 +14653,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -14779,6 +14865,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -14913,6 +15000,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -15124,6 +15212,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -15335,6 +15424,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "JODŁOWA ZJAZD ZA GILOWĄ",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -15469,6 +15559,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "BĄCZAŁKA",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -15715,6 +15806,7 @@
    "serviceCode": "Dn",
    "lineName": "Brzostek-Brzostek przez Jaworze Dolne",
    "direction": "WTZ BRZOSTEK",
+   "origin": "WTZ BRZOSTEK",
    "route": [
     {
      "id": 205,
@@ -15975,6 +16067,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "KLECIE SZKOŁA",
    "route": [
     {
      "id": 251,
@@ -16165,6 +16258,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Grudna Górna przez Jaworze Dolne",
    "direction": "GRUDNA SKRZYŻOWANIE",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -16411,6 +16505,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -16622,6 +16717,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -16833,6 +16929,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -16974,6 +17071,7 @@
    "serviceCode": "S",
    "lineName": "Pilzno – Zwiernik",
    "direction": "ZWIERNIK",
+   "origin": "PILZNO ZAJEZDNIA 1",
    "route": [
     {
      "id": 134,
@@ -17073,6 +17171,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "PILZNO ZAJEZDNIA",
    "route": [
     {
      "id": 134,
@@ -17179,6 +17278,7 @@
    "serviceCode": "6n",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC LOKALNY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -17390,6 +17490,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -17601,6 +17702,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "KLECIE SZKOŁA",
    "route": [
     {
      "id": 251,
@@ -17791,6 +17893,7 @@
    "serviceCode": "Hnp",
    "lineName": "Dębica – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -17883,6 +17986,7 @@
    "serviceCode": "6n",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC LOKALNY",
    "route": [
     {
      "id": 41,
@@ -18087,6 +18191,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "BĄCZAŁKA",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -18305,6 +18410,7 @@
    "serviceCode": "Hnp",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "BRZOSTEK",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -18474,6 +18580,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -18566,6 +18673,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "JODŁOWA ZJAZD ZA GILOWĄ",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -18700,6 +18808,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -18911,6 +19020,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -19045,6 +19155,7 @@
    "serviceCode": "Hnp",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "JAWORZE GÓRNE",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -19221,6 +19332,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Grudna Górna przez Jaworze Dolne",
    "direction": "GRUDNA SKRZYŻOWANIE",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -19467,6 +19579,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -19678,6 +19791,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -19889,6 +20003,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "JODŁOWA ZJAZD ZA GILOWĄ",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -20023,6 +20138,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -20234,6 +20350,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Bączałka przez Bielowy",
    "direction": "BRZOSTEK",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -20403,6 +20520,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -20614,6 +20732,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -20755,6 +20874,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "PILZNO ZAJEZDNIA",
    "route": [
     {
      "id": 134,
@@ -20861,6 +20981,7 @@
    "serviceCode": "6n",
    "lineName": "Rzeszów – Ropczyce",
    "direction": "ROPCZYCE DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC LOKALNY",
    "route": [
     {
      "id": 41,
@@ -20995,6 +21116,7 @@
    "serviceCode": "Hnp",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -21129,6 +21251,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -21340,6 +21463,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "JAWORZE GÓRNE",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -21516,6 +21640,7 @@
    "serviceCode": "Sx",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -21650,6 +21775,7 @@
    "serviceCode": "6n",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC LOKALNY",
+   "origin": "ROPCZYCE DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 14,
@@ -21784,6 +21910,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jodłowa przez Pilzno",
    "direction": "JODŁOWA ZJAZD ZA GILOWĄ",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -21918,6 +22045,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -22129,6 +22257,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -22340,6 +22469,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica-Jaworze Górne przez Dobrków",
    "direction": "PILZNO ZAJEZDNIA 1",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -22439,6 +22569,7 @@
    "serviceCode": "Sx",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -22650,6 +22781,7 @@
    "serviceCode": "6n",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC LOKALNY",
    "route": [
     {
      "id": 41,
@@ -22854,6 +22986,7 @@
    "serviceCode": "Dn",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC AUTOBUSOWY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -23065,6 +23198,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -23276,6 +23410,7 @@
    "serviceCode": "6n",
    "lineName": "Dębica – Rzeszów",
    "direction": "RZESZÓW DWORZEC LOKALNY",
+   "origin": "DĘBICA DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 1,
@@ -23487,6 +23622,7 @@
    "serviceCode": "Dn",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC AUTOBUSOWY",
    "route": [
     {
      "id": 40,
@@ -23698,6 +23834,7 @@
    "serviceCode": "6n",
    "lineName": "Rzeszów – Dębica",
    "direction": "DĘBICA DWORZEC AUTOBUSOWY",
+   "origin": "RZESZÓW DWORZEC LOKALNY",
    "route": [
     {
      "id": 41,

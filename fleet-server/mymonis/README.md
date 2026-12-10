@@ -38,3 +38,6 @@ supply live deviation. Scheduled source times are not overwritten.
 - refresh_all.py updates the existing Everything profile with conditional feed
   downloads and an atomic validated generation switch; failed builds retain old data.
 - Prior local SRG 1.5.10-1.5.13 changes are in Git history, not rebuilt by this patch.
+
+## MONIS line consolidation (database version 49)
+MONIS and the former MONIS-with-nonbreaking-space are one MONIS line. Original route variants and all departure times remain intact. Origin metadata is stored separately and shown in departure details; BĄK and official MKS lines stay independent. The merge validates route-key collisions instead of overwriting them.

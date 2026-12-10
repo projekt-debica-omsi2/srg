@@ -56,7 +56,7 @@ class CompatTests(unittest.TestCase):
   route=ET.fromstring(self.api.route({'nIdKursu':row.get('i')}));self.assertTrue(len(route));self.assertEqual(route.get('t'),t['_pattern'])
   buses=ET.fromstring(self.api.vehicles({'cKrsLst':row.get('i')}));self.assertEqual(len(buses),1)
   v['gpsFresh']=False;rows=ET.fromstring(self.api.departures({'nBusStopId':str(sid)})).findall('D');row=next(r for r in rows if r.get('n')=='777')
-  self.assertEqual(row.get('m'),'2');self.assertEqual(int(row.get('t')),minute(t['departure'])*60-120);self.assertEqual(row.get('vn'),'Sterownik online 777')
+  self.assertEqual(row.get('m'),'2');self.assertEqual(int(row.get('t')),minute(t['departure'])*60-120);self.assertTrue(row.get('vn').startswith('Sterownik online 777'))
   v['online']=False;rows=ET.fromstring(self.api.departures({'nBusStopId':str(sid)})).findall('D');self.assertFalse(any(r.get('n')=='777' for r in rows))
  def test_departure_id_does_not_merge_different_destinations_at_same_hour(self):
   rows=ET.fromstring(self.api.departures({'nBusStopId':'1'})).findall('D');self.assertEqual(len({r.get('i') for r in rows}),len(rows))

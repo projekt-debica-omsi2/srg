@@ -21,7 +21,7 @@ CREATE TABLE odjazdy(bus_stop_id INTEGER,typ_dnia TEXT,numer_lini TEXT,war_trasy
 CREATE TABLE uwagi(numer_lini TEXT,ozn_uwagi TEXT,tresc_uwag TEXT);
 CREATE INDEX build_odjazdy ON odjazdy(bus_stop_id,typ_dnia,numer_lini,war_trasy);  -- tylko na czas budowy (profil Wszystko), usuwany na końcu
 ''')
-c.execute('INSERT INTO wersje VALUES(48,1,?)',('2026-12-01 00:00:00',))
+c.execute('INSERT INTO wersje VALUES(49,1,?)',('2026-12-01 00:00:00',))
 for key in ['lDispatcherMessages','lStreets','lUwzgledniajObjazdy','lVehicleNotes','lVehicleService','lVehicleVariance']:
  c.execute('INSERT INTO cfg VALUES(?,?)',(key,'N'))
 for key,value in [('lVehicleSideNumber','Y'),('lTripPlaner','Y'),('nTripPlanerVersion','2')]:c.execute('INSERT INTO cfg VALUES(?,?)',(key,value))
@@ -385,6 +385,8 @@ if TRAM_LINES:
    buses=[x for x in names if x not in TRAM_LINES]
    c.execute('UPDATE przystanki SET linieA=?,linieT=?,transport=? WHERE id=?',(','.join(buses),','.join(trams),'A' if buses else 'T',sid))
 # Indeksy tylko na czas budowy: z indeksami w bazie myBus przestał działać (2026-12-08 08:44, cofnięte).
+from monis_line_groups import merge_monis_lines,course_origins
+merge_monis_lines(c,course_origins(n,docs+known_docs))
 c.execute('DROP INDEX build_odjazdy');c.commit();c.execute('VACUUM');assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
 print('Compat SQLite:',len(n.stops),'stops,',c.execute('SELECT count(*) FROM odjazdy').fetchone()[0],'departure groups')
 c.close();(r/'data/mybus-monis.gz').write_bytes(gzip.compress(out.read_bytes(),mtime=0))
