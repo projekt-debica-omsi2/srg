@@ -1,3 +1,4 @@
+from mymonis.server import PassengerApp
 """SRG fleet test server. HTTP transport is unencrypted; use only test credentials."""
 import argparse,hashlib,hmac,json,secrets,sqlite3,time,threading,gzip
 from pathlib import Path
@@ -21,6 +22,7 @@ class Fleet:
    if not c.execute('SELECT value FROM settings WHERE key="admin_hash"').fetchone():
     password=secrets.token_urlsafe(20);c.execute('INSERT INTO settings VALUES("admin_hash",?)',(self.digest(password),));(self.directory/'LOGOWANIE.txt').write_text('Panel lokalny: http://127.0.0.1:8790\nLogin: admin\nHasło: '+password+'\nNie publikuj tego pliku ani bazy SQL.\n',encoding='utf-8')
   with self.connect() as c:c.executescript('CREATE TABLE IF NOT EXISTS migrations(device TEXT PRIMARY KEY,token_hash TEXT NOT NULL UNIQUE,expires REAL NOT NULL);CREATE TABLE IF NOT EXISTS migrated_devices(device TEXT PRIMARY KEY);CREATE TABLE IF NOT EXISTS migration_receipts(token_hash TEXT PRIMARY KEY,device TEXT NOT NULL,expires REAL NOT NULL);')
+
  def connect(self):
   c=sqlite3.connect(self.db,timeout=10,factory=Connection);c.row_factory=sqlite3.Row;return c
  @staticmethod
@@ -30,6 +32,7 @@ class Fleet:
   row=c.execute('SELECT * FROM vehicles WHERE device=?',(d.get('device'),)).fetchone()
   if not row or not hmac.compare_digest(row['secret_hash'],self.digest(str(d.get('secret','')))):raise ValueError('Nieprawidłowy klucz sterownika')
   return row
+
  def reserve(self,d):
   number=str(d.get('number','')).lstrip('0');device=str(d.get('device',''));secret=str(d.get('secret',''));display=str(d.get('display','')).strip()
   if not number.isascii() or not number.isdigit() or len(number)>64 or not 16<=len(device)<=128 or len(secret)<32 or len(display)>100:raise ValueError('Nieprawidłowy numer, profil lub klucz')
@@ -44,6 +47,7 @@ class Fleet:
     c.execute('DELETE FROM migrations WHERE device=?',(device,))
     c.execute('DELETE FROM migrated_devices WHERE device=?',(device,))
   return {'number':number,'display':display,'reserved':True}
+
  def migration_create(self,d):
   now=time.time()
   with self.connect() as c:
@@ -52,6 +56,7 @@ class Fleet:
    c.execute('DELETE FROM migrations WHERE expires<=?',(now,))
    c.execute('INSERT OR REPLACE INTO migrations VALUES(?,?,?)',(row['device'],self.digest(token),expires))
   return {'migrationToken':token,'number':row['number'],'expiresAt':int(expires*1000)}
+
  def migration_claim(self,d):
   device=str(d.get('device',''));secret=str(d.get('secret',''));token=str(d.get('migrationToken',''))
   if not 16<=len(device)<=128 or not 32<=len(secret)<=128 or not 32<=len(token)<=128:raise ValueError('Nieprawidłowy kod migracji')
@@ -75,12 +80,19 @@ class Fleet:
    c.execute('INSERT INTO migration_receipts VALUES(?,?,?)',(self.digest(token),device,migration['expires']))
   self.sessions={k:v for k,v in self.sessions.items() if v.get('device')!=row['device']}
   return {'number':row['number'],'display':row['display'],'migrated':True}
+
  def telemetry(self,d):
   p=d.get('payload',{});lat=p.get('lat');lon=p.get('lon');accuracy=p.get('accuracy');age=p.get('ageMs')
   if not isinstance(p,dict) or not isinstance(lat,(int,float)) or not isinstance(lon,(int,float)) or not -90<=lat<=90 or not -180<=lon<=180 or not isinstance(accuracy,(int,float)) or not 0<=accuracy<=10000 or not isinstance(age,(int,float)) or not 0<=age<=30000:raise ValueError('Brak świeżej prawidłowej pozycji GPS')
   if len(json.dumps(p))>40000:raise ValueError('Zbyt duża trasa')
   with self.connect() as c:
-   self.auth_device(c,d);c.execute('UPDATE vehicles SET payload=?,last_seen=?,position_seen=?,sharing=1 WHERE device=?',(json.dumps(p,ensure_ascii=False),time.time(),time.time(),d['device']))
+   recorder_row=self.auth_device(c,d);c.execute('UPDATE vehicles SET payload=?,last_seen=?,position_seen=?,sharing=1 WHERE device=?',(json.dumps(p,ensure_ascii=False),time.time(),time.time(),d['device']))
+  try:
+   from record777 import log_telemetry
+   log_telemetry(recorder_row['number'],p)
+  except Exception:
+   import logging
+   logging.getLogger('srg.record777').exception('Cannot record GPS sample')
   return {'ok':True}
  def heartbeat(self,d):
   patch=d.get('payload')
@@ -109,10 +121,68 @@ class Handler(BaseHTTPRequestHandler):
  def session(self):
   cookie=self.headers.get('Cookie','');token=next((x.strip()[4:] for x in cookie.split(';') if x.strip().startswith('srg=')),'');session=self.server.fleet.sessions.get(token)
   return session if session and session['expires']>time.time() else None
+ def static_public(self,folder,prefix):
+  from urllib.parse import urlsplit,unquote
+  import mimetypes
+  base=(self.server.assets/folder).resolve()
+  rel=unquote(urlsplit(self.path).path[len(prefix):]).lstrip('/')
+  file=(base/rel).resolve()
+  if not file.is_relative_to(base):return self.answer(404,{'error':'Nie znaleziono'})
+  if file.is_dir():file=file/'index.html'
+  if not file.is_file() or file.suffix.lower() not in ('.html','.css','.js','.png','.jpg','.jpeg','.gif','.svg','.ico','.woff','.woff2','.ttf','.pdf','.apk','.zip'):return self.answer(404,{'error':'Nie znaleziono'})
+  raw=file.read_bytes();mime=mimetypes.guess_type(str(file))[0] or 'application/octet-stream'
+  if file.suffix in ('.html','.css','.js'):mime+='; charset=utf-8'
+  self.send_response(200);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(raw)
+ def static_large(self,folder,prefix):
+  # Projekt Debica (OMSI 2): duze pliki strumieniowo, z obsluga Range (wznawianie pobierania)
+  from urllib.parse import urlsplit,unquote
+  import mimetypes,re
+  base=(self.server.assets/folder).resolve()
+  rel=unquote(urlsplit(self.path).path[len(prefix):]).lstrip('/')
+  file=(base/rel).resolve()
+  if not file.is_relative_to(base):return self.answer(404,{'error':'Nie znaleziono'})
+  if file.is_dir():file=file/'index.html'
+  if not file.is_file() or file.suffix.lower() not in ('.html','.txt','.zip','.sha256'):return self.answer(404,{'error':'Nie znaleziono'})
+  size=file.stat().st_size;start,end=0,size-1
+  m=re.fullmatch(r'bytes=(\d*)-(\d*)',self.headers.get('Range','').strip())
+  if m and (m.group(1) or m.group(2)):
+   if m.group(1):start=int(m.group(1));end=min(int(m.group(2)),size-1) if m.group(2) else size-1
+   else:start=max(0,size-int(m.group(2)))
+   if start>end or start>=size:
+    self.send_response(416);self.send_header('Content-Range','bytes */%d'%size);self.send_header('Content-Length','0');self.end_headers();return
+   self.send_response(206);self.send_header('Content-Range','bytes %d-%d/%d'%(start,end,size))
+  else:self.send_response(200)
+  mime=mimetypes.guess_type(str(file))[0] or 'application/octet-stream'
+  if file.suffix.lower() in ('.html','.txt','.sha256'):mime='text/plain; charset=utf-8' if file.suffix.lower()!='.html' else 'text/html; charset=utf-8'
+  self.send_header('Content-Type',mime);self.send_header('Accept-Ranges','bytes');self.send_header('Content-Length',str(end-start+1));self.send_header('X-Content-Type-Options','nosniff')
+  if file.suffix.lower()=='.zip':self.send_header('Content-Disposition','attachment; filename="'+file.name+'"')
+  self.end_headers()
+  if self.command=='HEAD':return
+  left=end-start+1
+  try:
+   with file.open('rb') as src:
+    src.seek(start)
+    while left>0:
+     chunk=src.read(min(1<<20,left))
+     if not chunk:break
+     self.wfile.write(chunk);left-=len(chunk)
+  except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
+ def do_HEAD(self):
+  if self.path.startswith('/do-pobrania/omsi-debica/'):return self.static_large('downloads/omsi-debica','/do-pobrania/omsi-debica/')
+  self.send_response(405);self.end_headers()
  def do_GET(self):
+  if self.path.split('?',1)[0]=='/do-pobrania/omsi-debica':
+   self.send_response(302);self.send_header('Location','/do-pobrania/omsi-debica/');self.end_headers();return
+  if self.path.startswith('/do-pobrania/omsi-debica/'):return self.static_large('downloads/omsi-debica','/do-pobrania/omsi-debica/')
+  if self.path.split('?',1)[0] in ('/monis','/do-pobrania'):
+   self.send_response(302);self.send_header('Location',self.path.split('?',1)[0]+'/');self.end_headers();return
+  if self.path.startswith('/monis/'):return self.static_public('monis','/monis/')
+  if self.path.startswith('/do-pobrania/'):return self.static_public('downloads','/do-pobrania/')
+  if self.path.split("?",1)[0]=="/mymonis" or self.path.startswith("/mymonis/"):
+   return self.server.passenger.handle(self)
   if self.path=='/api/vehicles':
    return self.answer(200,{'vehicles':merge_scheduled(self.server.fleet.vehicles(),self.server.schedules),'role':'viewer'})
-  if self.path in ('/SRGMobile-TestGPS.apk','/SRGMobile-TestGPS-1.4.91.apk','/SRGMobile-TestGPS-1.4.92.apk'):
+  if self.path in ('/SRGMobile-TestGPS.apk','/SRGMobile-TestGPS-1.4.91.apk','/SRGMobile-TestGPS-1.4.92.apk','/SRGMobile-TestGPS-1.4.93.apk','/SRGMobile-TestGPS-1.4.94.apk','/SRGMobile-TestGPS-1.4.95.apk','/SRGMobile-TestGPS-1.4.96.apk'):
    file=self.server.assets/self.path.lstrip('/')
    if not file.is_file():return self.answer(404,{'error':'APK unavailable'})
    self.send_response(200);self.send_header('Content-Type','application/vnd.android.package-archive');self.send_header('Content-Disposition','attachment; filename="'+file.name+'"');self.send_header('Content-Length',str(file.stat().st_size));self.end_headers()
@@ -174,6 +244,9 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:self.answer(500,{'error':'Błąd serwera'})
 
 def serve(directory,assets,port=8790,host="127.0.0.1"):
- server=ThreadingHTTPServer((host,port),Handler);server.fleet=Fleet(directory);server.assets=Path(assets);server.map_lock=threading.Lock();server.map_cache=None;feed=Path(assets)/'schedules.json';server.schedules=json.loads(feed.read_text(encoding='utf-8-sig')).get('trips',[]) if feed.exists() else [];return server
+ server=ThreadingHTTPServer((host,port),Handler);server.passenger=PassengerApp(root=Path(__file__).parent/"mymonis",base="/mymonis");server.passenger.vehicle_provider=lambda:merge_scheduled(server.fleet.vehicles(),server.schedules);server.passenger.controller_provider=lambda:server.fleet.vehicles();server.fleet=Fleet(directory);server.assets=Path(assets);server.map_lock=threading.Lock();server.map_cache=None;feed=Path(assets)/'schedules.json';server.schedules=json.loads(feed.read_text(encoding='utf-8-sig')).get('trips',[]) if feed.exists() else [];
+ from mymonis.auto_updates import attach
+ attach(server,Path(__file__).parent/'mymonis',Path(directory)/'data-updates')
+ return server
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--data',required=True);a.add_argument('--assets',required=True);a.add_argument('--port',type=int,default=8790);a.add_argument('--host',default='127.0.0.1');args=a.parse_args();serve(args.data,args.assets,args.port,args.host).serve_forever()

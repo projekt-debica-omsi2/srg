@@ -1,0 +1,389 @@
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from urllib.parse import urlparse,parse_qs,urlencode
+from datetime import date,datetime,timedelta
+from http.cookies import SimpleCookie
+from zoneinfo import ZoneInfo
+import argparse,json,html,urllib.request,hashlib
+try:
+ from .engine import Network,minute,hhmm,key,distance,service as service_for_view
+except ImportError:
+ from engine import Network,minute,hhmm,key,distance,service as service_for_view
+ROOT=Path(__file__).parent
+E=lambda x:html.escape(str(x),quote=True)
+NOTICE='Dane testowe z rozkładu SRG. Pokazujemy tylko znane godziny. Dni kursowania, ferie i święta wymagają potwierdzenia przewoźnika.'
+
+class PassengerApp:
+ def __init__(self,root=ROOT,base='',feed='http://127.0.0.1:8790/api/vehicles',now=None):
+  self.root=Path(root);self.base=base.rstrip('/');self.network=Network(json.loads((self.root/'data/schedules.json').read_text(encoding='utf-8-sig')));self.feed=feed;self.now=now or (lambda:datetime.now(ZoneInfo('Europe/Warsaw')))
+  original=self.root/'data/original-departures.json'
+  if original.exists():self.network.import_departures(json.loads(original.read_text(encoding='utf-8-sig')))
+  n=self.network
+  bundle={'schema':1,'stops':list(n.stops.values()),'lines':list(n.lines.values()),'patterns':list(n.patterns.values()),'trips':n.trips,'walks':n.walks,'original':n.original_departures,'snapshot':getattr(n,'original_snapshot','')}
+  raw=json.dumps(bundle,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf8')
+  self.dataset_version=hashlib.sha256(raw).hexdigest();self.dataset=raw
+  self.vehicle_provider=None
+  self.network.live_provider=lambda:self.vehicle_provider() if self.vehicle_provider else []
+  self.network.current_day=lambda:self.now().date()
+  # tylko w żywym serwerze (base=/mymonis), nie w skryptach budujących bazy
+  if self.base:import threading;threading.Thread(target=self._warm_planner,daemon=True,name='planner-warmup').start()
+ def _warm_planner(self):
+  # 2026-12-08: myBus czeka na planer max 5 s, a pierwsze zapytanie po starcie budowało sieć przesiadek 7–13 s
+  # („brak wyników”). Po starcie serwera budujemy sieci wszystkich profili zawczasu.
+  import time
+  time.sleep(20)
+  try:
+   from .regional_compat import handle,handle_all,handle_rzeszow
+   from .combined_compat import Combined
+  except ImportError:
+   from regional_compat import handle,handle_all,handle_rzeszow
+   from combined_compat import Combined
+  now=self.now();q=dict(nMaxMinutesChangeInterval='0',nMaxTrans='4',cDate=now.date().isoformat(),nLat1='50.05387',nLng1='21.40663',nLat2='50.05254',nLng2='21.60425',cSkipRoutes='',nSearchMode='0',cPrefVehicleFlags='',cStartHour=now.strftime('%H:%M'))
+  for call in (lambda:handle_all(self,'GetConnections',q),lambda:handle(self,'GetConnections',q),lambda:handle_rzeszow(self,'GetConnections',q),lambda:Combined(self).handle('GetConnections',q)):
+   try:call();time.sleep(6)
+   except Exception:pass
+ def response(self,h,status,body,content='text/html; charset=utf-8',headers=None):
+  try:h._mybusStatus=(status,len(body) if body is not None else 0)
+  except Exception:pass
+  return self._response(h,status,body,content,headers)
+ def _response(self,h,status,body,content='text/html; charset=utf-8',headers=None):
+  if isinstance(body,str):body=body.encode('utf8')
+  h.send_response(status);h.send_header('Content-Type',content);h.send_header('Content-Length',str(len(body)));h.send_header('Cache-Control','no-store');h.send_header('X-Content-Type-Options','nosniff')
+  for k,v in (headers or {}).items():h.send_header(k,v)
+  h.end_headers();h.wfile.write(body)
+ def handle(self,h):
+  # Dziennik zapytań myBusa (2026-12-08: „nie działa wszystko” — bez logów nie widać, co telefon wysyła).
+  # Bez adresów IP; plik ograniczony do ok. 5 MB.
+  if '/SchedulesService.svc/' not in h.path:return self._handle(h)
+  import time,traceback
+  start=time.time();error=''
+  try:return self._handle(h)
+  except Exception:error=traceback.format_exc(limit=6);raise
+  finally:
+   try:
+    log=Path(__file__).parent/'mybus-requests.log'
+    if log.exists() and log.stat().st_size>5_000_000:log.replace(log.with_suffix('.log.1'))
+    with log.open('a',encoding='utf-8') as f:f.write('%s %.2fs %s %s%s\n'%(time.strftime('%Y-%m-%d %H:%M:%S'),time.time()-start,getattr(h,'_mybusStatus',''),h.path[:400],('\n'+error) if error else ''))
+   except Exception:pass
+ def _handle(self,h):
+  url=urlparse(h.path)
+  if self.base and not (url.path==self.base or url.path.startswith(self.base+'/')):return False
+  path=url.path[len(self.base):] or '/';q={k:v[-1] for k,v in parse_qs(url.query).items()};lite=path.startswith('/lite');home=self.base+('/lite' if lite else '/')
+  if path=='/regional/sources':
+   try:
+    try:from .regional_compat import get_app
+    except ImportError:from regional_compat import get_app
+    sources=json.loads((get_app(self).root/'data/sources.json').read_text(encoding='utf-8'))
+    body='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Źródła rozkładów Rzeszowa</title><h1>Źródła danych</h1>'
+    for source in sources:body+='<h2>'+E(source['source']+' Rzeszów')+'</h2><p>Pobrano: '+E(source['importDate'])+'. Dane przetworzone do wspólnego profilu.</p><p><a href="'+E(source['sourceUrl'])+'">Plik źródłowy</a></p><pre style="white-space:pre-wrap">'+E(json.dumps(source,ensure_ascii=False,indent=2))+'</pre>'
+    body+='<p>ZTM Rzeszów / Gmina Miasto Rzeszów: źródło <a href="https://otwartedane.erzeszow.pl/dataset/rozklad-jazdy-transxchange">Open Data Rzeszów</a>. Dane przetworzone. Gmina Miasto Rzeszów nie ponosi odpowiedzialności za szkody wynikające z ponownego wykorzystania informacji z naruszeniem warunków ich udostępniania lub przepisów prawa.</p>'
+    return self.response(h,200,body) or True
+   except OSError:return self.response(h,503,'Dane są przygotowywane') or True
+  if path.startswith('/regional/SchedulesService.svc/'):
+   try:
+    try:from .regional_compat import handle
+    except ImportError:from regional_compat import handle
+    reply=handle(self,path.rsplit('/',1)[-1],q)
+    if not reply:return self.response(h,404,'Nieobsługiwana metoda') or True
+    return self.response(h,200,reply[1],reply[0]) or True
+   except (ValueError,KeyError):return self.response(h,400,'Nieprawidłowe dane zapytania') or True
+  if path.startswith('/wszystko/SchedulesService.svc/'):
+   try:
+    try:from .regional_compat import handle_all
+    except ImportError:from regional_compat import handle_all
+    reply=handle_all(self,path.rsplit('/',1)[-1],q)
+    if not reply:return self.response(h,404,'Nieobsługiwana metoda') or True
+    return self.response(h,200,reply[1],reply[0]) or True
+   except (ValueError,KeyError):return self.response(h,400,'Nieprawidłowe dane zapytania') or True
+  if path.startswith('/rzeszow/SchedulesService.svc/'):
+   try:
+    try:from .regional_compat import handle_rzeszow
+    except ImportError:from regional_compat import handle_rzeszow
+    reply=handle_rzeszow(self,path.rsplit('/',1)[-1],q)
+    if not reply:return self.response(h,404,'Nieobsługiwana metoda') or True
+    return self.response(h,200,reply[1],reply[0]) or True
+   except (ValueError,KeyError):return self.response(h,400,'Nieprawidłowe dane zapytania') or True
+  if path.startswith('/combined/SchedulesService.svc/'):
+   try:
+    try:from .combined_compat import Combined
+    except ImportError:from combined_compat import Combined
+    reply=Combined(self).handle(path.rsplit('/',1)[-1],q)
+    if not reply:return self.response(h,404,'Nieobsługiwana metoda') or True
+    return self.response(h,200,reply[1],reply[0]) or True
+   except (ValueError,KeyError):return self.response(h,400,'Nieprawidłowe dane zapytania') or True
+  if path.startswith('/compat/SchedulesService.svc/'):
+   try:
+    try:from .mybus_compat import Compat
+    except ImportError:from mybus_compat import Compat
+    result=Compat(self).handle(path.rsplit('/',1)[-1],q)
+    if result:return self.response(h,200,result[1],result[0]) or True
+    return self.response(h,501,'Funkcja niedostępna w wariancie testowym','text/plain; charset=utf-8') or True
+   except (ValueError,KeyError):return self.response(h,400,'Nieprawidłowe parametry','text/plain') or True
+  prefs=SimpleCookie();prefs.load(h.headers.get('Cookie',''));simulations=prefs.get('mymonis_sim',type('C',(),{'value':'0'})()).value!='0'
+  prefHeaders={}
+  if path=='/api/dataset-version':return self.response(h,200,json.dumps({'schema':1,'version':self.dataset_version}),'application/json') or True
+  if path=='/api/dataset':return self.response(h,200,self.dataset,'application/json') or True
+  if q.get('simulations') in ('0','1'):
+   simulations=q['simulations']=='1';prefHeaders['Set-Cookie']='mymonis_sim='+q['simulations']+'; Path='+(self.base or '/')+'; SameSite=Lax; Max-Age=31536000'
+  if path=='/api/route':
+   pattern=self.network.patterns.get(q.get('id',''))
+   if not pattern:return self.response(h,404,'Nie znaleziono trasy') or True
+   return self.response(h,200,json.dumps({'direction':pattern['direction'],'stops':[self.network.stops[i] for i in pattern['stops']]},ensure_ascii=False),'application/json') or True
+  if path=='/api/stops':
+   return self.response(h,200,json.dumps(list(self.network.stops.values()),ensure_ascii=False),'application/json') or True
+  if path.startswith('/assets/'):
+   name=path[8:];allowed={'style.css':'text/css','map.js':'application/javascript','leaflet.js':'application/javascript','leaflet.css':'text/css','roads.json':'application/json','apple-touch-icon.png':'image/png','myMonis-0.1.apk':'application/vnd.android.package-archive','myMonis-0.3.apk':'application/vnd.android.package-archive','myMonis-0.4.apk':'application/vnd.android.package-archive','myMonis-0.5.apk':'application/vnd.android.package-archive','myMonis-0.6.apk':'application/vnd.android.package-archive','ui.js':'application/javascript','settings.js':'application/javascript'}
+   if name not in allowed:return self.response(h,404,'Nie znaleziono') or True
+   return self.response(h,200,(self.root/'www'/name).read_bytes(),allowed[name]) or True
+  if path=='/api/vehicles':
+   try:
+    if self.vehicle_provider:rows=self.vehicle_provider()
+    else:
+     with urllib.request.urlopen(self.feed,timeout=3) as f:rows=json.load(f)['vehicles']
+    result={'available':True,'vehicles':[v for v in self.network.vehicles(rows,q.get('trip')) if simulations or not v['simulation']]}
+   except Exception:result={'available':False,'vehicles':[],'message':'Brak połączenia z serwerem pojazdów'}
+   return self.response(h,200,json.dumps(result,ensure_ascii=False),'application/json') or True
+  try:
+   screen=q.get('screen','home');current=self.now()
+   for field in ('origin','destination'):
+    if q.get(field,'').isdigit():q[field]=str(self.network.canonical_stop(int(q[field])))
+   if screen=='stop' and q.get('id','').isdigit():q['id']=str(self.network.canonical_stop(int(q['id'])))
+   if screen=='stop':q={k:v for k,v in q.items() if k not in ('date','time')}
+   day=date.fromisoformat(q.get('date') or current.date().isoformat())
+   if not 2020<=day.year<=2100:raise ValueError('Podaj prawidłową datę.')
+   clock=q.get('time') or current.strftime('%H:%M');start=minute(clock)
+   if start is None:raise ValueError('Podaj godzinę HH:MM.')
+   n=self.network;cookies=SimpleCookie();cookies.load(h.headers.get('Cookie',''));fav=set(int(x) for x in cookies.get('mymonis_fav',type('C',(),{'value':''})()).value.split(',') if x.isdigit());headers=dict(prefHeaders);linefav=set(cookies.get('mymonis_lines',type('C',(),{'value':''})()).value.split(','))
+   if 'favoriteLine' in q:
+    lid=q['favoriteLine']
+    if lid not in n.lines:raise ValueError('Nieznana linia.')
+    linefav.symmetric_difference_update({lid});headers['Set-Cookie']='mymonis_lines='+','.join(sorted(x for x in linefav if x in n.lines))+'; Path='+(self.base or '/')+'; SameSite=Lax; Max-Age=31536000'
+    headers['Location']=home+'?'+urlencode({k:v for k,v in q.items() if k!='favoriteLine'})
+    return self.response(h,303,'',headers=headers) or True
+   if 'favorite' in q:
+    i=int(q['favorite']);fav.symmetric_difference_update({i});fav={x for x in fav if x in n.stops};headers['Set-Cookie']='mymonis_fav='+','.join(str(x) for x in sorted(fav)[:50])+'; Path='+ (self.base or '/')+'; SameSite=Lax; Max-Age=31536000'
+    clean={k:v for k,v in q.items() if k!='favorite'};headers['Location']=home+'?'+urlencode(clean)
+    return self.response(h,303,'',headers=headers) or True
+   def link(screen,text,**values):return '<a href="'+E(home+'?'+urlencode({'screen':screen,**values}))+'">'+E(text)+'</a>'
+   def stopname(i):return n.stops.get(int(i),{}).get('name','Nieznany przystanek')
+   def tabs(items,active):
+    return '<div class="classicTabs">'+''.join('<a class="'+('active' if value==active else '')+'" href="'+E(home+'?'+urlencode(values))+'"><i>'+self.icon(icon)+'</i><span>'+E(text)+'</span></a>' for value,text,icon,values in items)+'</div>'
+   def item(title,detail,href):return '<a class="row" href="'+E(href)+'"><strong>'+E(title)+'</strong><span>'+E(detail)+'</span><b class="chevron">&gt;</b></a>'
+   screen=q.get('screen','home');body='';title='MONIS - informacja pasażerska'
+   if screen=='home':
+    body='<div class="menu">'
+    for view,label,icon in [('stops','Szukaj przystanku','▣'),('lines','Szukaj linii','↔'),('vehicle','Szukaj pojazdu (nr taborowy)','▤'),('plan','Planer podróży','⇄'),('map','Mapa przystanków','⌖'),('settings','Ustawienia aplikacji','⚙'),('about','Informacje o programie','ⓘ'),('privacy','Prywatność','ⓘ')]:
+     body+='<a class="menuRow" href="'+E(home+'?screen='+view)+'"><i>'+self.icon(view)+'</i><b>'+label+'</b></a>'
+    body+='</div><div class="homeCity">MONIS · Dębica i okolice</div>'
+   elif screen in ('stops','favorites','nearest'):
+    title='Ulubione przystanki' if screen=='favorites' else 'Przystanki'
+    body=tabs([(v,t,i,{'screen':v}) for v,t,i in [('stops','Wszystkie','stops'),('nearest','Najbliższe','map'),('favorites','Ulubione','star')]],screen)
+    body+='<form class="searchStrip" method="get"><input type="hidden" name="screen" value="'+screen+'"><input name="q" aria-label="Szukaj przystanku" placeholder="Wpisz nazwę lub numer przystanku…" value="'+E(q.get('q',''))+'"><button>Szukaj</button></form>'
+    rows=[s for s in n.stops.values() if (key(q.get('q','')) in key(s['name']) or q.get('q','')==str(s['id'])) and (screen!='favorites' or s['id'] in fav)]
+    if screen=='nearest':
+     if q.get('lat') and q.get('lon'):
+      point={'lat':float(q['lat']),'lon':float(q['lon'])};rows=sorted(rows,key=lambda s:distance(point,s))[:20]
+     else:
+      rows=[];body+='<button id="locate">Znajdź przystanki w pobliżu</button><p id="locationStatus"></p>'
+    else:rows=sorted(rows,key=lambda s:key(s['name']))
+    for s in rows:
+     destinations=sorted(set(p['direction'] for p in n.patterns.values() if s['id'] in p['stops']))
+     href=home+'?'+urlencode({'screen':'stop','id':s['id'],'date':day.isoformat(),'time':clock})
+     body+='<div class="stopCard"><a class="stopName" href="'+E(href)+'">'+self.icon('bus')+'<span>'+E(s['name'])+'</span><small>'+str(s['id'])+'</small></a><p class="stopDirection">→ '+E(', '.join(destinations))+'</p><div class="routeChips">'
+     for lid in sorted(set(p['line'] for p in n.patterns.values() if s['id'] in p['stops'])):
+      body+=link('line',n.lines[lid]['name'],id=lid)
+     body+='</div></div>'
+    if not rows and screen!='nearest':body+='<p>Nie znaleziono przystanków.</p>'
+   elif screen=='settings':
+    title='Ustawienia';body='<form method="get"><input type="hidden" name="screen" value="settings"><label>Symulacje rozkładu<select name="simulations"><option value="1"'+(' selected' if simulations else '')+'>Włączone</option><option value="0"'+(' selected' if not simulations else '')+'>Wyłączone</option></select></label><button>Zapisz ustawienia</button></form>'+'<h2>Wygląd i obsługa</h2><p>'+link('home','Menu główne')+'</p><p><a href="'+self.base+'/lite">Wersja uproszczona</a></p><p><a href="'+self.base+'/assets/myMonis-0.6.apk">Pobierz aplikację Android</a></p><p></p>'
+    body+='<form id="displaySettings"><h2>Lista przystanków</h2><label>Domyślna zakładka<select data-pref="stopTab"><option value="stops">Wszystkie</option><option value="nearest">Najbliższe</option><option value="favorites">Ulubione</option></select></label><label><input type="checkbox" data-pref="showIds"> Pokazuj numer przystanku</label><label><input type="checkbox" data-pref="showLines"> Pokazuj linie przystanku</label><label><input type="checkbox" data-pref="showDirections"> Pokazuj kierunek przystanku</label><h2>Lista linii</h2><label>Domyślna zakładka<select data-pref="lineTab"><option value="all">Wszystkie linie</option><option value="favorite">Ulubione linie</option></select></label><h2>Mapa</h2><label><input type="checkbox" data-pref="showBusDirection"> Pokazuj kierunek docelowy</label><label>Domyślny typ mapy<select data-pref="layer"><option value="roads">Zwykła</option><option value="satellite">Satelitarna</option><option value="hybrid">Hybrydowa</option></select></label><label>Odświeżanie<select data-pref="refresh"><option value="15">15 s</option><option value="30">30 s</option><option value="55">55 s</option><option value="60">60 s</option></select></label><button>Zapisz ustawienia</button><span id="settingsSaved" role="status"></span></form>'
+   elif screen=='privacy':
+    title='Prywatność';body='<p>Położenie telefonu służy do obliczenia odległości od przystanków i pozostaje na urządzeniu. Nie śledzimy pasażera w tle.</p><p>Ulubione i ustawienie symulacji zapisują się na tym urządzeniu. Serwer otrzymuje standardowe żądania strony, adres IP oraz wybrane przystanki i datę podróży.</p>'
+   elif screen=='about':
+    title='O programie';body='<h2>myMonis</h2><p>Wersja 0.6 · niezależna informacja pasażerska MONIS.</p><p>Przystanki, kierunki, rozkłady, planowanie podróży i mapa pojazdów SRG.</p>'
+   elif screen=='lines':
+    title='Linie autobusowe';chosen=q.get('tab','all')
+    body=tabs([('all','Wszystkie linie','lines',{'screen':'lines'}),('favorite','Ulubione linie','star',{'screen':'lines','tab':'favorite'})],chosen)
+    body+='<form method="get" class="searchStrip"><input type="hidden" name="screen" value="lines"><input type="hidden" name="tab" value="'+E(chosen)+'"><input name="q" aria-label="Szukaj linii" placeholder="Wpisz nazwę trasy…" value="'+E(q.get('q',''))+'"><button>Szukaj</button></form><h2 class="sectionTitle">'+self.icon('bus')+' Linie autobusowe</h2><div class="lineGrid">'
+    count=0
+    for line in sorted(n.lines.values(),key=lambda l:l['name']):
+     if chosen=='favorite' and line['id'] not in linefav:continue
+     if key(q.get('q','')) not in key(line['name']):continue
+     count+=1;lid=line['id']
+     body+='<div class="lineCell"><a class="lineBadge" href="'+E(home+'?'+urlencode({'screen':'line','id':lid}))+'">'+E(line['name'])+'</a><a class="starToggle" aria-label="'+('Usuń linię z ulubionych' if lid in linefav else 'Dodaj linię do ulubionych')+'" href="'+E(home+'?'+urlencode({'screen':'lines','tab':chosen,'favoriteLine':lid}))+'">'+('★' if lid in linefav else '☆')+'</a></div>'
+    body+='</div>'
+    if not count:body+='<p>Brak linii w tym widoku.</p>'
+   elif screen=='line':
+    line=n.lines[q['id']];title='Warianty tras'
+    body='<h2 class="sectionTitle">'+E(line['name'])+'</h2>'
+    for pid in line['patterns']:
+     pattern=n.patterns[pid];body+=item(pattern['direction'],stopname(pattern['stops'][0])+' – '+stopname(pattern['stops'][-1]),home+'?'+urlencode({'screen':'pattern','id':pid}))
+   elif screen=='pattern':
+    p=n.patterns[q['id']];title='Wariant trasy'
+    body='<h2 class="variantHeader">'+self.icon('bus')+' '+E(p['direction'])+'</h2><p class="variantEnds">'+E(stopname(p['stops'][0])+' – '+stopname(p['stops'][-1]))+'</p><div class="stopChain">'
+    for i,sid in enumerate(p['stops']):
+     body+='<a class="stopNode '+('first' if i==0 else 'last' if i==len(p['stops'])-1 else '')+'" href="'+E(home+'?'+urlencode({'screen':'stop','id':sid,'date':day.isoformat(),'time':clock}))+'"><i></i><span>'+E(stopname(sid))+'</span><small>'+str(sid)+'</small></a>'
+    body+='</div><div class="actions">'+link('map','Pokaż trasę na mapie',pattern=p['id'])+'</div>'
+   elif screen=='stop' and int(q.get('id','0')) in n.original_departures:
+    sid=int(q['id']);record=n.original_departures[sid];title=record['name'];mode=q.get('view','next')
+    body=tabs([(v,t,i,{'screen':'stop','id':sid,'view':v}) for v,t,i in [('next','Najbliższe odjazdy','bus'),('day','Rozkład jazdy','calendar'),('hours','Rozkład godzinowy','calendar')]],mode)
+    body+='<h2 class="stopHeading">'+self.icon('bus')+'<span>'+E(title)+'</span></h2><p>Rozkład ze strony MONIS · '+E(n.original_snapshot)+'</p>'
+    def active_code(code):
+     if code.startswith('6'):return day.weekday()==5 and service_for_view({'serviceCode':code,'serviceDays':[5]},day)
+     if code.startswith('H'):return service_for_view({'serviceCode':'D'},day) and not service_for_view({'serviceCode':'S'},day)
+     return service_for_view({'serviceCode':code},day)
+    if mode=='next':
+     departures=sorted(({'time':dep['time'],'code':dep.get('code',''),'direction':route['destination'],'via':route.get('via','')} for route in record.get('routes',[]) for dep in route.get('departures',[]) if minute(dep['time']) is not None and minute(dep['time'])>=start and active_code(dep.get('code',''))),key=lambda r:r['time'])
+     for dep in departures:body+='<div class="departureRow">'+self.icon('bus')+'<span>'+E(dep['direction'])+('<small>przez '+E(dep['via'])+'</small>' if dep['via'] else '')+'<small>'+E(dep['code'])+'</small></span><b>'+E(dep['time'])+'</b></div>'
+     if not departures:body+='<p>Brak odjazdów.</p>'
+    elif mode=='hours':
+     grouped={}
+     for route in record.get('routes',[]):
+      for dep in route.get('departures',[]):grouped.setdefault(dep['time'][:2],[]).append((dep,route['destination']))
+     body+='<div class="hourTable">'
+     for hour,rows in sorted(grouped.items()):body+='<div class="hourRow"><b>'+E(hour)+'</b><div>'+''.join('<span>'+E(dep['time'][3:]+' '+destination)+'<sup>'+E(dep.get('code',''))+'</sup></span> ' for dep,destination in sorted(rows,key=lambda x:x[0]['time']))+'</div></div>'
+     body+='</div><p>Wszystkie godziny wraz z oznaczeniami dni kursowania.</p>'
+    else:
+     for route in record.get('routes',[]):
+      body+='<h2>'+E(route['destination'])+'</h2>'+('<p>przez '+E(route['via'])+'</p>' if route.get('via') else '')+'<div class="originalTimes">'
+      for dep in route.get('departures',[]):body+='<span>'+E(dep['time'])+'<sup>'+E(dep.get('code',''))+'</sup></span>'
+      body+='</div>'
+     body+='<p>Wszystkie godziny wraz z oznaczeniami dni kursowania.</p>'
+    body+='<details><summary>Objaśnienia oznaczeń</summary><ul>'+''.join('<li>'+E(x)+'</li>' for x in record.get('legend',[]))+'</ul></details>'
+    if any(sid in p['stops'] for p in n.patterns.values()):body+='<div class="actions">'+link('plan','Zaplanuj stąd',origin=sid)+link('map','Pokaż na mapie',stop=sid)+'</div>'
+   elif screen=='stop':
+    sid=int(q['id']);title=stopname(sid);mode=q.get('view','next')
+    if sid not in n.stops:raise ValueError('Nieznany przystanek.')
+    body=tabs([(v,t,i,{'screen':'stop','id':sid,'view':v,'date':day.isoformat(),'time':clock}) for v,t,i in [('next','Najbliższe odjazdy','bus'),('day','Rozkład jazdy','calendar'),('hours','Rozkład godzinowy','calendar')]],mode)
+    body+='<h2 class="stopHeading">'+self.icon('bus')+'<span>'+E(title)+'</span><small>'+str(sid)+'</small></h2>'
+    rows=[dict(r,displayDate=day.isoformat()) for r in n.departures(sid,day,start if mode=='next' else 0,200)]
+    if mode=='hours':
+     grouped={}
+     for r in rows:grouped.setdefault(r['time'][:2],[]).append(r)
+     body+='<div class="hourTable">'
+     for hour,departures in sorted(grouped.items()):
+      body+='<div class="hourRow"><b>'+hour+'</b><div>'
+      for r in departures:body+=link('trip',r['time'][3:]+' '+r['direction'],id=r['trip'],date=r['serviceDate'])
+      body+='</div></div>'
+     body+='</div>'
+    else:
+     body+='<div class="departureColumns"><span>Kierunek</span><span>Odjazd</span></div>';shown_date=None
+     for r in rows:
+      if shown_date!=r['displayDate']:
+       shown_date=r['displayDate'];body+='<h3 class="dayHeading">'+E(shown_date)+'</h3>'
+      body+='<a class="departureRow" href="'+E(home+'?'+urlencode({'screen':'trip','id':r['trip'],'date':r['serviceDate']}))+'">'+self.icon('bus')+'<span>'+E(r['direction'])+'<small>Rozkład '+E(r['serviceCode'] or 'roboczy')+'</small></span><b>'+E(r['time'])+'</b></a>'
+    if not rows:body+='<p>Brak odjazdów.</p>'
+    body+='<div class="actions">'+link('stop','★ Usuń z ulubionych' if sid in fav else '☆ Dodaj do ulubionych',id=sid,favorite=sid,date=day.isoformat(),time=clock,view=mode)+link('plan','Zaplanuj stąd',origin=sid)+link('map','Pokaż na mapie',stop=sid)+'</div>'
+   elif screen=='trip':
+    t=next(t for t in n.trips if t['id']==q['id']);title=t['direction'];body='<h2>'+E(t['departure']+' - '+t['arrival'])+'</h2><p>Oznaczenie: '+E(t.get('serviceCode') or 'niepodane')+'</p>'
+    if not service_for_view(t,day):body+='<p class="serviceWarning">Kurs nie kursuje w tym dniu.</p>'
+    body+='<p class="actions">'+link('map','Mapa tego kierunku',pattern=t['_pattern'])+'</p>'
+    if lite:body+=self.live_list(t['id'],simulations)
+    if not lite:body+='<div id="vehicles" data-trip="'+E(t['id'])+'">Sprawdzanie pojazdów…</div>'
+    for s in t['route']:body+=item((s.get('time') or '-')+' · '+s['name'],'Przystanek',home+'?'+urlencode({'screen':'stop','id':s['id'],'date':day.isoformat()}))
+    if not lite:body+='<script src="'+self.base+'/assets/map.js"></script>'
+   elif screen=='plan':
+    title='Zaplanuj podróż';body='<form method="get"><input type="hidden" name="screen" value="plan">'
+    for field,label in [('origin','Skąd'),('destination','Dokąd')]:
+     body+='<label>'+label+('<input class="stopFilter" data-select="'+field+'" placeholder="Wpisz nazwę przystanku" aria-label="Szukaj: '+label+'">' if not lite else '')+'<select name="'+field+'"><option value="">Wybierz przystanek</option>'
+     for s in sorted((s for s in n.stops.values() if any(s['id'] in p['stops'] for p in n.patterns.values())),key=lambda s:(key(s['name']),s['id'])):body+='<option value="'+str(s['id'])+'"'+(' selected' if q.get(field)==str(s['id']) else '')+'>'+E(s['name']+' - w stronę: '+', '.join(sorted(set(p['direction'] for p in n.patterns.values() if s['id'] in p['stops']))))+'</option>'
+     body+='</select></label>'
+    if not lite:body+='<button type="button" id="swapStops">⇅ Zamień przystanki</button>'
+    body+='<div class="journeyMode"><label><input type="radio" name="when" value="depart"'+(' checked' if q.get('when')!='arrive' else '')+'> Odjazd</label><label><input type="radio" name="when" value="arrive"'+(' checked' if q.get('when')=='arrive' else '')+'> Przyjazd</label></div>'
+    body+=self.datetime_fields(day,clock,lite)+'<label>Przesiadki<select name="changes">'+''.join('<option value="'+str(i)+'"'+(' selected' if q.get('changes','1')==str(i) else '')+'>'+('Bez przesiadek' if not i else 'Do '+str(i)+(' przesiadki' if i==1 else ' przesiadek'))+'</option>' for i in range(3))+'</select></label><label><input type="checkbox" name="walk" value="1"'+(' checked' if 'origin' not in q or q.get('walk')=='1' else '')+'> Dojście do pobliskiego przystanku (do 250 m)</label><button class="primary">Szukaj połączenia</button></form>'
+    if q.get('origin') and q.get('destination'):
+     journeys=(n.plan_arrive if q.get('when')=='arrive' else n.plan)(int(q['origin']),int(q['destination']),day,start,int(q.get('changes','1')),q.get('walk')=='1')
+     for j in journeys:
+      body+='<article class="journey"><h2>'+hhmm(j['departure'])+' - '+hhmm(j['arrival'])+(' · następny dzień' if j['arrival']>=1440 else ' · poprzedni dzień' if j['departure']<0 else '')+'</h2><p>'+str(j['duration'])+' min · przesiadki: '+str(j['transfers'])+'</p>'
+      for leg in j['legs']:
+       if leg['kind']=='walk':body+='<p class="walking">Pieszo: '+E(stopname(leg['from']))+' - '+E(stopname(leg['to']))+' · '+str(leg['minutes'])+' min</p>'
+       else:body+='<div class="leg"><b>'+hhmm(leg['depart'])+(' (+1 dzień)' if leg['depart']>=1440 else ' (-1 dzień)' if leg['depart']<0 else '')+' '+E(stopname(leg['from']))+'</b><p>MONIS → '+E(leg['direction'])+'</p><b>'+hhmm(leg['arrive'])+(' (+1 dzień)' if leg['arrive']>=1440 else ' (-1 dzień)' if leg['arrive']<0 else '')+' '+E(stopname(leg['to']))+'</b><p>'+link('trip','Szczegóły kursu i pojazdy',id=leg['sourceTrip'],date=leg['serviceDate'])+'</p></div>'
+      body+='</article>'
+     if not journeys:body+='<p>Brak połączenia.</p>'
+   elif screen=='vehicle':
+    title='Pojazd po numerze taborowym';body=self.vehicle_screen(q.get('nr',''),home)
+   elif screen=='map':
+    title='Mapa autobusów'
+    if lite:body=self.live_list(simulations=simulations)+link('map','Odśwież pojazdy')
+    else:
+     body='<div class="mapStage"><div id="map" data-pattern="'+E(q.get('pattern',''))+'" data-stop="'+E(q.get('stop',''))+'"></div><button id="mapLayersButton" class="mapFloat" aria-label="Warstwy mapy">＋</button><div id="mapLayers" hidden><button data-layer="roads">Mapa zwykła</button><button data-layer="satellite">Mapa satelitarna</button><button data-layer="hybrid">Mapa hybrydowa</button></div><div id="mapSettings" hidden><h2>Ustawienia mapy</h2><label>Przystanki<select id="mapMode"><option value="point">Wokół wybranego punktu</option><option value="gps">Wokół aktualnej pozycji</option><option value="favorites">Ulubione</option></select></label><label>Autocentrowanie<select id="mapCenter"><option value="none">Wyłączone</option><option value="gps">Do aktualnej pozycji</option><option value="content">Do zawartości mapy</option></select></label><label>Odległość: <b id="radiusValue">1000 m</b><input id="mapRadius" type="range" min="100" max="5000" step="100" value="1000"></label><label><input id="showSimulations" type="checkbox"'+(' checked' if simulations else '')+'> Symulacje rozkładu</label><button id="closeMapSettings">OK</button></div><p id="mapStatus" role="status"></p><div class="mapToolbar"><button id="mapSettingsButton" aria-label="Ustawienia mapy">⚙</button><button id="mapLocate" aria-label="Moja pozycja">◎</button><button id="fitMap" aria-label="Cała zawartość">⌗</button><button id="networkMap" aria-label="Cała sieć">▧</button><button id="refreshMap" aria-label="Odśwież">↻</button></div></div><div id="vehicles" class="vehicleList"></div><script src="'+self.base+'/assets/leaflet.js"></script><script src="'+self.base+'/assets/map.js"></script>'
+   else:raise ValueError('Nie znaleziono widoku.')
+   if screen=='trip':
+    body='<div class="simulationSwitch"><label><input id="showSimulations" type="checkbox"'+(' checked' if simulations else '')+'> Symulacje rozkładu</label><span></span></div>'+body
+   if lite and screen in ('map','trip'):
+    body=body.replace('<input id="showSimulations" type="checkbox"'+(' checked' if simulations else '')+'> Symulacje rozkładu',link(screen,'Wyłącz symulacje' if simulations else 'Włącz symulacje',**{**{k:v for k,v in q.items() if k not in ('screen','simulations')},'simulations':'0' if simulations else '1'}))
+   nav=''.join(link(s,t) for s,t in [('home','Start'),('stops','Przystanki'),('lines','Linie'),('vehicle','Pojazd'),('plan','Podróż'),('map','Mapa'),('favorites','Ulubione')])
+   styles='<style>header{background:#175174;padding:12px}.brand{font-size:28px;font-weight:bold;color:white;text-decoration:none}header small{display:block;color:white}body{font-family:Arial,sans-serif;background:#eef3f6;color:#183248;margin:0}h1{background:#175174;color:white;padding:14px;margin:0}h2{font-size:18px}a{color:#145a82}nav{padding:10px;background:#d3e9f4}nav a{margin-right:12px}main{padding:12px}label{display:block;margin:10px 0}input,select{max-width:100%}button{padding:8px}.row{display:block;border-bottom:1px solid #acbec9;padding:13px 4px;text-decoration:none}.row span{display:block}.chevron{display:none}.notice{padding:12px;font-size:12px;background:#fff0ca}.leg{border-left:4px solid #25779f;padding:8px}.journey{border:1px solid #a9bbc7;padding:12px;margin-top:16px}</style>' if lite else '<script src="'+self.base+'/assets/settings.js"></script><link rel="stylesheet" href="'+self.base+'/assets/style.css"><link rel="stylesheet" href="'+self.base+'/assets/leaflet.css">'
+   head='<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="'+self.base+'/assets/apple-touch-icon.png"><title>'+E(title)+' - myMonis</title>'+styles+'</head>'
+   page=head+'<body data-base="'+E(self.base)+'"><header><a class="brand" href="'+E(home)+'">my<span>Monis</span></a><small>Informacja pasażerska · wersja 0.6</small></header><nav>'+nav+'</nav><main><h1>'+E(title)+'</h1>'+body+'</main><footer><p class="notice">'+(NOTICE if screen=='about' else '')+'</p><p>'+('<a href="'+self.base+'/">Wersja pełna</a>' if lite else '<a href="'+self.base+'/lite">Wersja lekka dla starych telefonów</a>')+'</p><small>Dane mapy: © OpenStreetMap contributors · ODbL 1.0</small></footer></body></html>'
+   if not lite:
+    if screen!='map':page=page.replace('</body>','<div class="bottomTools">'+link('home','⌂ Menu')+link('map','◎ Mapa')+link('favorites','★ Ulubione')+link('settings','⚙ Ustawienia')+'</div></body>')
+    page=page.replace('<body data-base=', '<body class="screen-'+screen+'" data-base=')
+    if screen!='home':
+     page=page.replace('<header>', '<header><a class="backHome" href="'+E(home)+'">‹</a>')
+    page=page.replace('</body>','<script src="'+self.base+'/assets/ui.js"></script></body>')
+   if lite:
+    for tag in ('header','nav','main','footer','article'):
+     page=page.replace('<'+tag+'>','<div class="legacy-'+tag+'">').replace('</'+tag+'>','</div>')
+    page=page.replace('<article class="journey">','<div class="journey">')
+    page=page.replace('header{','.legacy-header{').replace('header small{','.legacy-header small{').replace('nav{','.legacy-nav{').replace('nav a{','.legacy-nav a{').replace('main{','.legacy-main{')
+   self.response(h,200,page,headers=headers)
+  except (ValueError,KeyError,StopIteration) as e:self.response(h,400,'<html><meta charset="utf-8"><h1>myMonis</h1><p>'+E(str(e) or 'Sprawdź dane formularza.')+'</p><a href="'+home+'">Wróć</a></html>')
+  return True
+ def icon(self,name):
+  paths={'stops':'M7 4h10v14H7z M9 7h6 M9 11h6 M9 18v3 M15 18v3','lines':'M4 7h15l-3-3 M20 17H5l3 3','plan':'M5 20V4h14v16z M9 8h6 M9 12h6 M9 16h4','map':'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16','settings':'M12 4v3 M12 17v3 M4 12h3 M17 12h3 M6 6l2 2 M16 16l2 2 M6 18l2-2 M16 8l2-2 M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0','star':'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z','bus':'M6 3h12v15H6z M8 6h8v5H8z M8 18v3 M16 18v3 M8 14h1 M15 14h1','calendar':'M4 5h16v16H4z M4 10h16 M8 2v6 M16 2v6 M8 14h2 M14 14h2 M8 17h2','about':'M12 10v7 M12 6v1 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0'}
+  return '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="'+paths.get(name,paths['stops'])+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+ def vehicle_screen(self,number,home):
+  # 2026-12-09: wyszukiwanie po numerze taborowym (w myBus 2.0 tego nie ma). Tylko dane ze źródeł, bez zgadywania.
+  try:from . import fleet
+  except ImportError:import fleet
+  body='<form class="searchStrip" method="get"><input type="hidden" name="screen" value="vehicle"><input name="nr" inputmode="numeric" aria-label="Numer taborowy" placeholder="Wpisz numer taborowy, np. 052…" value="'+E(number)+'"><button>Szukaj</button></form>'
+  if not number.strip():
+   active=fleet.active_numbers()
+   body+='<h2 class="sectionTitle">'+self.icon('bus')+' Teraz na serwerze MKS</h2>'
+   body+=('<div class="routeChips">'+''.join('<a href="'+E(home+'?'+urlencode({'screen':'vehicle','nr':n.zfill(3)}))+'">'+E(n.zfill(3))+'</a>' for n in active)+'</div>') if active else '<p>Serwer MKS nie zwrócił teraz żadnych pojazdów.</p>'
+   return body
+  try:srg=self.vehicle_provider() if self.vehicle_provider else json.load(urllib.request.urlopen(self.feed,timeout=3))['vehicles']
+  except Exception:srg=[]
+  r=fleet.lookup(number,srg);label=r['number'].zfill(3) if r['number'].isdigit() else r['number']
+  body+='<h2 class="sectionTitle">'+self.icon('bus')+' Pojazd '+E(label)+'</h2>'
+  def osm(lat,lon):return '<a href="https://www.openstreetmap.org/?mlat='+E(lat)+'&mlon='+E(lon)+'#map=17/'+E(lat)+'/'+E(lon)+'">Pokaż położenie na mapie</a>'
+  for v in r['mks']:
+   body+='<div class="stopCard"><p><b>MKS Dębica · na żywo</b></p>'
+   if v.get('nr'):body+='<p>Linia <b>'+E(v['nr'])+'</b> → '+E(v.get('op',''))+'</p>'
+   else:body+='<p>Bez kursu</p>'
+   if v.get('p'):body+='<p>Godzina kursu wg MKS: '+E(v['p'])+'</p>'
+   if v.get('o','').lstrip('-').isdigit() and v.get('nr'):s=int(v['o']);body+='<p>Odchyłka wg MKS: '+('-' if s<0 else '+')+str(abs(s)//60)+' min '+str(abs(s)%60)+' s</p>'
+   if v.get('nnr') or v.get('nop'):body+='<p>Następny kurs: '+E(((v.get('nnr') or '')+' → '+(v.get('nop') or '')).strip(' →'))+'</p>'
+   if v.get('kwi'):body+='<p>Kod zadania MKS: '+E(v['kwi'])+'</p>'
+   if v.get('y') and v.get('x'):body+='<p>'+osm(v['y'],v['x'])+'</p>'
+   body+='</div>'
+  for v in r['srg']:
+   p=v.get('payload') or {}
+   body+='<div class="stopCard"><p><b>Sterownik SRG · '+('online' if v.get('online') else 'offline')+'</b></p><p>Kierunek: '+E(p.get('direction') or '—')+'</p><p>Następny przystanek: '+E(p.get('nextStop') or '—')+'</p>'
+   if p.get('lat') and p.get('lon'):body+='<p>'+osm(p['lat'],p['lon'])+'</p>'
+   body+='</div>'
+  if not r['mks'] and not r['srg']:body+='<p>'+('Brak połączenia z serwerem MKS, nie wiadomo, czy pojazd jeździ.' if r['mksError'] else 'Pojazdu o tym numerze nie ma teraz na trasie (ani w MKS, ani wśród sterowników SRG).')+'</p>'
+  if r['profiles']:
+   body+='<h2>Profil pojazdu (spis floty MKS)</h2>'
+   for row in r['profiles']:
+    years=row['od']+'–'+('dziś' if row['do'] in ('-','') else row['do'])
+    body+='<div class="stopCard"><p><b>'+E(row['model'])+'</b></p><p>Nadwozie: '+E(row['nadwozie'])+'</p><p>W MKS: '+E(years)+' · '+E(row['status'])+'</p><p>Numery w grupie: '+E(row['numer'])+'</p>'+('<p>'+E(row['uwagi'])+'</p>' if row.get('uwagi') else '')+'</div>'
+   body+='<p class="notice">Profil ze spisu floty MKS Dębica zebranego z phototrans (05.12.2026). Grupy numerów to zakresy z tego spisu.</p>'
+  else:body+='<p>Tego numeru nie ma w spisie floty MKS.</p>'
+  return body
+ def live_list(self,trip=None,simulations=True):
+  try:
+   with urllib.request.urlopen(self.feed,timeout=3) as f:rows=json.load(f)['vehicles']
+   result=[v for v in self.network.vehicles(rows,trip) if simulations or not v['simulation']]
+   return ''.join('<div class="row"><b>'+E('Symulacja' if v['simulation'] else 'Autobus '+v['number'])+'</b><p>'+E(v['direction'])+'</p><p>Następny: '+E(v.get('nextStop') or '-')+'</p></div>' for v in result) or '<p>Brak świeżych pozycji autobusów.</p>'
+  except Exception:return '<p>Serwer pojazdów jest teraz niedostępny.</p>'
+ def datetime_fields(self,day,clock,lite):
+  if lite:return '<label>Data i godzina<input name="date" value="'+day.isoformat()+'" aria-label="Data"><input name="time" value="'+clock+'" aria-label="Godzina"></label>'
+  return '<input type="hidden" name="date" value="'+day.isoformat()+'"><input type="hidden" name="time" value="'+clock+'"><button type="button" id="pickDateTime" class="dateTimeField">'+day.strftime('%d-%m-%Y')+' '+clock+'</button>'
+
+if __name__=='__main__':
+ p=argparse.ArgumentParser();p.add_argument('--host',default='127.0.0.1');p.add_argument('--port',type=int,default=8795);args=p.parse_args();app=PassengerApp()
+ class Handler(BaseHTTPRequestHandler):
+  def do_GET(self):app.handle(self)
+ ThreadingHTTPServer((args.host,args.port),Handler).serve_forever()

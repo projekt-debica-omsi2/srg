@@ -1,0 +1,11 @@
+__pycache__/
+regional*/
+wszystko*/
+data/*.sqlite
+data/*.gz
+data/mybus-combined-info.json
+data/rzeszow-*.json
+data/rail.json
+data/gtfs-shapes.json
+*-active.json
+*.log
