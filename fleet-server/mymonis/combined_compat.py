@@ -117,11 +117,17 @@ class Combined:
   reference=date.fromisoformat(q.get('cDate') or self.app.now().date().isoformat());q=dict(q,cDate=reference.isoformat())
   result=ET.Element('CC');limit=getattr(self.app,'plan_timeout',3.0);deadline=time.monotonic()+limit+0.8
   direct={source:POOL.submit(self.connection,source,q,reference) for source in ('MONIS','MKS')}
+  def report(source,future,started):
+   import logging
+   try:logging.warning('Planner %s: %d results in %.2fs',source,len(future.result()),time.monotonic()-started)
+   except Exception:logging.exception('Planner %s failed',source)
+  for source,future in direct.items():future.add_done_callback(lambda f,source=source,started=time.monotonic():report(source,f,started))
   wait(direct.values(),timeout=limit)
   for future in direct.values():
    if future.done():
     try:result.extend(list(future.result()))
-    except Exception:pass
+    except Exception:
+     import logging;logging.exception('Passenger planner source failed')
   # Cross-operator planning uses real source results at the same interchange point.
   # Dębica DA/PKP is a walking interchange, never an overwritten stop ID.
   # Gdy MKS jest w planerze (mks_trips), przesiadki MKS↔reszta liczy jeden planer — stary węzeł Dębica DA zbędny.
@@ -262,7 +268,7 @@ class Combined:
    for field in ('cRouteLst','cDirLst','cTrackLst'):
     # Profil „Wszystko”: linie pociągów, FlixBusa i autobusów KMŁ też należą do tej strony (nie do MKS).
     extra=getattr(self.app,'_extraLineNames',None)
-    if extra is None:extra=self.app._extraLineNames={self.monis.line(t) for t in self.app.network.trips if t.get('source') in ('PKP','FLIX','KMLB')}
+    if extra is None:extra=self.app._extraLineNames={self.monis.line(t) for t in self.app.network.trips if t.get('source')}
     values=selected(q.get(field));own={x for x in values if x.startswith(('MONIS:','MPK ','PKS ')) or x in {'Dęb.–Gr.','Dęb.–Rz.','Rop.–Brz.','MONIS'} or x in extra}
     mine[field]=','.join(x.removeprefix('MONIS:') for x in own);theirs[field]=','.join(values-own)
    for field in ('cKrsLst','cIdLst'):

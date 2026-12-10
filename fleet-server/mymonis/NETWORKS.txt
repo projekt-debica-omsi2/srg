@@ -1,0 +1,43 @@
+Publiczne sieci — aktualizacja 2026-12-10
+
+Profil Wszystko: MKS Dębica, MONIS/BĄK, MPK/PKS Rzeszów, MPK Tarnów,
+MPK Kraków (autobusy), Mobilis Kraków (autobusy), autobusy WTP Warszawa,
+kolej krajowa, dotychczasowe FlixBus i KMŁ.
+
+Nazwy kursówek są danymi źródłowymi: brigade, block_short_name lub block_id.
+Nie zastępujemy braku danych numerem kursu ani numerem taborowym.
+Natywny myBus odczytuje napis zadania z V.kwi, nie V.c (cechy pojazdu).
+Obsługę odblokowuje cfg.lVehicleService=Y. Opcja użytkownika:
+Ustawienia mapy → Pokazuj numer zadania. Zachowujemy wybór użytkownika.
+MKS już podaje kwi (np. R-05DD); poprzednia baza wyłączała tę funkcję.
+
+GTFS Kraków: https://gtfs.ztp.krakow.pl/ (CC BY 4.0, ZTP Kraków).
+Tarnów: https://api.zbiorkom.live/api6-open/tarnow/gtfs/default (MIT).
+Warszawa: https://mkuran.pl/gtfs/warsaw.zip (ZTM Warszawa, Mikołaj Kuranowski,
+OpenStreetMap; pełne attribution zachowane w sources.json).
+Źródłowe numery linii różnych miast mają nazwy z miastem, by nie nadpisywać
+istniejących linii i przystanków. Wszystkie autobusowe route_type są importowane.
+Zakres dat wynika z feedu, w oknie od wczoraj do następnych 60 dni;
+aktualizator serwera odświeża profile automatycznie.
+
+Kolej: pełne trasy z krajowego GTFS https://mkuran.pl/gtfs/polish_trains.zip.
+Linia: kategoria + numer. Kierunek: nazwa pociągu + ostatnia stacja trasy.
+Przyjazdy/odjazdy, kalendarze i geometria pozostają danymi źródłowymi.
+Codzienne identyczne kopie autobusowego kursu można scalać tylko z zachowaniem
+wszystkich dat oraz sourceTripIds, umożliwiających przypisanie GPS do kursu.
+
+Pozycje Krakowa i Warszawy pochodzą z VehiclePositions GTFS-RT.
+Nie stwierdzono pozycji pojazdów w podanym kanale Tarnowa.
+Odświeżanie RT jest współdzielone (15 s) i ograniczone czasowo; błąd jednego
+miasta nie zatrzymuje innych. Pozycje starsze niż 5 minut są odrzucane.
+
+Kolejowy strumień updates.pb/updates.json podczas testu zwrócił HTTP 403.
+Nie uzyskano nowych bieżących opóźnień ani zmierzonych pozycji pociągów.
+API PLK https://pdp-api.plk-sa.pl/ wymaga klucza. Samo odświeżanie zapytań
+nie zapewnia dostępu do danych. Nie obchodzimy odmowy dostępu.
+Pozycje interpolowane pozostają opisane w szczegółach jako szacowane;
+główny podpis jest samą nazwą i kierunkiem. Braku GPS nie oznaczamy jako GPS.
+Prognozy kolejowe wygasają zamiast pozostawać aktualnymi bez końca.
+
+Pliki *-server.sqlite to indeksowane kopie do odczytu przez serwer;
+nie wysyłamy ich klientowi. Starszy myBus pobiera oryginalny schemat *.gz.

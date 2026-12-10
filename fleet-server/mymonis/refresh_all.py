@@ -9,10 +9,12 @@ def refresh(updater):
   from .auto_updates import atomic_json,validate
   from .import_region_gtfs import trains,flixbus,import_region
   from .build_regional import build
+  from .city_feeds import CITY_FEEDS,import_city
  except ImportError:
   from auto_updates import atomic_json,validate
   from import_region_gtfs import trains,flixbus,import_region
   from build_regional import build
+  from city_feeds import CITY_FEEDS,import_city
  pointer=updater.source/'wszystko-active.json'
  if not pointer.exists():return False  # Do not create a profile that was never enabled.
  state=updater.state.setdefault('wszystko',{})
@@ -30,6 +32,7 @@ def refresh(updater):
   'PKP':('https://mkuran.pl/gtfs/polish_trains.zip',trains),
   'FLIX':('https://gtfs.gis.flix.tech/gtfs_generic_eu.zip',flixbus),
   'KMLB':('https://files.girlc.at/gtfs/malopolskie_linie_dowozowe.zip',lambda p,today:import_region(p,'KMLB',5000000,lambda t,r,a:a.get('agency_name') or 'KMŁ',lambda t,r,a:r.get('route_short_name') or 'KMŁ',today))}
+ sources.update({name:(cfg['url'],lambda p,today,name=name:import_city(p,name,today)) for name,cfg in CITY_FEEDS.items()})
  for name,(url,importer) in sources.items():
   archive=cache/(name+'.zip');previous=state.get('validators',{}).get(name,{})
   headers={'User-Agent':'SRGMobile-timetable-updater/1.0'}
@@ -46,7 +49,7 @@ def refresh(updater):
    if error.code!=304 or not archive.exists():raise
    validators[name]=previous
   hashes[name]=hashlib.sha256(archive.read_bytes()).hexdigest()
- signature=dict(inputs=inputs,feeds=hashes,day=today.isoformat())
+ signature=dict(inputs=inputs,feeds=hashes,day=today.isoformat(),schema=2)
  if state.get('signature')==signature:return False
  # Re-import unchanged archives daily too: importers use a rolling date window.
  for name,(_,importer) in sources.items():
@@ -64,6 +67,8 @@ def refresh(updater):
  metadata={s['source']:s for s in json.loads((region/'data/sources.json').read_text(encoding='utf-8'))}
  atomic_json(prep/'data/rzeszow-gtfs.json',{'feeds':[dict(metadata.get(source,{}),source=source,trips=[t for t in regional_data['trips'] if t.get('source')==source],shapes=shapes) for source in ('MPK','PKS')]})
  atomic_json(prep/'data/everything-extra.json',{'feeds':feeds})
+ del feeds,regional_data,shapes
+ import gc;gc.collect()
  output=updater.source/('wszystko-'+stamp)
  build(prep,output,extra=[prep/'data/everything-extra.json'],version_base=700000000,profile='Wszystko')
  validate(output)

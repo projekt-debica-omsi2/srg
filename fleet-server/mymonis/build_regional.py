@@ -19,9 +19,17 @@ def build(root=None,output=None,extra=None,version_base=500000000,profile='MKS +
  if (root/'data/monis-dokumentacja.json').exists():shutil.copy2(root/'data/monis-dokumentacja.json',output/'data/monis-dokumentacja.json')
  sources=[{k:v for k,v in f.items() if k not in ('trips','shapes')} for f in feeds]
  for f in sources:
-  f['sourceUrl']={'MPK':'https://mkuran.pl/gtfs/rzeszow.zip','PKS':'https://www.mpkrzeszow.pl/gtfs-pks/latest.zip','PKP':'https://mkuran.pl/gtfs/polish_trains.zip','FLIX':'https://gtfs.gis.flix.tech/gtfs_generic_eu.zip','KMLB':'https://files.girlc.at/gtfs/malopolskie_linie_dowozowe.zip'}.get(f['source'],'')
+  f['sourceUrl']=f.get('sourceUrl') or {'MPK':'https://mkuran.pl/gtfs/rzeszow.zip','PKS':'https://www.mpkrzeszow.pl/gtfs-pks/latest.zip','PKP':'https://mkuran.pl/gtfs/polish_trains.zip','FLIX':'https://gtfs.gis.flix.tech/gtfs_generic_eu.zip','KMLB':'https://files.girlc.at/gtfs/malopolskie_linie_dowozowe.zip'}.get(f['source'],'')
  (output/'data/sources.json').write_text(json.dumps(sources,ensure_ascii=False,indent=2),encoding='utf-8')
- for script in ['build_mybus_compat.py','build_combined.py']:subprocess.run([sys.executable,'-X','utf8',str(output/script)],cwd=output,check=True,timeout=1800)
+ trip_count=len(trips)
+ del trips,feeds,base
+ import gc;gc.collect()
+ for script in ['build_mybus_compat.py','build_combined.py']:
+  subprocess.run([sys.executable,'-X','utf8',str(output/script)],cwd=output,check=True,timeout=1800)
+  if script=='build_mybus_compat.py':
+   try:from .server_indexes import build as build_indexes
+   except ImportError:from server_indexes import build as build_indexes
+   build_indexes(output)
  # Distinct profile and cache version even if MKS/MONIS happen to be unchanged.
  import sqlite3,gzip,hashlib
  path=output/'data/mybus-combined.sqlite';digest=hashlib.sha256(path.read_bytes()).hexdigest();version=version_base+int(digest[:7],16)
@@ -32,7 +40,10 @@ def build(root=None,output=None,extra=None,version_base=500000000,profile='MKS +
  with sqlite3.connect(mpath) as db:db.execute('UPDATE wersje SET id_wersja=?',(mversion,));db.commit()
  (output/'data/mybus-monis.gz').write_bytes(gzip.compress(mpath.read_bytes(),mtime=0))
  p=output/'data/mybus-combined-info.json';info=json.loads(p.read_text());info.update(version=version,profile=profile,sources=sources);p.write_text(json.dumps(info,ensure_ascii=False),encoding='utf-8')
- print(json.dumps({'profile':info['profile'],'version':version,'trips':len(trips),'stops':info['stops']},ensure_ascii=False))
+ try:from .server_indexes import build as build_indexes
+ except ImportError:from server_indexes import build as build_indexes
+ build_indexes(output)
+ print(json.dumps({'profile':info['profile'],'version':version,'trips':trip_count,'stops':info['stops']},ensure_ascii=False))
  return output
 if __name__=='__main__':
  import argparse

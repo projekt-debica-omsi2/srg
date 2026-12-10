@@ -21,7 +21,7 @@ def get_app(parent,profile='regional'):
  with LOCK:
   attr='_regionalApp' if profile=='regional' else '_'+profile+'App';old=getattr(parent,attr,None)
   if old is not None and old._key==key:return old
-  data=json.loads((root/'data/schedules.json').read_text(encoding='utf-8'));n=Network(data);n.import_departures(json.loads((root/'data/original-departures.json').read_text(encoding='utf-8')))
+  data=json.loads((root/'data/schedules.json').read_text(encoding='utf-8'));n=Network(data,share_routes=True);n.import_departures(json.loads((root/'data/original-departures.json').read_text(encoding='utf-8')))
   app=SimpleNamespace(root=root,network=n,now=parent.now,vehicle_provider=parent.vehicle_provider,controller_provider=getattr(parent,'controller_provider',None),_key=key)
   n.live_provider=lambda:app.vehicle_provider() if app.vehicle_provider else [];n.current_day=lambda:app.now().date()
   app.shapes=json.loads((root/'data/gtfs-shapes.json').read_text(encoding='utf-8'));app.shape_cache={}

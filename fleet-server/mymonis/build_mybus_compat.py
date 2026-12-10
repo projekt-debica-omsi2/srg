@@ -21,10 +21,10 @@ CREATE TABLE odjazdy(bus_stop_id INTEGER,typ_dnia TEXT,numer_lini TEXT,war_trasy
 CREATE TABLE uwagi(numer_lini TEXT,ozn_uwagi TEXT,tresc_uwag TEXT);
 CREATE INDEX build_odjazdy ON odjazdy(bus_stop_id,typ_dnia,numer_lini,war_trasy);  -- tylko na czas budowy (profil Wszystko), usuwany na końcu
 ''')
-c.execute('INSERT INTO wersje VALUES(49,1,?)',('2026-12-01 00:00:00',))
-for key in ['lDispatcherMessages','lStreets','lUwzgledniajObjazdy','lVehicleNotes','lVehicleService','lVehicleVariance']:
+c.execute('INSERT INTO wersje VALUES(50,1,?)',('2026-12-01 00:00:00',))
+for key in ['lDispatcherMessages','lStreets','lUwzgledniajObjazdy','lVehicleNotes','lVehicleVariance']:
  c.execute('INSERT INTO cfg VALUES(?,?)',(key,'N'))
-for key,value in [('lVehicleSideNumber','Y'),('lTripPlaner','Y'),('nTripPlanerVersion','2')]:c.execute('INSERT INTO cfg VALUES(?,?)',(key,value))
+for key,value in [('lVehicleService','Y'),('lVehicleSideNumber','Y'),('lTripPlaner','Y'),('nTripPlanerVersion','2')]:c.execute('INSERT INTO cfg VALUES(?,?)',(key,value))
 patterns={};short={'Dębica - Grudna':'MONIS','Dębica - Rzeszów':'MONIS','Brzeziny Berdechów - Ropczyce':'MONIS'};lines={l['id']:short.get(l['name'],l['name']) for l in n.lines.values()}
 for p in n.patterns.values():
  line=lines[p['line']];variant=p['id'];patterns[(line,variant)]=p
@@ -69,7 +69,15 @@ for d in known_docs:
   c.execute('INSERT INTO kierunki VALUES(?,?,?,?,?,?,?,?,?)',('MONIS',d['_pattern'],'T',d['direction'],','.join(str(s['id']) for s in d['route']),'A',len(patterns),'T',-1))
 # Pilzno Zajezdnia -> Zwiernik zaczyna na zajezdni (użytkownik 2026-12-07 22:15): własny wiersz i trasa,
 # bez doklejania do kursu Dębica -> Zwiernik (inaczej wyglądało jak kurs ok. 5:00 z Dębicy).
-NOMERGE={t['_pattern'] for t in n.trips if t.get('lineId')=='monis-pilzno-zwiernik'}
+NOMERGE={t['_pattern'] for t in n.trips if t.get('source') or t.get('lineId')=='monis-pilzno-zwiernik'}
+# Native export repeatedly visits each stop on every calendar pattern.
+_original_timed=n.timed;_times_cache={}
+def _cached_timed(t,offset=0):
+ k=id(t)
+ if k not in _times_cache:_times_cache[k]=_original_timed(t)
+ values=_times_cache[k]
+ return [None if v is None else v+offset for v in values] if offset else values
+n.timed=_cached_timed
 _by_line={'n':-1,'by':{}}
 def canonical(line,direction,sid,own=None):
  # indeks wzorców wg linii (profil „Wszystko” ma tysiące wzorców pociągów/autobusów — pełny skan był zbyt wolny)

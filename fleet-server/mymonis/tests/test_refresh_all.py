@@ -31,7 +31,7 @@ class EverythingRefreshTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    u=self.setup_tree(Path(td));pointer=u.source/'wszystko-active.json';before=pointer.read_bytes()
    feed=lambda *a,**k:{'trips':[{'id':'one'}],'shapes':{}}
-   with patch('refresh_all.urllib.request.urlopen',return_value=Response()),patch('import_region_gtfs.trains',side_effect=feed),patch('import_region_gtfs.flixbus',side_effect=feed),patch('import_region_gtfs.import_region',side_effect=feed),patch('build_regional.build',side_effect=ValueError('build failed')) as build:
+   with patch('refresh_all.urllib.request.urlopen',return_value=Response()),patch('import_region_gtfs.trains',side_effect=feed),patch('import_region_gtfs.flixbus',side_effect=feed),patch('import_region_gtfs.import_region',side_effect=feed),patch('city_feeds.import_city',side_effect=feed),patch('build_regional.build',side_effect=ValueError('build failed')) as build:
     for _ in range(2):
      with self.assertRaisesRegex(ValueError,'build failed'):refresh(u)
      self.assertEqual(pointer.read_bytes(),before)
@@ -47,6 +47,6 @@ class EverythingRefreshTests(unittest.TestCase):
      (output/'data'/(name+'.gz')).write_bytes(gzip.compress(db.read_bytes()))
     (output/'data/mybus-combined-info.json').write_text('{}')
    feed=lambda *a,**k:{'trips':[{'id':'one'}],'shapes':{}}
-   with patch('refresh_all.urllib.request.urlopen',return_value=Response()),patch('import_region_gtfs.trains',side_effect=feed),patch('import_region_gtfs.flixbus',side_effect=feed),patch('import_region_gtfs.import_region',side_effect=feed),patch('build_regional.build',side_effect=build) as builder:
+   with patch('refresh_all.urllib.request.urlopen',return_value=Response()),patch('import_region_gtfs.trains',side_effect=feed),patch('import_region_gtfs.flixbus',side_effect=feed),patch('import_region_gtfs.import_region',side_effect=feed),patch('city_feeds.import_city',side_effect=feed),patch('build_regional.build',side_effect=build) as builder:
     self.assertTrue(refresh(u));self.assertFalse(refresh(u));self.assertEqual(builder.call_count,1)
     self.assertEqual(json.loads((u.source/'wszystko-active.json').read_text())['previous']['directory'],'old')

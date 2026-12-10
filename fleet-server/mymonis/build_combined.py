@@ -5,15 +5,17 @@ root=Path(__file__).parent
 OFFSET=10000000
 def build():
  out=root/'data/mybus-combined.sqlite';shutil.copy2(root/'references/mks-current.sqlite',out)
- c=sqlite3.connect(out);c.row_factory=sqlite3.Row;m=sqlite3.connect(root/'data/mybus-monis.sqlite');m.row_factory=sqlite3.Row
+ c=sqlite3.connect(out);c.row_factory=sqlite3.Row;m=sqlite3.connect(root/('data/mybus-monis-server.sqlite' if (root/'data/mybus-monis-server.sqlite').exists() else 'data/mybus-monis.sqlite'));m.row_factory=sqlite3.Row
  mks_version=c.execute('SELECT id_wersja FROM wersje').fetchone()[0]
  fingerprint=hashlib.sha256((root/'references/mks-current.sqlite').read_bytes()+(root/'data/mybus-monis.sqlite').read_bytes()+b'combined-platforms-v15').hexdigest()
  version=200000000+int(fingerprint[:7],16)
  c.execute('UPDATE wersje SET id_wersja=?,generacja=1',(version,))
+ c.execute("UPDATE cfg SET value='Y' WHERE name='lVehicleService'")
  c.execute('CREATE TABLE SRG_SOURCE_IDS(source TEXT, source_id INTEGER, combined_id INTEGER, PRIMARY KEY(source,source_id))')
  c.execute("INSERT INTO SRG_SOURCE_IDS SELECT 'MKS',id,id FROM przystanki")
  c.execute('CREATE TABLE SRG_STOP_LINKS(monis_id INTEGER PRIMARY KEY,mks_id INTEGER)')
  reviewed={2:241,6:252,7:253,8:254,62:61,63:60,64:59,142:574,143:235,144:236,145:237,146:238,147:239,148:240,149:66,150:64,151:65,152:100,153:40,154:465,155:474}
+ reviewed.update({4:244,66:87})  # Raj/CPN: direction-specific active MKS platforms.
  links=[]
  try:from .engine import key,distance
  except ImportError:from engine import key,distance
@@ -21,8 +23,8 @@ def build():
  def norm(text):return re.sub(r'[^a-z0-9]','',key(text).replace('debica','').replace('osiedle','os'))
  mks_stops=[dict(r) for r in c.execute("SELECT p.*,COALESCE(u.nazwa,'') AS street FROM przystanki p LEFT JOIN ulice u ON u.id=p.id_ul WHERE p.linieA<>''")]
  for s in m.execute('SELECT * FROM przystanki'):
-  candidates=[r for r in mks_stops if norm(s['nazwa']) in {norm(r['nazwa']),norm(r['street']+' '+r['nazwa']),norm(r['nazwa']+' '+r['street'])} and distance(dict(s),r)<=40]
-  matched=next((r for r in mks_stops if r['id']==reviewed.get(s['id'])),None) or (candidates[0] if len(candidates)==1 else None)
+  candidates=[] if s['id']>=1000000 else [r for r in mks_stops if norm(s['nazwa']) in {norm(r['nazwa']),norm(r['street']+' '+r['nazwa']),norm(r['nazwa']+' '+r['street'])} and distance(dict(s),r)<=40]
+  matched=(next((r for r in mks_stops if r['id']==reviewed.get(s['id'])),None) or (candidates[0] if len(candidates)==1 else None)) if s['id']<1000000 else None
   display_name=matched['nazwa'] if matched else s['nazwa']
 
   c.execute('INSERT INTO przystanki(id,id_ul,nazwa,numer,odjazdy,lon,lat,transport,linieA,linieT,linieR,sort,kierunek,typ_tab) VALUES(?,0,?,?,?,?,?,?,?,?,?,?,?,0)',(s['id']+OFFSET,display_name,s['numer'],0,s['lon'],s['lat'],s['transport'],s['linieA'],s['linieT'],s['linieR'],s['sort']+10000,s['kierunek']))
@@ -53,6 +55,7 @@ def build():
   for r in m.execute('SELECT * FROM odjazdy WHERE typ_dnia=?',(monis_day,)):
    c.execute('INSERT INTO odjazdy(bus_stop_id,typ_dnia,numer_lini,war_trasy,odjazdy,id_podm) VALUES(?,?,?,?,?,?)',(r['bus_stop_id']+OFFSET,combined_day,r['numer_lini'],variant(r['war_trasy']),r['odjazdy'],-1))
  for r in m.execute('SELECT * FROM uwagi'):c.execute('INSERT INTO uwagi VALUES(?,?,?)',tuple(r))
+ c.execute('CREATE INDEX _build_platform_departures ON odjazdy(bus_stop_id)')
  groups_created=0
  # Only matched physical platforms share departures; no radius-based extra lines.
  for monis_id,mks_id in links:
@@ -70,6 +73,7 @@ def build():
   c.execute('DELETE FROM odjazdy WHERE bus_stop_id=?',(monis_id+OFFSET,))
   c.execute('DELETE FROM przystanki WHERE id=?',(monis_id+OFFSET,))
  c.execute("INSERT INTO uwagi VALUES('MONIS','!','S-24! do Grudnej tylko po zgłoszeniu aktywnego sterownika; nieustalone godziny: —')")
+ c.execute('DROP INDEX _build_platform_departures')
  assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
  assert c.execute("SELECT count(*) FROM SRG_SOURCE_IDS WHERE source='MKS'").fetchone()[0]==len(list(sqlite3.connect(root/'references/mks-current.sqlite').execute('SELECT id FROM przystanki')))
  c.commit();count=c.execute('SELECT count(*) FROM przystanki WHERE id<20000000').fetchone()[0];c.close();m.close()

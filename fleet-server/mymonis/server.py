@@ -33,13 +33,22 @@ class PassengerApp:
   import time
   time.sleep(20)
   try:
-   from .regional_compat import handle,handle_all,handle_rzeszow
+   from .regional_compat import handle,handle_all,handle_rzeszow,get_app
    from .combined_compat import Combined
   except ImportError:
-   from regional_compat import handle,handle_all,handle_rzeszow
+   from regional_compat import handle,handle_all,handle_rzeszow,get_app
    from combined_compat import Combined
   now=self.now();q=dict(nMaxMinutesChangeInterval='0',nMaxTrans='4',cDate=now.date().isoformat(),nLat1='50.05387',nLng1='21.40663',nLat2='50.05254',nLng2='21.60425',cSkipRoutes='',nSearchMode='0',cPrefVehicleFlags='',cStartHour=now.strftime('%H:%M'))
-  for call in (lambda:handle_all(self,'GetConnections',q),lambda:handle(self,'GetConnections',q),lambda:handle_rzeszow(self,'GetConnections',q),lambda:Combined(self).handle('GetConnections',q)):
+  # Load the national catalogue, but do not build a duplicate whole-country
+  # journey graph just to warm a Dębica query. Map requests use this network.
+  try:
+   all_app=get_app(self,'wszystko')
+   try:from .mybus_compat import Compat
+   except ImportError:from mybus_compat import Compat
+   planner=Compat(all_app);planner.include_mks=True
+   planner.transfer_network()._occurrences(self.now().date(),(-1,0,1))
+  except Exception:pass
+  for call in (lambda:handle(self,'GetConnections',q),lambda:handle_rzeszow(self,'GetConnections',q),lambda:Combined(self).handle('GetConnections',q)):
    try:call();time.sleep(6)
    except Exception:pass
  def response(self,h,status,body,content='text/html; charset=utf-8',headers=None):

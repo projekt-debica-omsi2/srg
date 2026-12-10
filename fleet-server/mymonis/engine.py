@@ -18,7 +18,9 @@ def vehicle_state(payload,trip):
  legacy='currentStop' not in p and 'currentStopIndex' not in p
  if legacy:current=next_stop;next_stop=None
  if index is None and current not in (None,'','—'):
-  hits=[i for i,s in enumerate(route) if key(str(s.get('name',''))).strip()==key(str(current)).strip()]
+  try:from .stop_names import key as stop_key
+  except ImportError:from stop_names import key as stop_key
+  hits=[i for i,s in enumerate(route) if stop_key(s.get('name',''))==stop_key(current)]
   if len(hits)==1:index=hits[0]
  if current in (None,'','—') and index is not None:current=route[index].get('name')
  if next_stop in (None,'','—') and index is not None and index+1<len(route):next_stop=route[index+1].get('name')
@@ -41,8 +43,11 @@ except ImportError:
 # Przesiadka pieszo między przystankami (użytkownik 2026-12-08 09:22: dojście na piechotę między MKS/MPK/PKS/PKP/MONIS).
 WALK_METERS=450
 class Network:
- def __init__(self,data):
-  self.trips=copy.deepcopy(data['trips']);self.stops={};self.patterns={};self.lines={};self.original_departures={}
+ def __init__(self,data,share_routes=False):
+  # Large immutable GTFS routes can be shared by the API and transfer planner.
+  # Trip metadata remains private, and alias normalization copies affected stops.
+  self.station_aliases={68:1,56:14,163:134}
+  self.trips=[dict(t,route=[dict(s) if s['id'] in self.station_aliases else s for s in t['route']]) for t in data['trips']] if share_routes else copy.deepcopy(data['trips']);self.stops={};self.patterns={};self.lines={};self.original_departures={}
   # Passenger station groups; source controller IDs and schedules remain untouched.
   self.station_aliases={68:1,56:14,163:134}
   for trip in self.trips:
@@ -55,7 +60,7 @@ class Network:
    if t.get('lineId'):line=t['lineId']
    pattern=hashlib.sha1(((t.get('lineId','')+'|') if t.get('lineId') else '') .encode()+','.join(str(s['id']) for s in route).encode()).hexdigest()[:12]
    self.lines.setdefault(line,{'id':line,'name':t.get('lineNumber') or ' - '.join(ends),'number':t.get('lineNumber'),'operator':t.get('operator','MONIS'),'patterns':[]})
-   if pattern not in self.patterns:self.patterns[pattern]={'id':pattern,'line':line,'direction':route[-1]['name'],'stops':[s['id'] for s in route]};self.lines[line]['patterns'].append(pattern)
+   if pattern not in self.patterns:self.patterns[pattern]={'id':pattern,'line':line,'direction':' '.join(x for x in (t.get('trainName','').strip(),route[-1]['name']) if x) if t.get('source')=='PKP' else route[-1]['name'],'stops':[s['id'] for s in route]};self.lines[line]['patterns'].append(pattern)
    t['_line']=line;t['_pattern']=pattern
    for s in route:
     if s['id'] not in self.stops:self.stops[s['id']]={k:s.get(k) for k in ('id','name','lat','lon')}
@@ -138,7 +143,7 @@ class Network:
   return [sid]
  def canonical_stop(self,sid):return self.station_aliases.get(sid,sid)
  def enabled(self,t,day=None):
-  if t.get("source") in ("MPK","PKS","PKP","FLIX","KMLB","MKS"):return True   # kursy z GTFS (MPK, PKS, pociągi, FlixBus) bez aktywacji przez sterownik
+  if t.get("source") in ("MPK","PKS","PKP","FLIX","KMLB","MKS","TARNOW","KRKA","KRKM","WAW"):return True   # kursy z GTFS (MPK, PKS, pociągi, FlixBus) bez aktywacji przez sterownik
   if day is not None and hasattr(self,'current_day') and day!=self.current_day():return not t.get('activationOnly')
   try:rows=self.live_provider() if hasattr(self,'live_provider') else []
   except Exception:rows=[]
@@ -147,7 +152,7 @@ class Network:
   if matches(t):return True
   return not any(other.get('activationOnly') and other['_line']==t['_line'] and other['direction']==t['direction'] and other['departure']==t['departure'] and matches(other) for other in self.trips)
  def timed(self,t,offset=0):
-  if t.get("source") in ("MPK","PKS","PKP","FLIX","KMLB","MKS"):return [s["arrivalMinutes"]+offset if i==len(t["route"])-1 else s["departureMinutes"]+offset for i,s in enumerate(t["route"])]
+  if t.get("source") in ("MPK","PKS","PKP","FLIX","KMLB","MKS","TARNOW","KRKA","KRKM","WAW"):return [s["arrivalMinutes"]+offset if i==len(t["route"])-1 else s["departureMinutes"]+offset for i,s in enumerate(t["route"])]
   times=[];previous=None
   for i,s in enumerate(t['route']):
    m=minute(s.get('time'))
@@ -226,13 +231,25 @@ class Network:
    ts=[x for x in o[1] if x is not None]
    if ts and max(ts)>=start and min(ts)<=start+horizon:value.append(o)
   self._winCache=(key,time.monotonic(),value);return value
- def _plan_rounds(self,origin,day,start,max_transfers,walking,horizon=None,sources=None):
+ def _plan_rounds(self,origin,day,start,max_transfers,walking,horizon=None,sources=None,targets=None):
   # sources: {stop_id: (czas, ścieżka)} — wiele przystanków startowych naraz (planer myBusa).
   labels=dict(sources) if sources else {origin:(start,[])};rounds=[]
   occurrences=self._windowed(day,start,horizon) if horizon else self._occurrences(day,(-1,0,1))
+  indexed=self.__dict__.get('_boardingIndex')
+  if indexed is None or indexed[0] is not occurrences:
+   by_stop={}
+   for pos,(trip,times,offset) in enumerate(occurrences):
+    for stop in trip['route'][:-1]:
+     if stop.get('pickup')!='1':by_stop.setdefault(stop['id'],set()).add(pos)
+   indexed=(occurrences,by_stop);self._boardingIndex=indexed
+  finish={}
+  for sid,cost in (targets or {}).items():
+   for other,walk in [(sid,0)]+(self.walks.get(sid,[]) if walking else []):finish[other]=min(finish.get(other,float('inf')),cost+walk)
+  best_arrival=float('inf')
   for boarding in range(max_transfers+1):
    reachable={}
    for sid,(at,path) in labels.items():
+    if at>=best_arrival:continue
     buffer=3 if path else 0
     choices=[(sid,0)]+(self.walks.get(sid,[]) if walking else [])
     for target,mins in choices:
@@ -240,11 +257,14 @@ class Network:
      leg=({'kind':'walk','from':sid,'to':target,'minutes':mins,'depart':at,'arrive':at+mins} if sid!=target else None)
      if target not in reachable or arrival<reachable[target][0]:reachable[target]=(arrival,path+([leg] if leg else []))
    next_labels={}
-   for t,times,day_offset in occurrences:
+   possible=set()
+   for sid in reachable:possible.update(indexed[1].get(sid,()))
+   for occurrence_index in sorted(possible):
+    t,times,day_offset=occurrences[occurrence_index]
     for i,s in enumerate(t['route'][:-1]):
      if s['id'] not in reachable or times[i] is None or s.get('pickup')=='1':continue
      at,path=reachable[s['id']]
-     if at>times[i] or any(p.get('trip')==t['id']+':'+str(day_offset) for p in path):continue
+     if at>times[i] or times[i]>=best_arrival or any(p.get('trip')==t['id']+':'+str(day_offset) for p in path):continue
      for j in range(i+1,len(times)):
       if times[j] is None or t['route'][j].get('dropOff')=='1':continue
       target=t['route'][j]['id'];arrival=t['route'][j].get('arrivalMinutes',times[j]-day_offset*1440)+day_offset*1440
@@ -253,6 +273,8 @@ class Network:
       leg={'kind':'bus','trip':t['id']+':'+str(day_offset),'sourceTrip':t['id'],'line':t['_line'],'direction':t['direction'],'from':s['id'],'to':target,'depart':times[i],'arrive':arrival,'serviceCode':t.get('serviceCode',''),'stops':t['route'][i:j+1],'conditional':True,'serviceDate':(day+timedelta(days=day_offset)).isoformat()}
       next_labels[target]=(arrival,path+[leg])
      break   # wsiadamy na najwcześniejszym możliwym przystanku kursu; dalej przyjazdy są te same
+   for sid,cost in finish.items():
+    if sid in next_labels:best_arrival=min(best_arrival,next_labels[sid][0]+cost)
    rounds.append(next_labels);labels=next_labels
   return rounds
  def _arrive_rounds(self,day,deadline,max_transfers,walking,horizon,sinks):

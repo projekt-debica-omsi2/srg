@@ -9,6 +9,8 @@ import struct,threading,time,urllib.request
 
 FEEDS={'MPK':'https://www.mpkrzeszow.pl/gtfs/rt/gtfsrt.pb','PKS':'https://www.mpkrzeszow.pl/gtfs-pks/rt/gtfsrt.pb'}
 ID_BASE={'MPK':70000000,'PKS':80000000}
+FEEDS.update(KRKA='https://gtfs.ztp.krakow.pl/VehiclePositions_A.pb',KRKM='https://gtfs.ztp.krakow.pl/VehiclePositions_M.pb',WAW='https://mkuran.pl/gtfs/warsaw/positions.pb')
+ID_BASE.update(KRKA=90000000,KRKM=100000000,WAW=110000000)
 MAX_AGE=300   # pozycja starsza niż 5 min nie jest pokazywana
 _cache={};_lock=threading.Lock()
 
@@ -57,18 +59,35 @@ def parse(data,source):
  for v in vehicles:v['delay']=delays.get(v['tripId'])
  return vehicles
 
-def vehicles(ttl=15):
- now=time.time();result=[]
+from concurrent.futures import ThreadPoolExecutor,wait
+_POOL=ThreadPoolExecutor(max_workers=6,thread_name_prefix='transit-rt')
+_pending={};_retry={}
+def _fetch_vehicles(source,url):
+ try:
+  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'SRGMobile-timetable-updater/1.0'}),timeout=5) as r:data=r.read(5000001)
+  if len(data)>5000000:raise ValueError('RT response exceeds limit')
+  parsed=parse(data,source)
+  with _lock:_cache[source]=(time.time(),parsed)
+ except Exception:
+  with _lock:_retry[source]=time.time()+30
+
+def vehicles(ttl=15,sources=None):
+ now=time.time();jobs=[]
  for source,url in FEEDS.items():
-  with _lock:hit=_cache.get(source)
-  if not hit or now-hit[0]>ttl:
-   try:
-    with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'SRGMobile-timetable-updater/1.0'}),timeout=5) as r:data=r.read(5000001)
-    hit=(now,parse(data,source))
-   except Exception:
-    hit=(now,hit[1] if hit else [])
-   with _lock:_cache[source]=hit
-  result+=[v for v in hit[1] if not v['timestamp'] or now-v['timestamp']<=MAX_AGE]
+  if sources is not None and source not in sources:continue
+  with _lock:
+   hit=_cache.get(source);job=_pending.get(source)
+   if (not hit or now-hit[0]>ttl) and now>=_retry.get(source,0) and (job is None or job.done()):
+    job=_POOL.submit(_fetch_vehicles,source,url);_pending[source]=job
+   if job is not None:jobs.append(job)
+ # Parallel sources and a bounded response time: a slow city cannot block myBus.
+ if jobs:wait(jobs,timeout=1.5)
+ result=[]
+ with _lock:
+  for source in FEEDS:
+   if sources is not None and source not in sources:continue
+   hit=_cache.get(source)
+   if hit and now-hit[0]<=MAX_AGE:result.extend(v for v in hit[1] if not v['timestamp'] or now-v['timestamp']<=MAX_AGE)
  return result
 
 def trip_key(t):
@@ -81,14 +100,20 @@ def trip_key(t):
 # prognozowane godziny (GTFS-RT TripUpdates, https://mkuran.pl/gtfs/polish_trains/updates.pb). Pokazujemy
 # opóźnienie przy odjazdach; pozycji na mapie nie wymyślamy.
 TRAIN_URL='https://mkuran.pl/gtfs/polish_trains/updates.pb'
-def train_updates(ttl=60):
+def train_updates(ttl=15):
  now=time.time()
- with _lock:hit=_cache.get('PKP')
+ with _lock:hit=_cache.get('PKP');retry=_cache.get('PKP-retry')
+ if retry and now<retry[0]:return hit[1] if hit and now-hit[0]<120 else {}
  if hit and now-hit[0]<=ttl:return hit[1]
  updates={}
  try:
   with urllib.request.urlopen(urllib.request.Request(TRAIN_URL,headers={'User-Agent':'SRGMobile-timetable-updater/1.0'}),timeout=8) as r:data=r.read(20000001)
+  if len(data)>20000000:raise ValueError('Train RT response exceeds limit')
   for f,v in _fields(data):
+   if f==1:
+    timestamp=_msg(v).get(3)
+    if not isinstance(timestamp,int) or not -60<=now-timestamp<=MAX_AGE:raise ValueError('Stale train feed')
+    continue
    if f!=2:continue
    e=_msg(v)
    if 3 not in e:continue
@@ -99,7 +124,10 @@ def train_updates(ttl=60):
     if isinstance(ev.get(2),int) and ev[2]>0:events[st.get(1,0)]=ev[2]
    if events:updates[(_text(trip.get(1)),_text(trip.get(3)))]=events
  except Exception:
-  updates=hit[1] if hit else {}
+  # Never perpetuate a stale delay indefinitely when the source fails.
+  updates=hit[1] if hit and now-hit[0]<120 else {}
+  with _lock:_cache['PKP-retry']=(now+60,None)
+  return updates
  with _lock:_cache['PKP']=(now,updates)
  return updates
 

@@ -7,7 +7,7 @@ zatrzymują się w regionie na co najmniej dwóch przystankach. Identyfikatory p
 from pathlib import Path
 from datetime import date,datetime,timedelta,timezone
 from zoneinfo import ZoneInfo
-import csv,io,zipfile,hashlib
+import csv,io,zipfile,hashlib,json
 
 WARSAW=ZoneInfo('Europe/Warsaw')
 REGION=(49.55,50.45,20.6,22.75)   # Tarnów–Dębica–Rzeszów–Jasło–Mielec z zapasem
@@ -19,7 +19,7 @@ def _rows(z,name):
 def _minutes(s):
  h,m,sec=map(int,s.split(':'));return h*60+m+sec/60
 
-def import_region(path,source,base,operator,line_name,today=None,bbox=REGION,utc=False,days=60,full=True,whole_routes=False):
+def import_region(path,source,base,operator,line_name,today=None,bbox=REGION,utc=False,days=60,full=True,whole_routes=False,route_types=None,min_inside=1,coalesce=False):
  # full: całe trasy kursów (użytkownik 2026-12-08 06:04 „wszystkie linie mają być”, bez ucinania); bbox=None: wszystkie kursy.
  today=today or date.today();first=today-timedelta(days=1);last=today+timedelta(days=days)
  with zipfile.ZipFile(path) as z:
@@ -33,8 +33,8 @@ def import_region(path,source,base,operator,line_name,today=None,bbox=REGION,utc
   for st in _rows(z,'stop_times.txt'):
    seqno=int(st['stop_sequence']);old=final.get(st['trip_id'])
    if old is None or seqno>old[0]:final[st['trip_id']]=(seqno,st['stop_id'])
-   if st['stop_id'] in stops:inside.setdefault(st['trip_id'],[]).append(st)
-  inside={t:v for t,v in inside.items() if len(v)>=2}
+   if st['stop_id'] in stops:inside[st['trip_id']]=inside.get(st['trip_id'],0)+1
+  inside={t:v for t,v in inside.items() if v>=min_inside}
   dates={}
   for c in _rows(z,'calendar.txt'):
    d=max(first,date(int(c['start_date'][:4]),int(c['start_date'][4:6]),int(c['start_date'][6:])));end=min(last,date(int(c['end_date'][:4]),int(c['end_date'][4:6]),int(c['end_date'][6:])))
@@ -51,14 +51,34 @@ def import_region(path,source,base,operator,line_name,today=None,bbox=REGION,utc
   alltrips=list(_rows(z,'trips.txt'))
   # whole_routes: wszystkie kursy linii dotykającej regionu (użytkownik 2026-12-08 06:07: Flix całe linie)
   touching={t['route_id'] for t in alltrips if t['trip_id'] in inside} if whole_routes else set()
-  trips={t['trip_id']:t for t in alltrips if (t['trip_id'] in inside or t['route_id'] in touching) and dates.get(t['service_id'])}
   routes={r['route_id']:r for r in _rows(z,'routes.txt')}
+  trips={t['trip_id']:t for t in alltrips if (t['trip_id'] in inside or t['route_id'] in touching) and dates.get(t['service_id']) and (route_types is None or routes.get(t['route_id'],{}).get('route_type') in route_types)}
   agencies={a['agency_id']:a for a in _rows(z,'agency.txt')}
-  if full:
-   inside={t:[] for t in trips}
+  aliases={}
+  if coalesce:
+   # Identical daily copies share a timetable, but retain every RT trip ID.
+   # Include every stop-time field: different route/times/boarding rules never merge.
+   digests={tid:hashlib.sha256() for tid in trips}
    for st in _rows(z,'stop_times.txt'):
-    if st['trip_id'] in inside and st['stop_id'] in allstops:inside[st['trip_id']].append(st)
-   stops=allstops
+    if st['trip_id'] in digests:digests[st['trip_id']].update(json.dumps({k:v for k,v in st.items() if k!='trip_id'},sort_keys=True).encode())
+   groups={};kept={}
+   for tid,t in trips.items():
+    metadata={k:v for k,v in t.items() if k not in ('trip_id','service_id') and not (k=='block_id' and t.get('block_short_name'))}
+    k=(json.dumps(metadata,sort_keys=True),digests[tid].digest());old=groups.get(k)
+    if old is None:
+     groups[k]=tid;kept[tid]=dict(t,service_id='merged:'+tid);dates['merged:'+tid]=set(dates[t['service_id']]);aliases[tid]=[tid]
+    else:dates['merged:'+old].update(dates[t['service_id']]);aliases[old].append(tid)
+   trips=kept
+   del digests,groups
+  inside={t:[] for t in trips}
+  for st in _rows(z,'stop_times.txt'):
+   if st['trip_id'] in inside and st['stop_id'] in (allstops if full else stops):inside[st['trip_id']].append(st)
+  if full:stops=allstops
+  needed={t.get('shape_id') for t in trips.values()};shapes={}
+  for p in _rows(z,'shapes.txt'):
+   if p['shape_id'] in needed:shapes.setdefault(source+':'+p['shape_id'],[]).append((int(p['shape_pt_sequence']),float(p['shape_pt_lat']),float(p['shape_pt_lon'])))
+  shapes={k:[[a,b] for _,a,b in sorted(v)] for k,v in shapes.items()}
+  feed_info=list(_rows(z,'feed_info.txt'));attributions=list(_rows(z,'attributions.txt'))
  used={st['stop_id'] for t in trips for st in inside[t]}
  mapping={};taken=set()
  for sid in sorted(used):   # stabilny skrót; przy kolizji kolejny wolny numer
@@ -90,15 +110,18 @@ def import_region(path,source,base,operator,line_name,today=None,bbox=REGION,utc
    suffix='' if len(groups)==1 else '@'+str(shift)
    service=source+':'+t['service_id']+suffix+(('+'+str(day_shift)) if day_shift else '')
    number=line_name(t,r,agencies.get(r.get('agency_id'),{}))
-   out.append({'id':source+':'+tid+suffix,'source':source,'sourceTripId':tid,'lineId':source+':'+(t['route_id']),'lineNumber':number,'operator':operator(t,r,agencies.get(r.get('agency_id'),{})),
-    'direction':t.get('trip_headsign') or names.get(final.get(tid,(0,''))[1]) or route[-1]['name'],'departure':route[0]['time'],'arrival':'%02d:%02d'%(int(route[-1]['arrivalMinutes'])//60%24,int(route[-1]['arrivalMinutes'])%60),
-    'serviceCode':service,'serviceDates':[d.isoformat() for d in ds],'utcShift':shift,'dayShift':day_shift,'route':route,'shapeId':'','aliases':[],'tripShortName':t.get('trip_short_name','')})
- return {'source':source,'sha256':hashlib.sha256(Path(path).read_bytes()).hexdigest(),'trips':out,'shapes':{},'routes':len({t['route_id'] for t in trips.values()}),'stops':len(used),'importDate':today.isoformat()}
+   out.append({'id':source+':'+tid+suffix,'source':source,'sourceTripId':tid,'lineId':source+':'+(number if source=='PKP' else t['route_id']),'lineNumber':number,'operator':operator(t,r,agencies.get(r.get('agency_id'),{})),
+    'direction':route[-1]['name'] if source=='PKP' else t.get('trip_headsign') or names.get(final.get(tid,(0,''))[1]) or route[-1]['name'],'departure':route[0]['time'],'arrival':'%02d:%02d'%(int(route[-1]['arrivalMinutes'])//60%24,int(route[-1]['arrivalMinutes'])%60),
+    'serviceCode':service,'serviceDates':[d.isoformat() for d in ds],'utcShift':shift,'dayShift':day_shift,'route':route,'shapeId':source+':'+t['shape_id'] if t.get('shape_id') else '', 'aliases':[],'tripShortName':t.get('trip_short_name',''),
+    'duty':t.get('brigade') or t.get('block_short_name') or t.get('block_id') or '', 'blockId':t.get('block_id',''),
+    'category':t.get('plk_category_code',''),'trainNumber':t.get('plk_train_number',''),'trainName':t.get('plk_train_name',''),'sourceTripIds':aliases.get(tid,[tid])})
+  del inside[tid]
+ return {'source':source,'sha256':hashlib.sha256(Path(path).read_bytes()).hexdigest(),'trips':out,'shapes':shapes,'feed':feed_info,'attributions':attributions,'agencies':list(agencies.values()),'routes':len({t['route_id'] for t in trips.values()}),'stops':len(used),'importDate':today.isoformat()}
 
 def trains(path,today=None):
- def line(t,r,a):return (r.get('agency_id') or 'PKP')+' '+(r.get('route_short_name') or '').strip()
+ def line(t,r,a):return ' '.join(x for x in (t.get('plk_category_code') or r.get('agency_id') or 'PKP',t.get('plk_train_number') or t.get('trip_short_name') or r.get('route_short_name','')) if x).strip()
  def operator(t,r,a):return a.get('agency_name') or 'Kolej'
- return import_region(path,'PKP',3000000,operator,line,today)
+ return import_region(path,'PKP',3000000,operator,line,today,bbox=None)
 
 def flixbus(path,today=None):
  def line(t,r,a):return (r.get('route_short_name') or 'FlixBus').strip()
