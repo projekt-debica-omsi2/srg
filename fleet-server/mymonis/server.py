@@ -46,7 +46,8 @@ class PassengerApp:
    try:from .mybus_compat import Compat
    except ImportError:from mybus_compat import Compat
    planner=Compat(all_app);planner.include_mks=True
-   planner.transfer_network()._occurrences(self.now().date(),(-1,0,1))
+   graph=planner.transfer_network()
+   for offset in (0,1):graph._occurrences(self.now().date()+timedelta(days=offset),(-1,0,1))
   except Exception:pass
   for call in (lambda:handle(self,'GetConnections',q),lambda:handle_rzeszow(self,'GetConnections',q),lambda:Combined(self).handle('GetConnections',q)):
    try:call();time.sleep(6)

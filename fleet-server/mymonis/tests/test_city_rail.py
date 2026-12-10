@@ -26,6 +26,12 @@ def archive(path):
    out=io.StringIO();w=csv.DictWriter(out,fieldnames=rows[0]);w.writeheader();w.writerows(rows);z.writestr(name,out.getvalue())
 
 class CityRailTests(unittest.TestCase):
+ def test_planner_cache_tracks_course_not_each_gps_fix(self):
+  trip={'id':'one','source':'WAW','direction':'B','departure':'10:00','arrival':'10:20','serviceDates':['2026-12-10','2026-12-11'],'route':[{'id':1,'name':'A','lat':50.,'lon':21.,'departureMinutes':600,'arrivalMinutes':600},{'id':2,'name':'B','lat':50.1,'lon':21.,'departureMinutes':620,'arrivalMinutes':620}]}
+  n=Network({'trips':[trip]});fleet=[{'number':777,'online':True,'payload':{'duty':'S-24','tripNo':1,'lat':50.}}];n.live_provider=lambda:fleet
+  first=n._occurrences(date(2026,12,10),(0,));n._occurrences(date(2026,12,11),(0,));fleet[0]['payload']['lat']=50.001
+  self.assertIs(first,n._occurrences(date(2026,12,10),(0,)))
+  fleet[0]['payload']['tripNo']=2;self.assertIsNot(first,n._occurrences(date(2026,12,10),(0,)))
  def test_destination_pruning_keeps_faster_transfer(self):
   def trip(identity,stops):return {'id':identity,'direction':str(stops[-1][0]),'departure':stops[0][1],'arrival':stops[-1][1],'serviceCode':'','serviceDays':[3],'route':[{'id':sid,'name':str(sid),'lat':50+sid,'lon':21.,'time':at} for sid,at in stops]}
   n=Network({'trips':[trip('direct',[(1,'10:00'),(2,'10:30'),(3,'13:00')]),trip('change',[(1,'10:00'),(4,'10:02')]),trip('fast',[(4,'10:05'),(2,'10:10')])]})

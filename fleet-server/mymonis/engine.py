@@ -176,21 +176,23 @@ class Network:
   for r in sorted(result,key=lambda r:r['minutes'] if r['minutes'] is not None else 1440):unique.setdefault((r['line'],key(r['direction']),r['minutes']),r)
   return list(unique.values())[:limit]
  def _occurrences(self,day,offsets):
-  # Planer woła plan() dla kilku par przystanków w jednym zapytaniu; lista kursów dnia liczona raz (30 s).
-  import time
-  key=(day,offsets,id(self.trips),len(self.trips));cache=self.__dict__.get('_occCache')
-  if cache and cache[0]==key and time.monotonic()-cache[1]<30:return cache[2]
-  # 2026-12-08: live_provider (pojazdy online) pobierany raz, nie dla każdego kursu osobno.
-  own='live_provider' in self.__dict__;old=self.__dict__.get('live_provider')
+  # Timetables are immutable per generation. Cache multiple service dates;
+  # only controller activation (not every new GPS fix) invalidates them.
+  own='live_provider' in self.__dict__;old=self.__dict__.get('live_provider');snap=[]
   if hasattr(self,'live_provider'):
    try:snap=self.live_provider()
    except Exception:snap=[]
-   self.live_provider=lambda:snap
+  live=tuple(sorted((str(v.get('number','')),bool(v.get('online')),str((v.get('payload') or {}).get('duty')),str((v.get('payload') or {}).get('tripNo')),str((v.get('payload') or {}).get('departure'))) for v in snap))
+  key=(day,offsets,id(self.trips),len(self.trips),live);cache=self.__dict__.setdefault('_occDates',{})
+  if key in cache:return cache[key]
+  if hasattr(self,'live_provider'):self.live_provider=lambda:snap
   try:value=[(t,self.timed(t,d*1440),d) for d in offsets for t in self.trips if service(t,day+timedelta(days=d)) and self.enabled(t,day+timedelta(days=d))]
   finally:
    if own:self.live_provider=old
    elif 'live_provider' in self.__dict__:del self.live_provider
-  self._occCache=(key,time.monotonic(),value);return value
+  if len(cache)>=6:cache.pop(next(iter(cache)))
+  cache[key]=value;return value
+
  def plan(self,origin,destination,day,start,max_transfers=1,walking=True):
   if origin not in self.stops or destination not in self.stops:raise ValueError('Wybierz przystanek początkowy i końcowy.')
   if origin==destination:raise ValueError('Wybierz dwa różne przystanki.')
@@ -224,10 +226,11 @@ class Network:
  def _windowed(self,day,start,horizon):
   # 2026-12-08: myBus czeka na planer max 5 s — skanujemy tylko kursy z odjazdem w oknie [start, start+horizon].
   import time
-  key=(day,start,horizon,id(self.trips),len(self.trips));cache=self.__dict__.get('_winCache')
+  occurrences=self._occurrences(day,(-1,0,1))
+  key=(day,start,horizon,id(occurrences));cache=self.__dict__.get('_winCache')
   if cache and cache[0]==key and time.monotonic()-cache[1]<30:return cache[2]
   value=[]
-  for o in self._occurrences(day,(-1,0,1)):
+  for o in occurrences:
    ts=[x for x in o[1] if x is not None]
    if ts and max(ts)>=start and min(ts)<=start+horizon:value.append(o)
   self._winCache=(key,time.monotonic(),value);return value
