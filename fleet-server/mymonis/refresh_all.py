@@ -10,11 +10,13 @@ def refresh(updater):
   from .import_region_gtfs import trains,flixbus,import_region
   from .build_regional import build
   from .city_feeds import CITY_FEEDS,import_city
+  from .kml_rt import ENDPOINTS as KML_ENDPOINTS
  except ImportError:
   from auto_updates import atomic_json,validate
   from import_region_gtfs import trains,flixbus,import_region
   from build_regional import build
   from city_feeds import CITY_FEEDS,import_city
+  from kml_rt import ENDPOINTS as KML_ENDPOINTS
  pointer=updater.source/'wszystko-active.json'
  if not pointer.exists():return False  # Do not create a profile that was never enabled.
  state=updater.state.setdefault('wszystko',{})
@@ -31,7 +33,7 @@ def refresh(updater):
  sources={
   'PKP':('https://mkuran.pl/gtfs/polish_trains.zip',trains),
   'FLIX':('https://gtfs.gis.flix.tech/gtfs_generic_eu.zip',flixbus),
-  'KMLB':('https://files.girlc.at/gtfs/malopolskie_linie_dowozowe.zip',lambda p,today:import_region(p,'KMLB',5000000,lambda t,r,a:a.get('agency_name') or 'KMŁ',lambda t,r,a:r.get('route_short_name') or 'KMŁ',today))}
+  'KMLB':(KML_ENDPOINTS['GTFS.zip'],lambda p,today:import_region(p,'KMLB',500000,lambda t,r,a:a.get('agency_name') or 'KMŁ',lambda t,r,a:r.get('route_short_name') or 'KMŁ',today,bbox=None,coalesce=True,id_span=100000))}
  sources.update({name:(cfg['url'],lambda p,today,name=name:import_city(p,name,today)) for name,cfg in CITY_FEEDS.items()})
  for name,(url,importer) in sources.items():
   archive=cache/(name+'.zip');previous=state.get('validators',{}).get(name,{})
@@ -49,7 +51,7 @@ def refresh(updater):
    if error.code!=304 or not archive.exists():raise
    validators[name]=previous
   hashes[name]=hashlib.sha256(archive.read_bytes()).hexdigest()
- signature=dict(inputs=inputs,feeds=hashes,day=today.isoformat(),schema=2)
+ signature=dict(inputs=inputs,feeds=hashes,day=today.isoformat(),schema=4)
  if state.get('signature')==signature:return False
  # Re-import unchanged archives daily too: importers use a rolling date window.
  for name,(_,importer) in sources.items():

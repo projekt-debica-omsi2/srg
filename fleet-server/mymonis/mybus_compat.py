@@ -4,6 +4,8 @@ from datetime import datetime,date,timedelta
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from contextlib import closing
+try:from .transport_types import on_tracks
+except ImportError:from transport_types import on_tracks
 VERSION=50
 SHORT={'Dębica - Grudna':'MONIS','Dębica - Rzeszów':'MONIS','Brzeziny Berdechów - Ropczyce':'MONIS'}
 def xml(node):return ET.tostring(node,encoding='unicode',short_empty_elements=True)
@@ -35,7 +37,7 @@ class Compat:
   now=self.app.now();sid=self.app.network.canonical_stop(int(q.get('nBusStopId','0')));seconds=now.hour*3600+now.minute*60+now.second
   root=ET.Element('Departures',time=now.strftime('%H:%M:%S'))
   ET.SubElement(root,'N').text='Godziny bez zgłoszenia pojazdu są godzinami rozkładowymi.'
-  result=[];fleet=self.rows()
+  result=[];fleet=self.rows();rt_snapshot=None
   with self.database() as origin_db:
    origins_by_pattern={}
    if origin_db.execute("SELECT 1 FROM sqlite_master WHERE name='SRG_COURSE_ORIGINS'").fetchone():
@@ -64,7 +66,9 @@ class Compat:
      # Prefer the known full route when the original departures repeat the same time.
      if key in seen:continue
      seen.add(key)
-     matching=[t for t in candidates if self.app.network.enabled(t,day) and any(s['id']==sid and (self.app.network.timed(t)[i] or 0)*60==at for i,s in enumerate(t['route']))]
+     try:from .engine import service
+     except ImportError:from engine import service
+     matching=[t for t in candidates if service(t,day) and self.app.network.enabled(t,day) and any(s['id']==sid and (self.app.network.timed(t)[i] or 0)*60==at for i,s in enumerate(t['route']))]
      actual=[v for v in fleet if v.get('online') and not v.get('simulation') and not v.get('estimated') and any(self.matches(v,t) for t in matching)] if not offset else []
      observations=actual or [None]
      # Pociągi: prognoza PKP PLK (GTFS-RT TripUpdates). Bez pozycji — tylko przesunięcie godziny.
@@ -77,8 +81,30 @@ class Compat:
        index=next(i for i,s in enumerate(train['route']) if s['id']==sid and (self.app.network.timed(train)[i] or 0)*60==at)
        delay=train_delay(train,day,index)
       except Exception:delay=None
+     rt_vehicle=None;rt_trip=None
+     if not offset and not actual and not train:
+      buses=[t for t in matching if t.get('source') in ('MPK','PKS','KRKA','KRKM','KRKT','WAW','KMLB')]
+      if buses:
+       try:
+        try:from . import rzeszow_rt
+        except ImportError:import rzeszow_rt
+        if rt_snapshot is None:
+         sources={t.get('source') for t in self.app.network.trips}&set(rzeszow_rt.FEEDS)
+         rt_snapshot={(v['source'],v['tripId']):v for v in rzeszow_rt.vehicles(sources=sources)}
+        for t in buses:
+         v=next((rt_snapshot[k] for k in [rzeszow_rt.trip_key(t)]+[(t['source'],x) for x in t.get('sourceTripIds',[])] if k in rt_snapshot),None)
+         if v is not None:rt_vehicle=v;rt_trip=t;break
+        if rt_vehicle is not None:
+         delay=rt_vehicle.get('delay')
+         stop=next((x for x in rt_trip['route'] if x['id']==sid),{})
+         event=rt_vehicle.get('predictions',{}).get(stop.get('seq'))
+         if event is not None:
+          midnight=now.replace(hour=0,minute=0,second=0,microsecond=0).timestamp()
+          delay=round(event-midnight-at)
+       except Exception:rt_vehicle=None
      for v in observations:
       predicted=at;vehicle='0';mode=0
+      if rt_vehicle is not None:vehicle=str(rt_vehicle['number']);mode=2
       if delay is not None:predicted+=delay
       if v:
        try:from .engine import vehicle_state,minute
@@ -93,14 +119,17 @@ class Compat:
       hhmm=f'{predicted//3600%24:02}:{predicted//60%60:02}'
       identity='|'.join(map(str,(day,sid,row['numer_lini'],pattern,at,vehicle)))
       uid=str(int.from_bytes(hashlib.sha256(identity.encode()).digest()[:4],'big')&0x3fffffff)
-      attrs={'i':uid,'t':str(predicted),'d':direction,'dd':pattern,'n':vehicle,'r':row['numer_lini'],'m':str(mode),'v':hhmm,'p':'T' if any(t.get('source')=='PKP' for t in matching) else 'A','vn':('Sterownik online '+vehicle) if mode else 'wg rozkładu','vr':'-1','iks':day.strftime('%Y%m%d')}
+      attrs={'i':uid,'t':str(predicted),'d':direction,'dd':pattern,'n':vehicle,'r':row['numer_lini'],'m':str(mode),'v':hhmm,'p':'T' if any(on_tracks(t) for t in matching) else 'A','vn':('Sterownik online '+vehicle) if mode else 'wg rozkładu','vr':'-1','iks':day.strftime('%Y%m%d')}
       if row['numer_lini']=='MONIS':
        origins=origins_by_pattern.get(pattern,[])
        if origins:attrs['vn']+=' · Początek kursu: '+' / '.join(origins)
       duties=sorted({str(t.get('duty')) for t in matching if t.get('duty')})
       if duties:attrs['vn']+=' · Kursówka: '+' / '.join(duties)
-      if delay is not None and not v:
-       attrs['vn']=('opóźnienie %d min' % round(delay/60) if delay>=60 else 'punktualnie')+' wg PKP PLK'
+      if rt_vehicle is not None:
+       attrs['vn']='GTFS-RT przewoźnika'
+       self.app._compatVehicleTrips[uid]=dict(rt_trip,_rtDelay=delay or 0,_rtNumber=rt_vehicle['label'])
+      if delay is not None and not v and train is not None:
+       attrs['vn']=('opóźnienie %d min' % round(delay/60) if delay>=60 else 'punktualnie')+(' wg KMŁ' if 'KML' in train.get('sourceTripId','') else ' wg PKP PLK')
        self.app._compatVehicleTrips[uid]=dict(train,_rtDelay=delay,_rtNumber='',_rtLabel='prognoza PKP PLK')
       self.app._compatInfo[uid]=(day,sid,attrs,at)
       result.append((predicted,attrs))
@@ -154,7 +183,7 @@ class Compat:
   # Użytkownik 2026-12-08 06:06: pociągi na mapie wg opóźnień. PKP PLK nie podaje GPS, więc pozycja jest
   # SZACOWANA: interpolacja między stacjami po godzinach rozkładu przesuniętych o prognozę PKP PLK.
   # Pokazujemy tylko kursy, dla których jest prognoza; opis mówi wprost, że to nie GPS.
-  n=self.app.network;trains=[(k,t) for k,t in enumerate(n.trips) if t.get('source') in ('PKP','KMLB','FLIX')]
+  n=self.app.network;trains=[(k,t) for k,t in enumerate(n.trips) if t.get('source') in ('PKP','FLIX') and 'KML' not in t.get('sourceTripId','')]
   if not trains:return []
   try:from .rzeszow_rt import train_delay
   except ImportError:from rzeszow_rt import train_delay
@@ -197,7 +226,7 @@ class Compat:
  def rzeszow_vehicles(self,routes,numbers,variants,courses):
   # GPS MPK/PKS Rzeszów z publicznego GTFS-RT, tylko dla kursów obecnych w sieci tego profilu.
   n=self.app.network
-  if not hasattr(self.app,'_hasNativeRt'):self.app._hasNativeRt=any(t.get('source') in ('MPK','PKS','TARNOW','KRKA','KRKM','WAW') for t in n.trips)
+  if not hasattr(self.app,'_hasNativeRt'):self.app._hasNativeRt=any(t.get('source') in ('MPK','PKS','TARNOW','KRKA','KRKM','KRKT','WAW','KMLB') for t in n.trips)
   if not self.app._hasNativeRt:n=self.transfer_network()
   cached=getattr(self.app,'_rtIndex',None)
   if not cached or cached[0] is not n:
@@ -205,7 +234,7 @@ class Compat:
    try:from .rzeszow_rt import trip_key
    except ImportError:from rzeszow_rt import trip_key
    for t in n.trips:
-    if t.get('source') in ('MPK','PKS','TARNOW','KRKA','KRKM','WAW'):
+    if t.get('source') in ('MPK','PKS','TARNOW','KRKA','KRKM','KRKT','WAW','KMLB'):
      index[trip_key(t)]=t
      for sid in t.get('sourceTripIds',[]):index[(t['source'],sid)]=t
    cached=(n,index);self.app._rtIndex=cached
@@ -214,18 +243,29 @@ class Compat:
   try:from . import rzeszow_rt
   except ImportError:import rzeszow_rt
   variants_map=getattr(n,'_rtVariants',{});result=[]
-  for v in rzeszow_rt.vehicles(sources={source for source,_ in index}):
-   trip=index.get((v['source'],v['tripId']))
+  pairs=[(index.get((v['source'],v['tripId'])),v) for v in rzeszow_rt.vehicles(sources={source for source,_ in index})]
+  try:from . import kml_rt
+  except ImportError:import kml_rt
+  pairs+=kml_rt.vehicles(n,self.app.now().date())
+  for trip,v in pairs:
    if not trip:continue
+   if v.get('delay') is None and v.get('predictions'):
+    now=self.app.now();midnight=now.replace(hour=0,minute=0,second=0,microsecond=0).timestamp()
+    applicable=[(i,s) for i,s in enumerate(trip['route']) if s.get('seq') in v['predictions']]
+    if applicable:
+     _,stop=applicable[0];v=dict(v,delay=round(v['predictions'][stop['seq']]-midnight-stop['departureMinutes']*60))
    line=self.line(trip,n);variant=variants_map.get(trip['id'],trip['_pattern'])
    if routes and line not in routes:continue
    if numbers and str(v['number']) not in numbers and str(v['id']) not in numbers:continue
-   if variants and variant not in variants and not routes:continue
+   if variants and variant not in variants:continue
    if courses and not any(info[2]['r']==line for info in courses):continue
    course=str(0x50000000+(v['id']%0x0fffffff))
    self.app._compatVehicleTrips[course]=dict(trip,_rtLine=line,_rtVariant=variant,_rtDelay=v['delay'] or 0,_rtNumber=v['label'])
    attrs={k:'' for k in ['id','nb','nr','wt','kr','op','ik','lp','dp','dw','x','y','px','py','o','s','p','nk','is','vt','c','nnr','nwt','nop','nkr','nap','kwi']}
    attrs.update(id=str(v['id']),nb=str(v['number']),nr=line,wt=variant,kr='T',op=trip['direction'],ik=course,lp='0',dp='0',dw='0',x=str(v['lon']),y=str(v['lat']),px=str(v['lon']),py=str(v['lat']),o=str(int(v['delay'] or 0)),s='0',p='A',nk='0',vt='A',nap='0',kwi='')
+   if trip.get('source')=='PKP':
+    attrs.update(p='T',vt='T',op=' '.join(x for x in (trip.get('trainName',''),trip['direction']) if x))
+   if on_tracks(trip):attrs.update(p='T',vt='T')
    attrs['kwi']=str(trip.get('duty') or '');attrs['is']='0';result.append(attrs)
   return result
  def route(self,q):
@@ -298,9 +338,9 @@ class Compat:
   except ImportError:from engine import minute,distance
   import copy
   n=self.transfer_network();day=date.fromisoformat(q.get('cDate') or self.app.now().date().isoformat());start=minute(q.get('cStartHour',''))
-  # myBus wysyła też nMaxTrans=4 — planer obsługuje do 2
-  changes=min(2,int(q.get('nMaxTrans','1')));arrive=q.get('nSearchMode','0')=='1';root=ET.Element('CC')
-  if start is None or not 0<=changes<=2 or not 2020<=day.year<=2100:raise ValueError('Nieprawidłowa data, godzina lub liczba przesiadek')
+  # Wspólny planer krajowy: respektuj wybór do czterech przesiadek.
+  changes=min(4,int(q.get('nMaxTrans','1')));arrive=q.get('nSearchMode','0')=='1';root=ET.Element('CC')
+  if start is None or not 0<=changes<=4 or not 2020<=day.year<=2100:raise ValueError('Nieprawidłowa data, godzina lub liczba przesiadek')
   if q.get('cPrefVehicleFlags'):return xml(root) # Accessibility cannot be inferred from absent data.
   points=[]
   for i in (1,2):
@@ -432,7 +472,7 @@ class Compat:
    connection=ET.SubElement(root,'C',gs=str(int(round(j['departure']*60))+86400),ge=str(int(round(j['arrival']*60))+86400),jdr=str(int(round(ride_time*60))),tdr=str(int(round((j['arrival']-j['departure'])*60))),wdr=str(int(round(walk_time*60))),tln='0',wln=str(int(round(walk_time*75))),ss=str(max(0,int((start_dt-now).total_seconds()))))
    def node(s,at,walk=False,board=False,t=None,duration=0,geometry=()):
     # Native 2.x reserves 0..86399 for yesterday; requested day starts at 86400.
-    attrs={'i':str(s['id']),'n':s['name'],'x':str(s['lon']),'y':str(s['lat']),'w':'1' if walk else '0','t':'1' if board else '0','r':self.line(t,n) if t else '', 'v':('T' if t.get('source')=='PKP' else 'A') if t else 'W', 'g':str(int(round(at*60))+86400),'dg':(day+timedelta(days=at//1440)).isoformat(),'cw':str(int(round(duration*60))),'o':'0','uti':'0','vn':'','dem':'0'}
+    attrs={'i':str(s['id']),'n':s['name'],'x':str(s['lon']),'y':str(s['lat']),'w':'1' if walk else '0','t':'1' if board else '0','r':self.line(t,n) if t else '', 'v':('T' if on_tracks(t) else 'A') if t else 'W', 'g':str(int(round(at*60))+86400),'dg':(day+timedelta(days=at//1440)).isoformat(),'cw':str(int(round(duration*60))),'o':'0','uti':'0','vn':'','dem':'0'}
     result=ET.SubElement(connection,'S',attrs);shape=ET.SubElement(result,'G')
     for p in geometry:
      if all(isinstance(p.get(k),(float,int)) for k in ('lat','lon')):ET.SubElement(shape,'P',x=str(p['lon']),y=str(p['lat']))

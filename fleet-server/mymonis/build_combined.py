@@ -1,6 +1,6 @@
 """Keep the official MKS IDs unchanged; MONIS gets a disjoint namespace in this profile only."""
 from pathlib import Path
-import sqlite3,shutil,gzip,json,hashlib
+import sqlite3,shutil,gzip,json,hashlib,os
 root=Path(__file__).parent
 OFFSET=10000000
 def build():
@@ -11,6 +11,10 @@ def build():
  version=200000000+int(fingerprint[:7],16)
  c.execute('UPDATE wersje SET id_wersja=?,generacja=1',(version,))
  c.execute("UPDATE cfg SET value='Y' WHERE name='lVehicleService'")
+ c.execute('CREATE TABLE SRG_CITY_ROUTES(city TEXT,line TEXT,variant TEXT,PRIMARY KEY(city,line,variant))')
+ c.execute("INSERT OR IGNORE INTO SRG_CITY_ROUTES SELECT 'Dębica',numer,war_trasy FROM kierunki")
+ if m.execute("SELECT 1 FROM sqlite_master WHERE name='SRG_CITY_ROUTES'").fetchone():
+  c.executemany('INSERT OR IGNORE INTO SRG_CITY_ROUTES VALUES(?,?,?)',[(r[0],r[1],'MONIS:'+r[2]) for r in m.execute('SELECT city,line,variant FROM SRG_CITY_ROUTES')])
  c.execute('CREATE TABLE SRG_SOURCE_IDS(source TEXT, source_id INTEGER, combined_id INTEGER, PRIMARY KEY(source,source_id))')
  c.execute("INSERT INTO SRG_SOURCE_IDS SELECT 'MKS',id,id FROM przystanki")
  c.execute('CREATE TABLE SRG_STOP_LINKS(monis_id INTEGER PRIMARY KEY,mks_id INTEGER)')
@@ -77,7 +81,7 @@ def build():
  assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
  assert c.execute("SELECT count(*) FROM SRG_SOURCE_IDS WHERE source='MKS'").fetchone()[0]==len(list(sqlite3.connect(root/'references/mks-current.sqlite').execute('SELECT id FROM przystanki')))
  c.commit();count=c.execute('SELECT count(*) FROM przystanki WHERE id<20000000').fetchone()[0];c.close();m.close()
- (root/'data/mybus-combined.gz').write_bytes(gzip.compress(out.read_bytes(),mtime=0))
+ if not os.environ.get('SRG_DEFER_GZIP'):(root/'data/mybus-combined.gz').write_bytes(gzip.compress(out.read_bytes(),compresslevel=6,mtime=0))
  info={'version':version,'generation':1,'monisOffset':OFFSET,'stops':count,'interchangeGroups':groups_created,'linkedPlatforms':len(links),'mksCalendarUntil':max(mks_calendar)[:10],'mksVersion':mks_version}
  (root/'data/mybus-combined-info.json').write_text(json.dumps(info),encoding='utf-8');print(info)
 if __name__=='__main__':build()

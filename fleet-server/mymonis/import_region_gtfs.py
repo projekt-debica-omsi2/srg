@@ -19,7 +19,7 @@ def _rows(z,name):
 def _minutes(s):
  h,m,sec=map(int,s.split(':'));return h*60+m+sec/60
 
-def import_region(path,source,base,operator,line_name,today=None,bbox=REGION,utc=False,days=60,full=True,whole_routes=False,route_types=None,min_inside=1,coalesce=False):
+def import_region(path,source,base,operator,line_name,today=None,bbox=REGION,utc=False,days=60,full=True,whole_routes=False,route_types=None,min_inside=1,coalesce=False,id_span=900000):
  # full: całe trasy kursów (użytkownik 2026-12-08 06:04 „wszystkie linie mają być”, bez ucinania); bbox=None: wszystkie kursy.
  today=today or date.today();first=today-timedelta(days=1);last=today+timedelta(days=days)
  with zipfile.ZipFile(path) as z:
@@ -80,10 +80,11 @@ def import_region(path,source,base,operator,line_name,today=None,bbox=REGION,utc
   shapes={k:[[a,b] for _,a,b in sorted(v)] for k,v in shapes.items()}
   feed_info=list(_rows(z,'feed_info.txt'));attributions=list(_rows(z,'attributions.txt'))
  used={st['stop_id'] for t in trips for st in inside[t]}
+ if len(used)>id_span:raise ValueError('Stop namespace exhausted')
  mapping={};taken=set()
  for sid in sorted(used):   # stabilny skrót; przy kolizji kolejny wolny numer
-  n=int(hashlib.sha256((source+':'+sid).encode()).hexdigest()[:8],16)%900000
-  while n in taken:n=(n+1)%900000
+  n=int(hashlib.sha256((source+':'+sid).encode()).hexdigest()[:8],16)%id_span
+  while n in taken:n=(n+1)%id_span
   taken.add(n);mapping[sid]=base+n
  if len(set(mapping.values()))!=len(mapping):raise ValueError('Stable stop ID collision')
  out=[]
@@ -110,7 +111,7 @@ def import_region(path,source,base,operator,line_name,today=None,bbox=REGION,utc
    suffix='' if len(groups)==1 else '@'+str(shift)
    service=source+':'+t['service_id']+suffix+(('+'+str(day_shift)) if day_shift else '')
    number=line_name(t,r,agencies.get(r.get('agency_id'),{}))
-   out.append({'id':source+':'+tid+suffix,'source':source,'sourceTripId':tid,'lineId':source+':'+(number if source=='PKP' else t['route_id']),'lineNumber':number,'operator':operator(t,r,agencies.get(r.get('agency_id'),{})),
+   out.append({'id':source+':'+tid+suffix,'source':source,'sourceTripId':tid,'routeType':r.get('route_type','3'),'lineId':source+':'+(number if source=='PKP' else t['route_id']),'lineNumber':number,'operator':operator(t,r,agencies.get(r.get('agency_id'),{})),
     'direction':route[-1]['name'] if source=='PKP' else t.get('trip_headsign') or names.get(final.get(tid,(0,''))[1]) or route[-1]['name'],'departure':route[0]['time'],'arrival':'%02d:%02d'%(int(route[-1]['arrivalMinutes'])//60%24,int(route[-1]['arrivalMinutes'])%60),
     'serviceCode':service,'serviceDates':[d.isoformat() for d in ds],'utcShift':shift,'dayShift':day_shift,'route':route,'shapeId':source+':'+t['shape_id'] if t.get('shape_id') else '', 'aliases':[],'tripShortName':t.get('trip_short_name',''),
     'duty':t.get('brigade') or t.get('block_short_name') or t.get('block_id') or '', 'blockId':t.get('block_id',''),

@@ -14,14 +14,16 @@ E=lambda x:html.escape(str(x),quote=True)
 NOTICE='Dane testowe z rozkładu SRG. Pokazujemy tylko znane godziny. Dni kursowania, ferie i święta wymagają potwierdzenia przewoźnika.'
 
 class PassengerApp:
- def __init__(self,root=ROOT,base='',feed='http://127.0.0.1:8790/api/vehicles',now=None):
-  self.root=Path(root);self.base=base.rstrip('/');self.network=Network(json.loads((self.root/'data/schedules.json').read_text(encoding='utf-8-sig')));self.feed=feed;self.now=now or (lambda:datetime.now(ZoneInfo('Europe/Warsaw')))
+ def __init__(self,root=ROOT,base='',feed='http://127.0.0.1:8790/api/vehicles',now=None,build_mode=False):
+  self.root=Path(root);self.base=base.rstrip('/');self.network=Network(json.loads((self.root/'data/schedules.json').read_text(encoding='utf-8-sig')),share_routes=build_mode);self.feed=feed;self.now=now or (lambda:datetime.now(ZoneInfo('Europe/Warsaw')))
   original=self.root/'data/original-departures.json'
   if original.exists():self.network.import_departures(json.loads(original.read_text(encoding='utf-8-sig')))
   n=self.network
-  bundle={'schema':1,'stops':list(n.stops.values()),'lines':list(n.lines.values()),'patterns':list(n.patterns.values()),'trips':n.trips,'walks':n.walks,'original':n.original_departures,'snapshot':getattr(n,'original_snapshot','')}
-  raw=json.dumps(bundle,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf8')
-  self.dataset_version=hashlib.sha256(raw).hexdigest();self.dataset=raw
+  self.dataset_version='';self.dataset=b''
+  if not build_mode:
+   bundle={'schema':1,'stops':list(n.stops.values()),'lines':list(n.lines.values()),'patterns':list(n.patterns.values()),'trips':n.trips,'walks':n.walks,'original':n.original_departures,'snapshot':getattr(n,'original_snapshot','')}
+   raw=json.dumps(bundle,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf8')
+   self.dataset_version=hashlib.sha256(raw).hexdigest();self.dataset=raw
   self.vehicle_provider=None
   self.network.live_provider=lambda:self.vehicle_provider() if self.vehicle_provider else []
   self.network.current_day=lambda:self.now().date()

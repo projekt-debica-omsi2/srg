@@ -42,10 +42,9 @@ def get_app(parent,profile='regional'):
    indexes=app.shape_cache[pattern]
    if indexes is None:return None
    return [n.stops[t['route'][first]['id']]]+[dict(lat=lat,lon=lon) for lat,lon in points[indexes[first]:indexes[last]+1]]+[n.stops[t['route'][last]['id']]]
-  # Duże sieci (pociągi, MPK/PKS): planer potrzebuje kilku-kilkunastu sekund (zmierzone 8–11 s dla profilu wszystko).
-  # 2026-12-08: myBus ma na stałe 5 s timeoutu odczytu (g4/c.b: 0x1388) — dłuższa odpowiedź = „brak wyników”.
-  # Całe GetConnections musi zmieścić się w ~4 s, więc planer dostaje 3,5 s.
-  app.plan_timeout=3.5
+  # National APKs allow a longer request so a rail + city transfer search
+  # can finish. Existing local profiles keep their short response budget.
+  app.plan_timeout=20 if profile=='wszystko' else 3.5
   app.route_geometry=geometry;setattr(parent,attr,app);return app
 
 def handle(parent,method,q):return Combined(get_app(parent)).handle(method,q)

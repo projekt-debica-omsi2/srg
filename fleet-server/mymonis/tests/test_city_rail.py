@@ -42,7 +42,7 @@ class CityRailTests(unittest.TestCase):
   class NoScan(list):
    def __iter__(self):raise AssertionError('GTFS must not scan all controller trips')
   n=Network({'trips':[]});n.trips=NoScan();n.live_provider=lambda:(_ for _ in ()).throw(AssertionError('No fleet lookup'))
-  for source in ('TARNOW','KRKA','KRKM','WAW'):
+  for source in ('TARNOW','KRKA','KRKM','KRKT','WAW','NOVA','PLUS'):
    self.assertTrue(n.enabled({'source':source},date(2026,12,10)))
    t={'source':source,'route':[{'departureMinutes':1450,'arrivalMinutes':1449},{'departureMinutes':1500,'arrivalMinutes':1498}]}
    self.assertEqual(n.timed(t),[1450,1498])

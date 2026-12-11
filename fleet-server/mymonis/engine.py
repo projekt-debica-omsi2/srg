@@ -41,7 +41,10 @@ except ImportError:
  from calendar_rules import runs_on as service
 
 # Przesiadka pieszo między przystankami (użytkownik 2026-12-08 09:22: dojście na piechotę między MKS/MPK/PKS/PKP/MONIS).
+try:from .transport_types import rail_station
+except ImportError:from transport_types import rail_station
 WALK_METERS=450
+STATION_WALK_METERS=1000
 class Network:
  def __init__(self,data,share_routes=False):
   # Large immutable GTFS routes can be shared by the API and transfer planner.
@@ -64,6 +67,8 @@ class Network:
    t['_line']=line;t['_pattern']=pattern
    for s in route:
     if s['id'] not in self.stops:self.stops[s['id']]={k:s.get(k) for k in ('id','name','lat','lon')}
+  rail_stops={s['id'] for t in self.trips if rail_station(t) for s in t['route']}
+  reach=2 if rail_stops else 1
   cells={};self.walks={}
   for sid,stop in self.stops.items():
    if isinstance(stop.get('lat'),(int,float)) and isinstance(stop.get('lon'),(int,float)):cells.setdefault((math.floor(stop['lat']/.005),math.floor(stop['lon']/.008)),[]).append((sid,stop))
@@ -71,11 +76,11 @@ class Network:
    self.walks[sid]=[]
    if not isinstance(stop.get('lat'),(int,float)) or not isinstance(stop.get('lon'),(int,float)):continue
    y,x=math.floor(stop['lat']/.005),math.floor(stop['lon']/.008)
-   for dy in (-1,0,1):
-    for dx in (-1,0,1):
+   for dy in range(-reach,reach+1):
+    for dx in range(-reach,reach+1):
      for other,b in cells.get((y+dy,x+dx),[]):
       meters=distance(stop,b)
-      if other!=sid and meters<=WALK_METERS:self.walks[sid].append((other,max(1,math.ceil(meters/75))))
+      if other!=sid and meters<=(STATION_WALK_METERS if sid in rail_stops or other in rail_stops else WALK_METERS):self.walks[sid].append((other,max(1,math.ceil(meters/75))))
  def import_departures(self,data):
   import re
   def normalized(name):return re.sub(r'[^a-z0-9]','',key(name))
@@ -143,7 +148,7 @@ class Network:
   return [sid]
  def canonical_stop(self,sid):return self.station_aliases.get(sid,sid)
  def enabled(self,t,day=None):
-  if t.get("source") in ("MPK","PKS","PKP","FLIX","KMLB","MKS","TARNOW","KRKA","KRKM","WAW"):return True   # kursy z GTFS (MPK, PKS, pociągi, FlixBus) bez aktywacji przez sterownik
+  if t.get("source") in ("MPK","PKS","PKP","FLIX","KMLB","MKS","TARNOW","KRKA","KRKM","KRKT","WAW","GPA","NOVA","PLUS"):return True   # kursy z GTFS (MPK, PKS, pociągi, FlixBus) bez aktywacji przez sterownik
   if day is not None and hasattr(self,'current_day') and day!=self.current_day():return not t.get('activationOnly')
   try:rows=self.live_provider() if hasattr(self,'live_provider') else []
   except Exception:rows=[]
@@ -152,7 +157,7 @@ class Network:
   if matches(t):return True
   return not any(other.get('activationOnly') and other['_line']==t['_line'] and other['direction']==t['direction'] and other['departure']==t['departure'] and matches(other) for other in self.trips)
  def timed(self,t,offset=0):
-  if t.get("source") in ("MPK","PKS","PKP","FLIX","KMLB","MKS","TARNOW","KRKA","KRKM","WAW"):return [s["arrivalMinutes"]+offset if i==len(t["route"])-1 else s["departureMinutes"]+offset for i,s in enumerate(t["route"])]
+  if t.get("source") in ("MPK","PKS","PKP","FLIX","KMLB","MKS","TARNOW","KRKA","KRKM","KRKT","WAW","GPA","NOVA","PLUS"):return [s["arrivalMinutes"]+offset if i==len(t["route"])-1 else s["departureMinutes"]+offset for i,s in enumerate(t["route"])]
   times=[];previous=None
   for i,s in enumerate(t['route']):
    m=minute(s.get('time'))
@@ -283,10 +288,14 @@ class Network:
  def _arrive_rounds(self,day,deadline,max_transfers,walking,horizon,sinks):
   # 2026-12-08: wersja plan_arrive dla wielu przystanków docelowych naraz (planer myBusa, tryb „przyjazd”).
   # sinks: {stop_id: (najpóźniejszy przyjazd, [])}; zwraca etykiety (odjazd, ścieżka) po każdym wsiadaniu.
-  occurrences=[]
-  for o in self._occurrences(day,(-1,0)):
-   ts=[x for x in o[1] if x is not None]
-   if ts and min(ts)<=deadline and max(ts)>=deadline-horizon:occurrences.append(o)
+  occurrences=self._occurrences(day,(-1,0))
+  indexed=self.__dict__.get('_alightingIndex')
+  if indexed is None or indexed[0] is not occurrences:
+   by_stop={}
+   for pos,(trip,times,offset) in enumerate(occurrences):
+    for stop in trip['route'][1:]:
+     if stop.get('dropOff')!='1':by_stop.setdefault(stop['id'],set()).add(pos)
+   indexed=(occurrences,by_stop);self._alightingIndex=indexed
   labels=dict(sinks);rounds=[]
   for boarding in range(max_transfers+1):
    reachable={}
@@ -297,7 +306,11 @@ class Network:
      leg={'kind':'walk','from':target,'to':sid,'minutes':mins,'depart':at-mins,'arrive':at} if target!=sid else None
      if target not in reachable or latest>reachable[target][0]:reachable[target]=(latest,([leg] if leg else [])+path)
    next_labels={}
-   for t,times,offset in occurrences:
+   possible=set()
+   for sid in reachable:possible.update(indexed[1].get(sid,()))
+   for pos in sorted(possible):
+    t,times,offset=occurrences[pos];known=[x for x in times if x is not None]
+    if not known or min(known)>deadline or max(known)<deadline-horizon:continue
     # O(n) na kurs: idąc od końca pamiętamy najbliższy przystanek, na którym da się wysiąść
     # (czas odjazdu z i nie zależy od wyboru j, więc wystarczy dowolne wykonalne j>i).
     route=t['route'];identity=t['id']+':'+str(offset);alight=None

@@ -9,8 +9,14 @@ import struct,threading,time,urllib.request
 
 FEEDS={'MPK':'https://www.mpkrzeszow.pl/gtfs/rt/gtfsrt.pb','PKS':'https://www.mpkrzeszow.pl/gtfs-pks/rt/gtfsrt.pb'}
 ID_BASE={'MPK':70000000,'PKS':80000000}
-FEEDS.update(KRKA='https://gtfs.ztp.krakow.pl/VehiclePositions_A.pb',KRKM='https://gtfs.ztp.krakow.pl/VehiclePositions_M.pb',WAW='https://mkuran.pl/gtfs/warsaw/positions.pb')
+FEEDS.update(KRKA='https://gtfs.ztp.krakow.pl/VehiclePositions_A.pb',KRKM='https://gtfs.ztp.krakow.pl/VehiclePositions_M.pb',WAW='https://mkuran.pl/gtfs/warsaw/vehicles.pb')
+FEEDS['KRKT']='https://gtfs.ztp.krakow.pl/VehiclePositions_T.pb'
+ID_BASE['KRKT']=140000000
 ID_BASE.update(KRKA=90000000,KRKM=100000000,WAW=110000000)
+try:from .kml_rt import ENDPOINTS as KML_ENDPOINTS
+except ImportError:from kml_rt import ENDPOINTS as KML_ENDPOINTS
+FEEDS.update(KMLR=KML_ENDPOINTS['realtime.pb'],KMLB=KML_ENDPOINTS['vehicle_positions.pb'])
+ID_BASE.update(KMLR=120000000,KMLB=130000000)
 MAX_AGE=300   # pozycja starsza niż 5 min nie jest pokazywana
 _cache={};_lock=threading.Lock()
 
@@ -37,18 +43,20 @@ def _msg(b):
 def _text(v):return v.decode('utf-8','replace') if isinstance(v,bytes) else ('' if v is None else str(v))
 
 def parse(data,source):
- vehicles=[];delays={}
+ vehicles=[];delays={};predictions={}
  for f,v in _fields(data):
   if f!=2:continue
   e=_msg(v)
   if 3 in e:   # TripUpdate: opóźnienie z pierwszego stop_time_update
    tu=_msg(e[3]);trip=_msg(tu.get(1,b''))
+   events={}
    for g,u in _fields(e[3]):
     if g==2:
      stu=_msg(u);ev=_msg(stu.get(3,b'')) or _msg(stu.get(2,b''))
+     if 2 in ev:events[stu.get(1,0)]=ev[2]
      if 1 in ev:
       d=ev[1];d=d-(1<<64) if d>=1<<63 else d;delays[_text(trip.get(1))]=d
-     break
+   if events:predictions[_text(trip.get(1))]=events
   if 4 not in e:continue
   vp=_msg(e[4]);trip=_msg(vp.get(1,b''));pos=_msg(vp.get(2,b''));vd=_msg(vp.get(8,b''))
   if not isinstance(pos.get(1),float) or not isinstance(pos.get(2),float):continue
@@ -56,7 +64,8 @@ def parse(data,source):
   if not digits:continue
   vehicles.append({'source':source,'tripId':_text(trip.get(1)),'routeId':_text(trip.get(5)),'lat':pos[1],'lon':pos[2],'bearing':pos.get(3),
    'label':label,'number':int(digits),'id':ID_BASE[source]+int(digits)%10000000,'timestamp':vp.get(5)})
- for v in vehicles:v['delay']=delays.get(v['tripId'])
+ for v in vehicles:
+  v['delay']=delays.get(v['tripId']);v['predictions']=predictions.get(v['tripId'],{})
  return vehicles
 
 from concurrent.futures import ThreadPoolExecutor,wait
@@ -66,6 +75,11 @@ def _fetch_vehicles(source,url):
  try:
   with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'SRGMobile-timetable-updater/1.0'}),timeout=5) as r:data=r.read(5000001)
   if len(data)>5000000:raise ValueError('RT response exceeds limit')
+  if source=='KMLB':
+   try:
+    with urllib.request.urlopen(KML_ENDPOINTS['trip_updates.pb'],timeout=5) as r:updates=r.read(5000001)
+    if len(updates)<=5000000:data+=updates
+   except Exception:pass
   parsed=parse(data,source)
   with _lock:_cache[source]=(time.time(),parsed)
  except Exception:
@@ -87,7 +101,7 @@ def vehicles(ttl=15,sources=None):
   for source in FEEDS:
    if sources is not None and source not in sources:continue
    hit=_cache.get(source)
-   if hit and now-hit[0]<=MAX_AGE:result.extend(v for v in hit[1] if not v['timestamp'] or now-v['timestamp']<=MAX_AGE)
+   if hit and now-hit[0]<=MAX_AGE:result.extend(v for v in hit[1] if not v['timestamp'] or -MAX_AGE<=now-v['timestamp']<=MAX_AGE)
  return result
 
 def trip_key(t):
@@ -135,6 +149,10 @@ def train_delay(trip,service_day,stop_index):
  """Opóźnienie w sekundach (dodatnie = spóźniony) dla przystanku kursu kolejowego albo None."""
  from datetime import datetime,timedelta
  from zoneinfo import ZoneInfo
+ if 'KML' in trip.get('sourceTripId',''):
+  try:from .kml_rt import delay as kml_delay
+  except ImportError:from kml_rt import delay as kml_delay
+  return kml_delay(trip,service_day,stop_index)
  # data uruchomienia w GTFS = lokalny dzień kursu minus przesunięcie doby (dayShift z importu)
  events=train_updates().get((str(trip.get('sourceTripId')),(service_day-timedelta(days=int(trip.get('dayShift') or 0))).strftime('%Y%m%d')))
  if not events:return None

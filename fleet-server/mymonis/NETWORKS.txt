@@ -41,3 +41,20 @@ Prognozy kolejowe wygasają zamiast pozostawać aktualnymi bez końca.
 
 Pliki *-server.sqlite to indeksowane kopie do odczytu przez serwer;
 nie wysyłamy ich klientowi. Starszy myBus pobiera oryginalny schemat *.gz.
+
+2026-12-10: city tabs, shared transfer planner
+- Cities: Dębica, Rzeszów, Tarnów, Kraków, Warszawa; Kolej, Małopolska and Dalekobieżne as network groups. Native SRG_CITY_ROUTES filters line numbers and direction variants; route/stop identities remain separate. Existing colours and stop names retained.
+- Warsaw: all modes in the WTP GTFS (bus, tram, metro, urban rail). Contracted PKS services included when supplied in WTP. This is NOT a complete database of independent private/PKS operators.
+- GPA (api.zbiorkom.live), PKS Nova and PlusBus (files.girlc.at) returned HTTP403 during download. Not activated and not advertised as included. No guessed departures.
+- KMŁ: public official catalogue https://gtfs.kolejemalopolskie.com.pl/ . Operational railway GTFS matched to existing complete PLK journeys by exact train number, operating day, departure +/-2min and endpoint coordinates; only unique matches used. Unassigned/ambiguous GPS remains omitted.
+- KMŁ actual VehiclePositions, TripUpdates; no coordinate interpolation for KMŁ. Live stop predictions used for departures. MLD uses official RT-compatible GTFS, complete routes, separate 500000..599999 stop namespace (removes the previous overlap with PKS Rzeszów). Existing MONIS/MKS names not overwritten.
+- Warsaw RT corrected to https://mkuran.pl/gtfs/warsaw/vehicles.pb . Upstream warns some RT trip IDs have no static match; they are not assigned to a guessed journey.
+- Scheduled departures remain scheduled without a usable RT observation; MKS/MONIS controller timing remains authoritative. National PLK live endpoint is still independent of KMŁ.
+
+2026-12-11 continuation:
+- Kraków tram GTFS_KRK_T.zip + VehiclePositions_T.pb, source KRKT, stop range200000..299999, city tab Kraków; numeric tram lines retained.
+- Common native planner respects up to4 transfers across every source, including MONIS/MKS + PR/IC + Warsaw city transport. City tabs never restrict this graph. National request budget20s and native timeout60s replace the silent5s failure; local responses can still finish immediately. Arrival searches index alighting stops.
+- Build mode avoids serializing the passenger download bundle during native SQLite export; intermediate gzip is deferred and final gzip uses level6. No change to live payload serialization.
+- Next rollout scope recorded: more Polish cities with buses AND trams, then verified publicly available Slovak/Hungarian operator feeds, including R&G clients where access is available. These countries are not advertised as already imported.
+
+Delivery builds: myBus2.8.9-monis.15 (171), myMonis0.16-wszystko (169), minimumAndroid19; same signing identity as the previous passenger APKs. Own native hook sources are in local-tools/CityTabs.java and native_city_tabs_patch.py. The source does not bundle the supplied third-party APK.

@@ -2,10 +2,11 @@
 from pathlib import Path
 from datetime import date,timedelta
 from collections import defaultdict
-import sqlite3,gzip,json
+import sqlite3,gzip,json,os
 from server import PassengerApp
 from engine import minute,service
-r=Path(__file__).parent;a=PassengerApp();n=a.network;out=r/'data/mybus-monis.sqlite'
+from transport_types import on_tracks
+r=Path(__file__).parent;a=PassengerApp(build_mode=True);n=a.network;out=r/'data/mybus-monis.sqlite'
 if out.exists():out.unlink()
 c=sqlite3.connect(out)
 c.executescript('''
@@ -384,17 +385,25 @@ for sid,lin in c.execute('SELECT id,linieA FROM przystanki').fetchall():
    lin=','.join(x for x in lin.split(',') if x!=L);c.execute('UPDATE przystanki SET linieA=? WHERE id=?',(lin,sid))
 # Pociągi jako tramwaje (użytkownik 2026-12-08 07:43 „pociągi zrób jako tramwaje”): transport 'T' w kierunkach,
 # linie kolejowe w kolumnie linieT przystanku — myBus pokazuje je w kategorii tramwajów.
-TRAM_LINES={lines[t['_line']] for t in n.trips if t.get('source')=='PKP'}
-if TRAM_LINES:
- for numer in TRAM_LINES:c.execute("UPDATE kierunki SET transport='T' WHERE numer=?",(numer,))
- for sid,lin in c.execute('SELECT id,linieA FROM przystanki').fetchall():
-  names=[x for x in (lin or '').split(',') if x];trams=[x for x in names if x in TRAM_LINES]
-  if trams:
-   buses=[x for x in names if x not in TRAM_LINES]
-   c.execute('UPDATE przystanki SET linieA=?,linieT=?,transport=? WHERE id=?',(','.join(buses),','.join(trams),'A' if buses else 'T',sid))
+c.execute('CREATE INDEX _build_transport ON kierunki(numer,war_trasy)')
+TRAM_LINES=set();tram_stops=defaultdict(set);bus_stops=defaultdict(set)
+for trip in n.trips:
+ line=lines[trip['_line']];rail=on_tracks(trip)
+ if rail:
+  TRAM_LINES.add(line);c.execute("UPDATE kierunki SET transport='T' WHERE numer=? AND war_trasy=?",(line,trip['_pattern']))
+ for stop in trip['route']:(tram_stops if rail else bus_stops)[stop['id']].add(line)
+for sid,lin in c.execute('SELECT id,linieA FROM przystanki').fetchall():
+ trams=tram_stops.get(sid,set());names=set((lin or '').split(','))-{''}
+ if trams:
+  buses=(names-trams)|bus_stops.get(sid,set())
+  c.execute('UPDATE przystanki SET linieA=?,linieT=?,transport=? WHERE id=?',(','.join(sorted(buses)),','.join(sorted(trams)),'A' if buses else 'T',sid))
+c.execute('DROP INDEX _build_transport')
 # Indeksy tylko na czas budowy: z indeksami w bazie myBus przestał działać (2026-12-08 08:44, cofnięte).
 from monis_line_groups import merge_monis_lines,course_origins
 merge_monis_lines(c,course_origins(n,docs+known_docs))
+from city_groups import build_table
+build_table(c,n,lines)
 c.execute('DROP INDEX build_odjazdy');c.commit();c.execute('VACUUM');assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
 print('Compat SQLite:',len(n.stops),'stops,',c.execute('SELECT count(*) FROM odjazdy').fetchone()[0],'departure groups')
-c.close();(r/'data/mybus-monis.gz').write_bytes(gzip.compress(out.read_bytes(),mtime=0))
+c.close()
+if not os.environ.get('SRG_DEFER_GZIP'):(r/'data/mybus-monis.gz').write_bytes(gzip.compress(out.read_bytes(),compresslevel=6,mtime=0))

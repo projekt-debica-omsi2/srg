@@ -1,6 +1,6 @@
 """Build the fourth native profile in its own directory; never replace the three existing ones."""
 from pathlib import Path
-import json,shutil,subprocess,sys
+import json,shutil,subprocess,sys,os
 from datetime import datetime
 
 def build(root=None,output=None,extra=None,version_base=500000000,profile='MKS + MONIS + MPK Rzeszów + PKS Rzeszów'):
@@ -25,7 +25,7 @@ def build(root=None,output=None,extra=None,version_base=500000000,profile='MKS +
  del trips,feeds,base
  import gc;gc.collect()
  for script in ['build_mybus_compat.py','build_combined.py']:
-  subprocess.run([sys.executable,'-X','utf8',str(output/script)],cwd=output,check=True,timeout=1800)
+  subprocess.run([sys.executable,'-X','utf8',str(output/script)],cwd=output,check=True,timeout=3600,env=dict(os.environ,SRG_DEFER_GZIP="1"))
   if script=='build_mybus_compat.py':
    try:from .server_indexes import build as build_indexes
    except ImportError:from server_indexes import build as build_indexes
@@ -34,11 +34,11 @@ def build(root=None,output=None,extra=None,version_base=500000000,profile='MKS +
  import sqlite3,gzip,hashlib
  path=output/'data/mybus-combined.sqlite';digest=hashlib.sha256(path.read_bytes()).hexdigest();version=version_base+int(digest[:7],16)
  with sqlite3.connect(path) as db:db.execute('UPDATE wersje SET id_wersja=?',(version,));db.commit()
- (output/'data/mybus-combined.gz').write_bytes(gzip.compress(path.read_bytes(),mtime=0))
+ (output/'data/mybus-combined.gz').write_bytes(gzip.compress(path.read_bytes(),compresslevel=6,mtime=0))
  # Profil MONIS + MPK + PKS bez MKS (/mymonis/rzeszow/) korzysta z mybus-monis.sqlite tego katalogu: własna wersja.
  mpath=output/'data/mybus-monis.sqlite';mversion=version_base+100000000+int(hashlib.sha256(mpath.read_bytes()).hexdigest()[:7],16)
  with sqlite3.connect(mpath) as db:db.execute('UPDATE wersje SET id_wersja=?',(mversion,));db.commit()
- (output/'data/mybus-monis.gz').write_bytes(gzip.compress(mpath.read_bytes(),mtime=0))
+ (output/'data/mybus-monis.gz').write_bytes(gzip.compress(mpath.read_bytes(),compresslevel=6,mtime=0))
  p=output/'data/mybus-combined-info.json';info=json.loads(p.read_text());info.update(version=version,profile=profile,sources=sources);p.write_text(json.dumps(info,ensure_ascii=False),encoding='utf-8')
  try:from .server_indexes import build as build_indexes
  except ImportError:from server_indexes import build as build_indexes
