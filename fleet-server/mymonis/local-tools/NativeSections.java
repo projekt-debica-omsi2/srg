@@ -132,6 +132,13 @@ public final class NativeSections {
   if(keys.isEmpty()){Set<String> names=cities.get(line+"|"+mode);if(names!=null&&names.size()==1)keys.add(key(names.iterator().next(),mode,line));}
   variants.put(cacheKey,keys);return keys;
  }
+ private static boolean mksSource(Object vehicle)throws Exception {
+  if(((Number)get(vehicle,"a")).longValue()<0)return false;
+  Object transport=Class.forName("g4.e").getMethod("u",Context.class).invoke(null,app);String base=String.valueOf(get(transport,"c"));
+  // Combined rewrites every non-MKS vehicle ID to negative. This is stronger
+  // provenance than trying to guess a city from an obsolete variant number.
+  return base.contains("rj.mks.debica.pl")||base.contains("/combined/")||base.contains("/regional/")||base.contains("/wszystko/");
+ }
  public static List filterVehicles(List vehicles,Context context){
   try{
    app=context.getApplicationContext();
@@ -140,7 +147,9 @@ public final class NativeSections {
    Set<String> allowed=selected();List<Object> result=new ArrayList<Object>();
    for(Object vehicle:vehicles){
     String line=String.valueOf(get(vehicle,"c")).trim(),variant=String.valueOf(get(vehicle,"d")).trim();
-    boolean match=false;for(String candidate:vehicleKeys(line,variant,String.valueOf(get(vehicle,"u")).trim()))if(allowed.contains(candidate)){match=true;break;}
+    boolean match=false;
+    if(mksSource(vehicle))match=allowed.contains(key("Dębica","A",line));
+    else for(String candidate:vehicleKeys(line,variant,String.valueOf(get(vehicle,"u")).trim()))if(allowed.contains(candidate)){match=true;break;}
     if(match)result.add(vehicle);
    }return result;
   }catch(Exception e){android.util.Log.w("NativeSections","vehicles",e);return vehicles;}

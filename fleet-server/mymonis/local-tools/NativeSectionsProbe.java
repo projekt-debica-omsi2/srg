@@ -13,8 +13,10 @@ public class NativeSectionsProbe extends Instrumentation {
   Object parent=markers.getConstructor().newInstance();Object m=marker.getConstructor(markers,Context.class,vehicle).newInstance(parent,ctx,v);Bitmap waiting=(Bitmap)marker.getMethod("k",Boolean.class).invoke(m,false);if(waiting==null)throw new AssertionError("waiting bitmap");
   if(!field(m,"q").getBoolean(m))throw new AssertionError("native duty disabled");field(v,"f").setInt(v,123);Bitmap running=(Bitmap)marker.getMethod("k",Boolean.class).invoke(m,false);if(running==null)throw new AssertionError("running bitmap");
   cityTest(ctx,cl);
+  Object liveTransport=cl.loadClass("g4.e").getMethod("u",Context.class).invoke(null,ctx);Object savedBase=field(liveTransport,"c").get(liveTransport);field(liveTransport,"c").set(liveTransport,"http://10.0.2.2:8790/mymonis/combined/SchedulesService.svc");
+  try {java.util.List<?> live=(java.util.List<?>)liveTransport.getClass().getMethod("B",String.class,String.class,String.class,String.class,String.class,String.class).invoke(liveTransport,"","","","","","");int mksCount=0;for(Object item:live)if(field(item,"a").getLong(item)>=0)mksCount++;result.putInt("liveMksParsed",mksCount);if(mksCount<2)throw new AssertionError("native parser only saw "+mksCount+" MKS vehicles");}finally{field(liveTransport,"c").set(liveTransport,savedBase);}
   waitForIdleSync();android.graphics.Bitmap shot=getUiAutomation().takeScreenshot();java.io.FileOutputStream pic=new java.io.FileOutputStream(new java.io.File(ctx.getFilesDir(),"sections.png"));shot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,pic);pic.close(); Bundle ready=new Bundle();ready.putString("screenshotReady","yes");sendStatus(2,ready);Thread.sleep(3000);
-  result.putLong("heapUsedMB",(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1048576);result.putString("cityTabs","section headers + city-specific map selection + reset + directions + search PASS");
+  result.putLong("heapUsedMB",(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1048576);result.putString("cityTabs","sections + old MKS RJ GPS + city/line filtering + reset + directions + search PASS");
   result.putString("rendered","waiting + running + native duty");result.putString("size",waiting.getWidth()+"x"+waiting.getHeight()+" / "+running.getWidth()+"x"+running.getHeight());finish(-1,result);
  }catch(Throwable e){result.putString("error",android.util.Log.getStackTraceString(e));finish(0,result);}}
 
@@ -37,10 +39,17 @@ public class NativeSectionsProbe extends Instrumentation {
    java.util.Set<String> selected=ctx.getSharedPreferences("monis.map.lines",0).getStringSet("selected",null);if(selected==null||!selected.contains("Warszawa\tA\t102"))throw new AssertionError("selection not saved: "+selected);
    Class<?> helper=cl.loadClass("pl.matixi.mymonis.NativeSections");Class<?> vehicle=cl.loadClass("com.taran.mybus.n$a");Constructor<?> constructor=vehicle.getConstructors()[0];Class<?>[] types=constructor.getParameterTypes();Object[] args=new Object[types.length];Object network=cl.loadClass("com.taran.mybus.n").getConstructor().newInstance();
    for(int j=0;j<types.length;j++){Class<?> type=types[j];if(type.isInstance(network))args[j]=network;else if(type==long.class)args[j]=1L;else if(type==int.class)args[j]=0;else if(type==String.class)args[j]="";else if(type.getName().endsWith("LatLng"))args[j]=type.getConstructor(double.class,double.class).newInstance(50.0,21.0);}
-   Object bus=constructor.newInstance(args);field(bus,"c").set(bus,"102");field(bus,"d").set(bus,"city-waw");field(bus,"u").set(bus,"A");
+   Object bus=constructor.newInstance(args);field(bus,"a").setLong(bus,-102L);field(bus,"c").set(bus,"102");field(bus,"d").set(bus,"city-waw");field(bus,"u").set(bus,"A");
    Method filter=helper.getMethod("filterVehicles",java.util.List.class,Context.class);
    if(((java.util.List<?>)filter.invoke(null,java.util.Arrays.asList(bus),ctx)).size()!=1)throw new AssertionError("selected Warszawa102 hidden");
    field(bus,"d").set(bus,"city-krk");if(((java.util.List<?>)filter.invoke(null,java.util.Arrays.asList(bus),ctx)).size()!=0)throw new AssertionError("Krakow102 leaked");
+   Object transport=cl.loadClass("g4.e").getMethod("u",Context.class).invoke(null,ctx);Object oldBase=field(transport,"c").get(transport);field(transport,"c").set(transport,"http://matixi.pl:8790/mymonis/wszystko/SchedulesService.svc");
+   ctx.getSharedPreferences("monis.map.lines",0).edit().putStringSet("selected",new java.util.HashSet<String>(java.util.Arrays.asList("Dębica\tA\t1"))).commit();
+   field(bus,"a").setLong(bus,55L);field(bus,"c").set(bus,"1");field(bus,"d").set(bus,"unknown-old-rj");field(bus,"u").set(bus,"A");
+   if(((java.util.List<?>)filter.invoke(null,java.util.Arrays.asList(bus),ctx)).size()!=1)throw new AssertionError("old MKS RJ GPS hidden");
+   field(bus,"c").set(bus,"2");if(((java.util.List<?>)filter.invoke(null,java.util.Arrays.asList(bus),ctx)).size()!=0)throw new AssertionError("wrong MKS line visible");
+   field(bus,"a").setLong(bus,-56L);field(bus,"c").set(bus,"1");field(bus,"d").set(bus,"city-tram1");field(bus,"u").set(bus,"T");if(((java.util.List<?>)filter.invoke(null,java.util.Arrays.asList(bus),ctx)).size()!=0)throw new AssertionError("Warszawa tram1 leaked into Debica1");
+   field(transport,"c").set(transport,oldBase);
    android.widget.CheckBox all=(android.widget.CheckBox)adapter.getView(0,null,list);all.setChecked(true);if(((java.util.List<?>)filter.invoke(null,java.util.Arrays.asList(bus),ctx)).size()!=1)throw new AssertionError("all lines not restored");
    Object storageObj=cl.loadClass("f4.c").getMethod("p").invoke(null);activity.getIntent().putExtra("srgSectionCity","Warszawa");
    java.util.List<?> directions=(java.util.List<?>)helper.getMethod("directions",android.app.Activity.class,Object.class,String.class,boolean.class).invoke(null,activity,storageObj,"102",true);if(directions.size()!=1)throw new AssertionError("city directions mixed");

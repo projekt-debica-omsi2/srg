@@ -51,6 +51,23 @@ class CombinedTests(unittest.TestCase):
   with patch('combined_compat.MKS.get',return_value=raw) as fetch:
    result=api.handle('GetRouteVariantWithTransitPoints',{'nIdKursu':'74','cRoute':'14','cRouteVariant':'new','nIdPodm':'0'})
    args=fetch.call_args.args[1];self.assertEqual(args['nIdKursu'],'74');self.assertEqual(args['cRouteVariant'],'');self.assertEqual(args['cRoute'],'');self.assertEqual(args['nIdPodm'],'-1');self.assertEqual(result[1],raw)
+ def test_unfiltered_map_includes_mks_positions_from_unknown_timetables(self):
+  api=Combined(PassengerApp())
+  with patch('combined_compat.MKS.get',return_value=b'<VL><V id="55" nb="55" nr="1" wt="old-rj"/><V id="59" nb="59" nr="" wt=""/></VL>') as fetch,patch.object(api.monis,'vehicles',return_value='<VL/>'):
+   root=ET.fromstring(api.handle('GetVehicles',{})[1]);self.assertEqual([v.get('nb') for v in root],['55','59']);fetch.assert_called_once()
+ def test_shared_city_line_is_requested_from_both_sources(self):
+  api=Combined(PassengerApp());api.app._extraLineNames={'1','102'}
+  with patch('combined_compat.MKS.get',return_value=b'<VL><V nb="55" nr="1" wt="old-rj"/></VL>') as fetch,patch.object(api.monis,'vehicles',return_value='<VL/>') as own:
+   api.handle('GetVehicles',{'cRouteLst':'1','cDirLst':'2','cTrackLst':'new-track'})
+   self.assertEqual(fetch.call_args.args[1]['cRouteLst'],'1');self.assertEqual(fetch.call_args.args[1]['cDirLst'],'');self.assertEqual(own.call_args.args[0]['cRouteLst'],'1');self.assertEqual(own.call_args.args[0]['cDirLst'],'')
+ def test_own_only_route_does_not_fetch_all_mks(self):
+  api=Combined(PassengerApp());api.app._extraLineNames={'102'}
+  with patch('combined_compat.MKS.get') as fetch,patch.object(api.monis,'vehicles',return_value='<VL/>'):
+   api.handle('GetVehicles',{'cRouteLst':'102','cDirLst':'MONIS:foreign-city'});fetch.assert_not_called()
+ def test_mks_only_route_does_not_fetch_unfiltered_own_controllers(self):
+  api=Combined(PassengerApp());api.app._extraLineNames=set()
+  with patch('combined_compat.MKS.get',return_value=b'<VL><V nb="52" nr="2" wt="old-rj"/></VL>'),patch.object(api.monis,'vehicles') as own:
+   root=ET.fromstring(api.handle('GetVehicles',{'cRouteLst':'2'})[1]);own.assert_not_called();self.assertEqual(root[0].get('nb'),'52')
  def test_schedule_and_version(self):
   api=Combined(PassengerApp());self.assertEqual(api.handle('CompareScheduleFile',{'nIdWersja':str(api.info['version']),'nGeneracja':'1'})[1],'<int>1</int>');self.assertEqual(api.handle('GetScheduleFile',{})[1][:2],b'\x1f\x8b')
  def test_mks_next_day_date_is_not_shifted_twice(self):

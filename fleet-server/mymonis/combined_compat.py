@@ -2,6 +2,7 @@
 from pathlib import Path
 from datetime import date,timedelta
 from concurrent.futures import ThreadPoolExecutor,wait
+from contextlib import closing
 import copy,json,sqlite3,time,zlib,threading,urllib.request,urllib.parse,xml.etree.ElementTree as ET
 try:from .mybus_compat import Compat,xml,selected
 except ImportError:from mybus_compat import Compat,xml,selected
@@ -265,21 +266,30 @@ class Combined:
   elif method=='GetVehicles':
    # Each source receives only the selected lines/variants belonging to it.
    mine={k:v for k,v in args.items()};theirs={k:v for k,v in args.items()}
+   mks_lines=getattr(self.app,'_mksVehicleLines',None)
+   if mks_lines is None:
+    with closing(sqlite3.connect('file:'+(self.app.root/'references/mks-current.sqlite').as_posix()+'?mode=ro',uri=True)) as db:
+     mks_lines=self.app._mksVehicleLines={line.strip() for line, in db.execute('SELECT DISTINCT numer FROM kierunki')}
    for field in ('cRouteLst','cDirLst','cTrackLst'):
     # Profil „Wszystko”: linie pociągów, FlixBusa i autobusów KMŁ też należą do tej strony (nie do MKS).
     extra=getattr(self.app,'_extraLineNames',None)
     if extra is None:extra=self.app._extraLineNames={self.monis.line(t) for t in self.app.network.trips if t.get('source')}
-    values=selected(q.get(field));own={x for x in values if x.startswith(('MONIS:','MPK ','PKS ')) or x in {'Dęb.–Gr.','Dęb.–Rz.','Rop.–Brz.','MONIS'} or x in extra}
-    mine[field]=','.join(x.removeprefix('MONIS:') for x in own);theirs[field]=','.join(values-own)
+    values=selected(q.get(field));own={x for x in values if x.startswith(('MONIS:','MPK ','PKS ')) or x in {'Dęb.–Gr.','Dęb.–Rz.','Rop.–Brz.','MONIS'} or (field=='cRouteLst' and x in extra)}
+    mine[field]=','.join(x.removeprefix('MONIS:') for x in own);theirs[field]=','.join((values-own)|({x for x in values if x in mks_lines} if field=='cRouteLst' else set()))
    for field in ('cKrsLst','cIdLst'):
     values=selected(q.get(field));mine[field]=','.join(str(-int(x)-1) for x in values if x.lstrip('-').isdigit() and int(x)<0);theirs[field]=','.join(x for x in values if not x.startswith('-'))
    # A controller can still run an older MKS variant absent from the phone's
    # current timetable. Keep the chosen line, but do not constrain it to only
    # the freshly downloaded variant IDs. MONIS filters remain untouched.
-   if theirs.get('cRouteLst'):
-    theirs['cDirLst']='';theirs['cTrackLst']=''
-   result=self.convert(self.monis.vehicles(mine))
-   if any(theirs.get(k) for k in ('cRouteLst','cDirLst','cTrackLst','cIdLst','cNbLst','cKrsLst')):
+   unfiltered=not any(selected(q.get(k)) for k in ('cRouteLst','cDirLst','cTrackLst','cIdLst','cNbLst','cKrsLst'))
+   request_mks=unfiltered or any(theirs.get(k) for k in ('cRouteLst','cDirLst','cTrackLst','cIdLst','cNbLst','cKrsLst'))
+   request_own=unfiltered or any(mine.get(k) for k in ('cRouteLst','cDirLst','cTrackLst','cIdLst','cNbLst','cKrsLst'))
+   # A map's downloaded direction/track lists cannot describe every older RJ.
+   # Retain line, vehicle and live-course constraints, but never reject live
+   # MKS positions merely because their variant is absent from the phone.
+   theirs['cDirLst']='';theirs['cTrackLst']=''
+   result=self.convert(self.monis.vehicles(mine)) if request_own else ET.Element('VL')
+   if request_mks:
     try:result.extend(list(ET.fromstring(MKS.get(method,theirs))))
     except Exception:pass
    return 'application/xml; charset=utf-8',xml(result)
