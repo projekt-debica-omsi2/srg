@@ -1,6 +1,6 @@
 package pl.matixi.probe;
 import android.app.Instrumentation;import android.os.Bundle;import android.content.Context;import android.graphics.Bitmap;import android.content.SharedPreferences;import java.lang.reflect.*;
-public class NativeProbe extends Instrumentation {
+public class NativeSectionsProbe extends Instrumentation {
  public void onCreate(Bundle b){super.onCreate(b);start();}
  static Field field(Object obj,String name)throws Exception{Class<?> c=obj.getClass();while(c!=null){try{Field f=c.getDeclaredField(name);f.setAccessible(true);return f;}catch(NoSuchFieldException e){c=c.getSuperclass();}}throw new NoSuchFieldException(name);}
  public void onStart(){Bundle result=new Bundle();try{
