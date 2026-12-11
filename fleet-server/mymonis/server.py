@@ -81,6 +81,9 @@ class PassengerApp:
   url=urlparse(h.path)
   if self.base and not (url.path==self.base or url.path.startswith(self.base+'/')):return False
   path=url.path[len(self.base):] or '/';q={k:v[-1] for k,v in parse_qs(url.query).items()};lite=path.startswith('/lite');home=self.base+('/lite' if lite else '/')
+  try:from .schedule_download import handle as download_schedule
+  except ImportError:from schedule_download import handle as download_schedule
+  if download_schedule(self,h,path):return True
   if path=='/regional/sources':
    try:
     try:from .regional_compat import get_app
