@@ -30,6 +30,20 @@ final class IpixelPanel {
             p.setTextSize(7);JSONArray stops=s.optJSONArray("przystanki");StringBuilder route=new StringBuilder();String previous="";
             if(stops!=null)for(int i=Math.max(0,s.optInt("aktualnyIndeks"));i<stops.length();i++){JSONObject stop=stops.optJSONObject(i);if(stop==null)continue;String name=stop.optString("ulica");if(name.isEmpty())name=stop.optString("nazwa");if(!name.isEmpty()&&!name.equals(previous)){if(route.length()>0)route.append(" - ");route.append(name);previous=name;}}
             ticker(c,p,upper(route.toString()),8,8,scroll,elapsed,speed);
+        }else if(kind.equals("stop")){
+            IpixelFont.banner(c,p,text);
+        }else if(kind.equals("departure")){
+            IpixelFont.draw(c,p,"ODJAZD ZA",0,0,1);
+            long minutes=Long.parseLong(text);
+            String unit=minutes==1?"MINUTA":"MINUT";
+            int unitX=64-IpixelFont.width(unit)+1;
+            IpixelFont.draw(c,p,unit,unitX,8,1);
+            int digitWidth=Math.min(2,Math.max(1,(unitX-2)/(4*text.length())));
+            c.save();
+            c.translate(unitX-2-(4*text.length()-1)*digitWidth,7);
+            c.scale(digitWidth,9f/7);
+            IpixelFont.compact(c,p,text,0,0,1);
+            c.restore();
         }else if(kind.equals("year")){
             int width=IpixelFont.width(text)*2;int x=64-(int)(elapsed/1000f*Math.max(speed,(width+76)/30.0))%(width+76);
             IpixelFont.draw(c,p,text,x,0,2);

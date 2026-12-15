@@ -13,11 +13,17 @@ final class LedCycle {
   if(!signature.equals(key)||now<started){key=signature;started=now;adCycle=Long.MIN_VALUE;adText="";}
   boolean adSelected=false;String type="clock",text="";JSONObject manual=s.optJSONObject("lcdManual");
   boolean active=s.optBoolean("kursAktywny")&&!s.optString("kursId").isEmpty();
+  long departure=s.optLong("courseDepartureAt",0);
+  JSONObject layover=s.optJSONObject("layover");
+  if(layover!=null&&now>=layover.optLong("from",Long.MAX_VALUE)&&now<layover.optLong("until"))
+   departure=layover.optLong("until");
+  long minutes=active&&departure>now?(departure-now-1)/60000+1:0;
   boolean valid=active&&manual!=null&&manual.optLong("expiresAt")>now
    &&manual.optString("courseKey",s.optString("kursId")).equals(s.optString("kursId"))
    &&manual.optInt("anchorIndex",s.optInt("aktualnyIndeks"))==s.optInt("aktualnyIndeks")
    &&Arrays.asList("next","current").contains(manual.optString("type"));
   if(valid){type=manual.optString("type");text=manual.optString("name");started=now;}
+  else if(minutes>0){type="departure";started=now;}
   else if(active&&s.optBoolean("additional"))type="route";
   else if(active&&config!=null){
    JSONArray steps=config.optJSONArray("steps");List<JSONObject> enabled=new ArrayList<>();long total=0;
@@ -26,15 +32,16 @@ final class LedCycle {
    if(adsEnabled&&elapsed>=normal){type="advert";selectAd(ads,(now-started)/span);adSelected=true;}
    else for(JSONObject step:enabled){long ms=step.optInt("seconds")*1000L;if(elapsed<ms){type=step.optString("type");break;}elapsed-=ms;}
   }
-  if(!valid&&adsEnabled&&(!active||s.optBoolean("additional")||config==null)&&(now-started)%20000>=10000){type="advert";selectAd(ads,(now-started)/20000);adSelected=true;}
+  if(minutes==0&&!valid&&adsEnabled&&(!active||s.optBoolean("additional")||config==null)&&(now-started)%20000>=10000){type="advert";selectAd(ads,(now-started)/20000);adSelected=true;}
   if(type.equals("transfers"))type="clock";
   if(type.equals("clock"))text=new SimpleDateFormat("HH:mm",Locale.ROOT).format(new Date(now));
+  else if(type.equals("departure"))text=Long.toString(minutes);
   else if(type.equals("next")||type.equals("current")){if(!valid){JSONObject stop=s.optJSONObject(type.equals("next")?"nastepny":"aktualny");text=stop==null?"":stop.optString("nazwa");}text=(type.equals("next")?"NASTĘPNY PRZYSTANEK: ":"PRZYSTANEK: ")+text;}
   else if(type.equals("advert")){if(!adSelected)selectAd(ads==null?new JSONObject():ads,(now-started)/10000);text=adText;}
   else if(type.equals("namedays"))text=String.join("  ",DisplayCalendar.names(now));
   else if(type.equals("year"))text=DisplayCalendar.year(now);
   else text=s.optString("kierunek");
-  s.put("ledKind",type).put("ledText",text).put("ledScroll",type.equals("year")||type.equals("advert")||(!type.equals("clock")&&(config==null||config.optBoolean("scrollEnabled",true))));
+  s.put("ledKind",type).put("ledText",text).put("ledScroll",type.equals("year")||type.equals("advert")||(!type.equals("departure")&&!type.equals("clock")&&(config==null||config.optBoolean("scrollEnabled",true))));
   return s;
  }
  private void selectAd(JSONObject ads,long index){

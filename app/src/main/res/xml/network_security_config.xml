@@ -2,6 +2,10 @@
 <network-security-config>
     <!-- Optional user-started radio streams can use HTTP as well as HTTPS. -->
     <base-config cleartextTrafficPermitted="true" />
+    <domain-config>
+        <domain>matixi.pl</domain>
+        <trust-anchors><certificates src="system"/><certificates src="@raw/srg_fleet_tls"/></trust-anchors>
+    </domain-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">127.0.0.1</domain>
         <domain includeSubdomains="false">rj.mks.debica.pl</domain>

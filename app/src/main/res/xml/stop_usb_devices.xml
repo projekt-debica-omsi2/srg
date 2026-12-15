@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CP2102 w module STOP: 10C4:EA60. Sam układ nie dowodzi, że to moduł; rozstrzygają ramki SRGSTOP. -->
+    <usb-device vendor-id="4292" product-id="60000" />
+</resources>

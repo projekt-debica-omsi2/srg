@@ -133,6 +133,7 @@ final class LocalPanelServer {
                 android.content.SharedPreferences led = context.getSharedPreferences("ipixel", Context.MODE_PRIVATE);
                 JSONObject payload = new JSONObject(state);
                 payload.put("updatedAt", lastPublish);
+                payload.put("stopRequest", StopUsbLink.get(context).passengerState());
                 payload.put("ledAds", new JSONObject().put("enabled", led.getBoolean("adsEnabled", false))
                     .put("texts", new JSONArray(led.getString("adsJson", "[\"Życzymy miłej podróży\"]"))));
                 String json = payload.toString();

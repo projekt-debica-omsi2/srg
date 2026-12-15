@@ -7,7 +7,9 @@ const logKey='srgOmsiEvents';
 let events;try{events=JSON.parse(localStorage.getItem(logKey)||'[]')}catch(_){events=[]}
 function log(event){events.push({time:new Date().toISOString(),event});events=events.slice(-500);localStorage.setItem(logKey,JSON.stringify(events));}
 const style=document.createElement('style');style.textContent=`
-body.omsi-mode #omsiCourse .dest,body.omsi-mode #omsiCourse .bar{background:linear-gradient(#258ce0,#124f91)!important;border-color:#4cafff!important}body.omsi-mode #omsiCourse .controls button{background:linear-gradient(#185e9b,#103859)!important;border-color:#4cafff!important}body.omsi-mode #omsiCourse .logout{background:linear-gradient(#258ce0,#124f91)!important}.omsiClockGroup{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;font-family:monospace;letter-spacing:.08em;white-space:nowrap}.omsiRealClock{font:12px system-ui;letter-spacing:0;color:#a9c7e4}.omsiCameraDuty{display:grid;grid-template-columns:minmax(80px,.6fr) repeat(2,minmax(0,1fr));gap:8px;flex-shrink:0}.omsiCameraDuty>div{background:#10314e;border:1px solid #307ab0;padding:8px;min-width:0}.omsiCameraDuty small{display:block;font-size:12px;color:#b9d9f5;margin-bottom:5px}.omsiCameraDuty b{display:block;font-size:18px;overflow-wrap:anywhere}.omsiCameraDuty .deviation{font-size:26px;white-space:nowrap}.omsiCameraNav{display:flex;align-items:center;justify-content:center;gap:18px}.omsiPanel [hidden]{display:none!important}.omsiPanel{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}.omsiPanel label{display:flex;flex-direction:column;gap:6px}.omsiPanel input,.omsiPanel select,.omsiPanel button{font:inherit;padding:12px;min-height:44px;color:#fff;background:#123d65;border:1px solid #4099e0;border-radius:5px}.omsiPanel p{margin:0;line-height:1.4}.omsiPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.omsiNumbers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.omsiNumber{background:#10314e;padding:16px;border:1px solid #307ab0}.omsiNumber b{display:block;font-size:26px;margin-top:8px}.omsiBlack{flex:1;min-height:120px;background:#000;border:1px solid #555}.omsiPanel .omsiWarning{color:#f5d279}
+body.omsi-mode #omsiCourse .dest,body.omsi-mode #omsiCourse .bar{background:linear-gradient(#258ce0,#124f91)!important;border-color:#4cafff!important}body.omsi-mode #omsiCourse .controls button{background:linear-gradient(#185e9b,#103859)!important;border-color:#4cafff!important}body.omsi-mode #omsiCourse .logout{background:linear-gradient(#258ce0,#124f91)!important}.omsiClockGroup{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;font-family:monospace;letter-spacing:.08em;white-space:nowrap}.omsiRealClock{font:12px system-ui;letter-spacing:0;color:#a9c7e4}body.omsi-mode #omsiCameras{--camBorder:#4cafff;--camPanelBorder:#307ab0;--camPanel:#10314e;--camButtonBorder:#4cafff;--camButton:linear-gradient(#258ce0,#124f91);--camButtonText:#fff}
+#omsiCameraStatus{margin:0;color:#b9d9f5;font-size:12px}
+.omsiPanel [hidden]{display:none!important}.omsiPanel{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}.omsiPanel label{display:flex;flex-direction:column;gap:6px}.omsiPanel input,.omsiPanel select,.omsiPanel button{font:inherit;padding:12px;min-height:44px;color:#fff;background:#123d65;border:1px solid #4099e0;border-radius:5px}.omsiPanel p{margin:0;line-height:1.4}.omsiPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.omsiNumbers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.omsiNumber{background:#10314e;padding:16px;border:1px solid #307ab0}.omsiNumber b{display:block;font-size:26px;margin-top:8px}.omsiBlack{flex:1;min-height:120px;background:#000;border:1px solid #555}.omsiPanel .omsiWarning{color:#f5d279}
 `;document.head.append(style);
 const main=$('main.content');main.insertAdjacentHTML('beforeend',`
 <section id="omsiSettings" class="view"><div class="top">OMSI 2</div><div class="omsiPanel">
@@ -20,7 +22,17 @@ const main=$('main.content');main.insertAdjacentHTML('beforeend',`
 <button id="omsiShowLive">Dane z gry</button><button id="omsiShowLogs">Historia połączeń</button><button id="omsiBack">Wróć</button>
 </div></section>
 <section id="omsiLive" class="view"><div class="top">OMSI 2 · DANE Z GRY</div><div class="omsiPanel"><p id="omsiLiveStatus">Brak połączenia</p><div class="omsiNumbers"><div class="omsiNumber">Prędkość (km/h)<b id="omsiSpeed">—</b></div><div class="omsiNumber">Kod linii IBIS (surowy)<b id="omsiLine">—</b></div><div class="omsiNumber">Kod trasy IBIS<b id="omsiRoute">—</b></div><div class="omsiNumber">Kod kierunku IBIS<b id="omsiDestination">—</b></div></div><p class="omsiWarning">Dane kursu pochodzą z gry. Brakujące wartości są oznaczone kreską. Zwykłe kursówki pozostają zapisane.</p><button id="omsiLiveBack">Ustawienia OMSI</button></div></section>
-<section id="omsiCameras" class="view"><div class="top">OMSI 2 · KAMERA / LUSTERKO</div><div class="omsiPanel"><div class="omsiCameraNav"><button id="omsiCameraPrev">◀</button><span id="omsiCameraPage">Strona 1/1</span><button id="omsiCameraNext">▶</button></div><div class="cameraGrid" id="omsiCameraGrid"></div><div class="omsiCameraDuty"><div><small>ODCHYŁKA</small><b id="omsiCameraDelay" class="deviation">---------</b></div><div><small id="omsiCameraStopLabel">NASTĘPNY PRZYSTANEK</small><b id="omsiCameraStop">---------</b></div><div><small>NASTĘPNY PO NIM</small><b id="omsiCameraFollowing">---------</b></div></div><p id="omsiCameraStatus" role="status">Oczekiwanie na niezależny obraz z gry</p><button id="omsiCameraBack">Wróć</button></div></section>
+<section id="omsiCameras" class="view cameraView">
+<div class="cameraGrid" id="omsiCameraGrid" aria-label="Kamery OMSI"></div>
+<div class="camCourse"><div class="camCourseDetails">
+<div class="camDatum"><small>Kierunek</small><b id="omsiCameraDirection">—</b></div>
+<div class="camDatum"><small>Zadanie</small><b id="omsiCameraTask">—</b></div>
+<div class="camDatum full"><small id="omsiCameraStopLabel">Przystanek</small><b id="omsiCameraStop">—</b></div>
+</div><div class="camFooter">
+<div class="camPages"><button id="omsiCameraPrev" aria-label="Poprzednia strona kamer">◀</button><span id="omsiCameraPage">1 / 1</span><button id="omsiCameraNext" aria-label="Następna strona kamer">▶</button></div>
+<div class="camDatum camDeparture"><small>Odchyłka</small><b id="omsiCameraDelay">—</b></div>
+<time id="omsiCameraClock" class="camClock">—</time><button id="omsiCameraBack">Zamknij</button>
+</div><p id="omsiCameraStatus" role="status"></p></div></section>
 <section id="omsiLogs" class="view"><div class="top">OMSI 2 · HISTORIA</div><div class="omsiPanel"><p>Historia kontaktu z mostkiem. Utrata kontaktu nie oznacza pewnego zakończenia gry. Pełne logi komputera: %LOCALAPPDATA%\\SRG-OMSI.</p><pre id="omsiLogText"></pre><button id="omsiLogsBack">Wróć</button></div></section>`);
 const tile=document.createElement('button');tile.className='settingTile';tile.innerHTML='<b>OMSI 2</b><span>Połączenie z grą</span>';tile.onclick=()=>app.go('omsiSettings');$('.settingsTiles').append(tile);
 const courseView=$('#course').cloneNode(true);courseView.id='omsiCourse';courseView.classList.remove('active','extraCourse');
@@ -68,27 +80,40 @@ function renderPicker(){
 }
 let cameraRequest=null,cameraAt=0,cameraPage=0,cameraPages=1,cameraTiles=new Map();
 const cameraGrid=$('#omsiCameraGrid');
-function clearCamera(text){for(const tile of cameraTiles.values()){tile.img.hidden=true;tile.img.removeAttribute('src');tile.note.hidden=false;tile.note.textContent=text;}$('#omsiCameraStatus').textContent=text;}
+const cameraResourceError='Could not read from resource. code: 2';
+function emptyCameraSlot(){
+ const tile=document.createElement('div'),note=document.createElement('div');
+ tile.className='cam';note.className='camEmpty';note.textContent=cameraResourceError;
+ tile.append(note);return tile;
+}
+function fillCameraGrid(){
+ while(cameraGrid.childElementCount<4)cameraGrid.append(emptyCameraSlot());
+}
+function clearCamera(text){
+ fillCameraGrid();
+ for(const tile of cameraTiles.values()){tile.img.hidden=true;tile.img.removeAttribute('src');tile.note.hidden=false;tile.note.textContent=cameraResourceError;tile.note.title=text;}
+ $('#omsiCameraStatus').textContent=text;
+}
 function changeCameraPage(delta){cameraPage=Math.max(0,Math.min(cameraPages-1,cameraPage+delta));cameraRequest=null;cameraTiles.clear();cameraGrid.replaceChildren();$('#omsiCameraPage').textContent=`Strona ${cameraPage+1}/${cameraPages}`;}
 $('#omsiCameraPrev').onclick=()=>changeCameraPage(-1);$('#omsiCameraNext').onclick=()=>changeCameraPage(1);
 window.SRGOmsiCameraResult=(id,result)=>{
  if(id!==cameraRequest)return;cameraRequest=null;
  if(!enabled||app.state.view!=='omsiCameras')return;
  const data=result.ok?result.data:null;
- if(!data){clearCamera('Brak połączenia z kamerami');return;}
+ if(!data){clearCamera('Brak połączenia z kamerami OMSI');return;}
  if(Number.isInteger(data.page)&&data.page!==cameraPage){cameraPage=data.page;cameraTiles.clear();cameraGrid.replaceChildren();}
  cameraPages=Math.max(1,Number(data.pages)||1);if(cameraPage>=cameraPages){cameraPage=cameraPages-1;cameraTiles.clear();cameraGrid.replaceChildren();return;}
  $('#omsiCameraPage').textContent=`Strona ${cameraPage+1}/${cameraPages} · kamer: ${data.total||0}`;
  $('#omsiCameraPrev').disabled=cameraPage===0;$('#omsiCameraNext').disabled=cameraPage>=cameraPages-1;
  const feeds=Array.isArray(data.feeds)?data.feeds.slice(0,4):[];
  const wanted=feeds.map(f=>f.channel).join(',');
- if(wanted!==[...cameraTiles.keys()].join(',')){cameraTiles.clear();cameraGrid.replaceChildren();for(const feed of feeds){const tile=document.createElement('div');tile.className='cam';tile.style.cssText='display:flex;align-items:center;justify-content:center;min-height:0';const label=document.createElement('div');label.className='camLabel';label.textContent=feed.label;const img=document.createElement('img');img.hidden=true;img.alt=feed.label;img.style.cssText='max-width:100%;max-height:100%;object-fit:contain';const note=document.createElement('div');note.className='camEmpty';note.textContent='Oczekiwanie na obraz';tile.append(img,label,note);cameraGrid.append(tile);cameraTiles.set(feed.channel,{img,note,seen:0});}}
- for(const frame of data.frames||[]){const tile=cameraTiles.get(frame.channel);if(!tile)continue;if(frame.image?.startsWith('data:image/jpeg;base64,')){tile.img.src=frame.image;tile.img.hidden=false;tile.note.hidden=true;tile.seen=Date.now();}else{tile.img.hidden=true;tile.img.removeAttribute('src');tile.note.hidden=false;tile.note.textContent=frame.error||'Brak świeżego obrazu';}}
+ if(wanted!==[...cameraTiles.keys()].join(',')||cameraGrid.childElementCount===0){cameraTiles.clear();cameraGrid.replaceChildren();for(const feed of feeds){const tile=document.createElement('div');tile.className='cam';tile.style.cssText='display:flex;align-items:center;justify-content:center;min-height:0';const label=document.createElement('div');label.className='camLabel';label.textContent=feed.label;const img=document.createElement('img');img.hidden=true;img.alt=feed.label;img.style.cssText='max-width:100%;max-height:100%;object-fit:contain';const note=document.createElement('div');note.className='camEmpty';note.textContent='Oczekiwanie na obraz';tile.append(img,label,note);cameraGrid.append(tile);cameraTiles.set(feed.channel,{img,note,seen:0});}fillCameraGrid();}
+ for(const frame of data.frames||[]){const tile=cameraTiles.get(frame.channel);if(!tile)continue;if(frame.image?.startsWith('data:image/jpeg;base64,')){tile.img.src=frame.image;tile.img.hidden=false;tile.note.hidden=true;tile.seen=Date.now();}else{tile.img.hidden=true;tile.img.removeAttribute('src');tile.note.hidden=false;tile.note.textContent=cameraResourceError;tile.note.title=frame.error||'Brak świeżego obrazu';}}
  $('#omsiCameraStatus').textContent=data.total?'Niezależny podgląd z gry · cztery kamery na stronę':(data.error||'Oczekiwanie na listę kamer z testowej wersji openOMSI');
 };
 setInterval(()=>{
  if(!enabled||app.state.view!=='omsiCameras'){if(cameraTiles.size){clearCamera('Podgląd zatrzymany');cameraTiles.clear();cameraGrid.replaceChildren();}return;}
- for(const tile of cameraTiles.values())if(tile.seen&&Date.now()-tile.seen>2500){tile.img.hidden=true;tile.img.removeAttribute('src');tile.note.hidden=false;tile.note.textContent='Obraz nieaktualny';}
+ for(const tile of cameraTiles.values())if(tile.seen&&Date.now()-tile.seen>2500){tile.img.hidden=true;tile.img.removeAttribute('src');tile.note.hidden=false;tile.note.textContent=cameraResourceError;tile.note.title='Obraz nieaktualny';}
  if(cameraRequest&&Date.now()-cameraAt<4000)return;
  cameraAt=Date.now();cameraRequest='camera'+(++request);
  window.SRGOmsiNative?.cameraPage?.(config.transport==='usb'?'127.0.0.1':config.host||'',config.token||'',cameraPage,cameraRequest);
@@ -114,12 +139,14 @@ function formatDeviation(seconds,empty='—'){
  return Number.isFinite(seconds)?`${seconds>0?'−':seconds<0?'+':''}${Math.floor(Math.abs(seconds)/60)}:${String(Math.floor(Math.abs(seconds))%60).padStart(2,'0')}`:empty;
 }
 function renderCameraDuty(data){
- const live=Boolean(data?.plugin_running),d=live?data.duty:null,stops=live&&Array.isArray(data.stops)?data.stops:[];
- const stop=d?.next_stop||null,index=stop?stops.findIndex(s=>s.number===stop.number):-1,following=index>=0?stops[index+1]:null;
- $('#omsiCameraDelay').textContent=formatDeviation(d?.delay,'---------');
- $('#omsiCameraStopLabel').textContent=d?.at_stop?'AKTUALNY PRZYSTANEK':'NASTĘPNY PRZYSTANEK';
- $('#omsiCameraStop').textContent=stop?.name||'---------';
- $('#omsiCameraFollowing').textContent=following?.name||'---------';
+ const live=Boolean(data?.plugin_running),d=live?data.duty:null;
+ const stop=d?.at_stop?d.next_stop:d?.previous_stop||d?.next_stop;
+ $('#omsiCameraDelay').textContent=formatDeviation(d?.delay);
+ $('#omsiCameraDirection').textContent=d?.terminus||'—';
+ $('#omsiCameraTask').textContent=d?[d.line,d.tour,d.trip].filter(value=>value!=null).join('/'):'—';
+ $('#omsiCameraStopLabel').textContent=d?.at_stop||d?.previous_stop?'Przystanek':'Następny przystanek';
+ $('#omsiCameraStop').textContent=stop?.name?[clockText(stop.departure??stop.arrival),stop.name].filter(Boolean).join(' '):'—';
+ $('#omsiCameraClock').textContent=live?formatClock24(data.clock):'—';
 }
 function formatClock24(seconds){
  if(!Number.isFinite(seconds))return '—';
@@ -186,7 +213,8 @@ $('#omsiHost').value=config.host||'';$('#omsiToken').value=config.token||'';$('#
 function transportFields(){const usb=$('#omsiTransport').value==='usb';$('#omsiHost').parentElement.hidden=usb;$('#omsiToken').parentElement.hidden=usb;}
 $('#omsiTransport').onchange=transportFields;transportFields();
 $('#omsiSave').onclick=()=>{config={host:$('#omsiHost').value.trim(),token:$('#omsiTransport').value==='usb'?'':$('#omsiToken').value.trim(),transport:$('#omsiTransport').value,enabled:$('#omsiEnabled').value==='on'};localStorage.setItem('srgOmsiConfig',JSON.stringify(config));request++;pending=null;lastGood=0;clearReadings();setEnabled(config.enabled);poll();};
-for(const id of ['omsiLiveBack','omsiLogsBack','omsiCameraBack'])$('#'+id).onclick=()=>app.go('omsiSettings');
+$('#omsiCameraBack').onclick=()=>app.go('omsiCourse');
+for(const id of ['omsiLiveBack','omsiLogsBack'])$('#'+id).onclick=()=>app.go('omsiSettings');
 $('#omsiBack').onclick=()=>app.go('settings');$('#omsiShowLive').onclick=()=>{if(enabled)app.go('omsiCourse');else status('Najpierw włącz tryb OMSI i zapisz.');};
 $('#omsiShowLogs').onclick=()=>{$('#omsiLogText').textContent=JSON.stringify({tablet:events,computer:current?.events||[]},null,2);app.go('omsiLogs');};
 function poll(){if(!enabled)return;if(pending&&Date.now()-pendingAt>6500)pending=null;if(pending)return;if(!window.SRGOmsiNative){status('Połączenie wymaga nowej wersji APK z obsługą OMSI.');return;}pending=String(++request);pendingAt=Date.now();window.SRGOmsiNative.poll(config.transport==='usb'?'127.0.0.1':config.host||'',config.token||'',pending);}

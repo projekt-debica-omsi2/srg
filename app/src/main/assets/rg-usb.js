@@ -1,23 +1,317 @@
 (function(root){
 'use strict';
+const polish = 'ĄĆĘŁŃÓŚŹŻąćęłńóśźż';
+const cp852 = [0xa4,0x8f,0xa8,0x9d,0xe3,0xe0,0x97,0x8d,0xbd,0xa5,0x86,0xa9,0x88,0xe4,0xa2,0x98,0xab,0xbe];
+const mazovia = [0x8f,0x95,0x90,0x9c,0xa5,0xa3,0x98,0xa0,0xa1,0x86,0x8d,0x91,0x92,0xa4,0xa2,0x9e,0xa6,0xa7];
+const rgLetters=codepage=>codepage==='mazovia'?mazovia:cp852;
+const encodings = {
+ 'etl-nul': [0, cp852],
+ 'etl-cr': [13, cp852]
+};
+const isEtl = profile => Object.prototype.hasOwnProperty.call(encodings, profile);
+const hexByte = byte => byte.toString(16).padStart(2,'0').toUpperCase();
+const ascii = text => Array.from(text, ch => ch.charCodeAt(0));
+const utf8Encoder = new TextEncoder();
+const isInterior=profile=>profile==='etlc-interior';
+const isAutomatic=profile=>isEtl(profile)||isInterior(profile);
+function packet(body) {
+ const checksum=body.reduce((sum,byte)=>sum+byte,0)&255;
+ return [255,2,...body,...ascii(hexByte(checksum)),3].map(hexByte).join(' ');
+}
+function encodeRg(value,letters,utf8) {
+ const text=value.normalize('NFC');
+ if(utf8){
+  if(/[\x00-\x1f\x7f]/.test(text))throw Error('Tekst UTF-8 zawiera znak sterujący.');
+  return Array.from(utf8Encoder.encode(text));
+ }
+ return Array.from(text,ch=>{
+  const code=ch.charCodeAt(0);
+  if(code>=32&&code<=126)return code;
+  const index=polish.indexOf(ch);
+  if(index>=0)return letters[index];
+  throw Error('Znak nieobsługiwany przez profil R&G: '+JSON.stringify(ch));
+ });
+}
+function passengerLedText(value,utf8) {
+ const text=String(value??'').normalize('NFC')
+  .replace(/<\s*f\s*\d+\s*>|~#[0-9a-f]{2}/gi,'')
+  .replace(/[\x00-\x1f\x7f_]/g,' ')
+  .replace(/[‐‑‒–—−·]/g,'-').replace(/…/g,'...')
+  .replace(/[‘’]/g,"'").replace(/[„“”]/g,'"');
+ const supported=ch=>/^[\x20-\x7e]$/.test(ch)||polish.includes(ch);
+ return (utf8?text:Array.from(text,ch=>{
+  if(supported(ch))return ch;
+  const plain=ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  return plain&&Array.from(plain).every(supported)?plain:' ';
+ }).join('')).replace(/\s+/g,' ').trim();
+}
+const krgOpcodes={lock:'21',unlock:'20',clock:'01',print:'24'};
+function krgFrame(address,action,payload=''){
+ if(!Number.isInteger(address)||address<0||address>15)throw Error('Adres KRG-6 musi być od 0 do 15.');
+ if(action==='status')return packet(ascii(hexByte(address)));
+ const opcode=krgOpcodes[action];
+ if(!Object.prototype.hasOwnProperty.call(krgOpcodes,action))throw Error('Nieznane polecenie KRG-6.');
+ if(action==='clock'&&!/^\d{12}0$/.test(payload)||action==='print'&&!/^[A-Z0-9 ]{16}$/.test(payload))throw Error('Nieprawidłowe dane kasownika.');
+ if(action==='lock'||action==='unlock')payload='';
+ return packet(ascii(hexByte(address+3)+hexByte(payload.length+2)+opcode+payload));
+}
+function krgClock(date){
+ const pad=n=>String(n).padStart(2,'0');
+ return [date.getFullYear()%100,date.getMonth()+1,date.getDate(),date.getHours(),date.getMinutes(),date.getSeconds()].map(pad).join('')+'0';
+}
+function krgPrint(pattern,date,{stop,vehicle,line}={}){
+ if(pattern.length!==16)throw Error('Wzór musi mieć dokładnie 16 znaków.');
+ const clock=krgClock(date);
+ const digits=(value,size)=>{
+  const text=String(value??'');
+  if(!/^\d+$/.test(text))throw Error('Brakuje liczbowego kodu przystanku, pojazdu lub linii.');
+  return text.padStart(size,'0').slice(-size);
+ };
+ let output='';
+ for(let offset=0;offset<pattern.length;){
+  const token=pattern.slice(offset).match(/^(ggmm|dd|mm|rr|p{2,5}|n{2,3}|lll|[A-Z0-9 ])/);
+  if(!token)throw Error('Nieznany znacznik wzoru na pozycji '+(offset+1)+'.');
+  const part=token[0];
+  if(part==='ggmm')output+=clock.slice(6,10);
+  else if(part==='dd')output+=clock.slice(4,6);
+  else if(part==='mm')output+=clock.slice(2,4);
+  else if(part==='rr')output+=clock.slice(0,2);
+  else if(part[0]==='p')output+=digits(stop,part.length);
+  else if(part[0]==='n')output+=digits(vehicle,part.length);
+  else if(part==='lll')output+=digits(line,part.length);
+  else output+=part;
+  offset+=part.length;
+ }
+ return output;
+}
+function krgResponse(frame,action){
+ const body=frame.slice(0,-2);
+ if(hexByte(ascii(body).reduce((sum,byte)=>sum+byte,0)&255)!==frame.slice(-2).toUpperCase())return null;
+ if(action==='status')return /^00[0-9a-f]{4}/i.test(body)?body.slice(2,6).toUpperCase():null;
+ if(!/^03[0-9a-f]{4}/i.test(body)||body.slice(4,6)!==krgOpcodes[action])return null;
+ return Number.parseInt(body.slice(2,4),16)+4===body.length?'ACK':null;
+}
+function interiorAddresses(value){
+ const addresses=String(value).trim().split(/[ ,;]+/);
+ if(addresses.some(address=>!/^\d{1,3}$/.test(address)||Number(address)<1||Number(address)>252)){
+  throw Error('Podaj adresy ETLC od 1 do 252, oddzielone przecinkami.');
+ }
+ const unique=[...new Set(addresses.map(Number))];
+ if(unique.length>12)throw Error('Podaj maksymalnie 12 adresów ETLC.');
+ return unique;
+}
+function interiorFrame(address,text,utf8,opcode='61',codepage) {
+ if(!Number.isInteger(address)||address<1||address>252)throw Error('Podaj adres tablicy od 1 do 252.');
+ // TabETLC TINF: address + 3, length includes the two ASCII opcode bytes.
+ const payload=encodeRg(text,rgLetters(codepage),utf8&&codepage!=='mazovia');
+ if(payload.length>253)throw Error('Tekst ETLC przekracza 253 bajty.');
+ return packet([...ascii(hexByte(address+3)+hexByte(payload.length+2)+opcode),...payload]);
+}
+function interiorDepartureAt(state,now) {
+ const layover=state.layover;
+ const departure=layover&&now>=layover.from&&now<layover.until?layover.until:Number(state.courseDepartureAt);
+ return state.kursAktywny&&departure>now?departure:null;
+}
+// Dwuwierszowa tablica ETLC, po 19 znaków w wierszu. Polecenie większej czcionki nie jest znane,
+// więc STOP wypełnia oba wiersze.
+function stopFrame(address){
+ const row='STOP   STOP   STOP';
+ return interiorFrame(address,row+'_'+row,false);
+}
+function scrollInteriorRow(value){
+ return Array.from(value.normalize('NFC')).length>19&&!/^~#[0-9a-f]{2}/i.test(value)?'~#FF'+value:value;
+}
+function interiorDisplayFrame(address,state,now,showLine,utf8,departureShownAt=now,codepage) {
+ utf8=utf8&&codepage!=='mazovia';
+ const send=(text,opcode='61',useUtf8=utf8)=>interiorFrame(address,text,useUtf8,opcode,codepage);
+ if(interiorDepartureAt(state,now)){
+  const configured=root.SRGLcdCycle?.normalize(state.lcdConfig).steps||[];
+  const screens=[{type:'clock',seconds:10},...configured.filter(step=>step.seconds>0&&
+   (['route','namedays','year'].includes(step.type)||(step.type==='next'&&state.nastepny)||(step.type==='current'&&state.aktualny)))
+   ];
+  const total=screens.reduce((sum,step)=>sum+10000+step.seconds*1000,0);
+  let elapsed=Math.max(0,now-departureShownAt)%total;
+  for(const step of screens){
+   if(elapsed<10000)break;
+   elapsed-=10000;
+   if(elapsed<step.seconds*1000){
+    const screen=root.SRGLcdLed?.screen(state,step.type,now)||{type:'clock',text:''};
+    state={...state,ledKind:screen.type,ledText:screen.text,courseDepartureAt:null,layover:null};
+    break;
+   }
+   elapsed-=step.seconds*1000;
+  }
+ }
+ const type=state.ledKind==='advert'?(state.kursAktywny?'route':'clock'):state.ledKind;
+ const display={...state,ledKind:type,ledText:state.ledKind==='advert'?'':passengerLedText(state.ledText,utf8)};
+ const text=interiorText(display,now,showLine,utf8);
+ const original4000p=address===116||address===120;
+ const limit=value=>interiorText({ledText:value},now,true,utf8);
+ // TabETLC BUSI uses FF for automatic continuous scrolling above 19 characters.
+ const scrollingRow=scrollInteriorRow;
+ const twoRows=(top,bottom)=>send(limit(top+'_'+bottom));
+ if(text.startsWith('ODJAZD ZA '))return twoRows('ODJAZD ZA',text.slice('ODJAZD ZA '.length));
+ if(type==='clock'){
+  const date=new Date(now);
+  const timeZone='Europe/Warsaw';
+  const time=date.toLocaleTimeString('pl-PL',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const weekday=date.toLocaleDateString('pl-PL',{timeZone,weekday:'long'});
+  const day=date.toLocaleDateString('pl-PL',{timeZone,day:'numeric',month:'long',year:'numeric'});
+  // BUSI clock uses separate hour, weekday and date fields in the 4000P capture.
+  return send(time+'_ '+weekday+'_'+day,'60',false);
+ }
+ if(type==='route'){
+  const streets=(state.przystanki||[]).slice(Math.max(0,state.aktualnyIndeks||0))
+   .map(stop=>passengerLedText(stop.ulica||stop.nazwa,utf8)).filter((street,i,list)=>street&&street!==list[i-1]);
+  const line=showLine?passengerLedText(state.linia,utf8):'';
+  const direction=passengerLedText(state.kierunek,utf8);
+  const streetText=streets.join(' - ');
+  if(original4000p)return send(limit(line+'_'+scrollingRow('->'+direction)+'_'+(streetText?scrollingRow('Trasa: '+streetText):'')),'60');
+  return twoRows(scrollingRow([line,direction].filter(Boolean).join(' ')),scrollingRow(streetText));
+ }
+ if(type==='namedays')return twoRows('IMIENINY:',scrollingRow(text.replace(/^IMIENINY:\s*/i,'')));
+ if(type==='year')return twoRows('',scrollingRow(text||root.SRGCalendar?.get(now)?.text||''));
+ if(type==='next'||type==='current'){
+  const [label,...rest]=text.split(':');
+  if(rest.length){
+   const stop=rest.join(':').trim();
+   if(original4000p)return send(limit('_'+label+':_'+scrollingRow(stop)),'60');
+   return twoRows(label+':',scrollingRow(stop));
+  }
+ }
+ return send(limit(scrollingRow(text)));
+}
+function interiorText(state,now,showLine,utf8=false) {
+ const departure=interiorDepartureAt(state,now);
+ if(departure!==null){
+  const minutes=Math.ceil((departure-now)/60000);
+  const last=minutes%10, lastTwo=minutes%100;
+  const unit=minutes===1?'MINUTA':last>=2&&last<=4&&!(lastTwo>=12&&lastTwo<=14)?'MINUTY':'MINUT';
+  return 'ODJAZD ZA '+minutes+' '+unit;
+ }
+ let text=state.ledText||'';
+ if(state.ledKind==='clock'){
+  const date=new Date(now);
+  return date.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})+' '+date.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ }
+ if(!showLine&&state.ledKind==='route'&&state.linia&&text.startsWith(state.linia+' · '))text=text.slice(state.linia.length+3);
+ const clean=text.replaceAll(String.fromCharCode(92),'/').replace(/ · | — /g,' - ').replace(/[—–]/g,'-').replace(/\s+/g,' ').trim();
+ if(utf8){
+  const normalized=clean.normalize('NFC').replace(/[\x00-\x1f\x7f]/g,' ');
+  if(utf8Encoder.encode(normalized).length<=253)return normalized;
+  let prefix='',bytes=0;
+  for(const ch of normalized){
+   bytes+=utf8Encoder.encode(ch).length;
+   if(bytes>250)break;
+   prefix+=ch;
+  }
+  return prefix+'...';
+ }
+ const supported=Array.from(clean.normalize('NFC'),ch=>/^[\x20-\x7e]$/.test(ch)||polish.includes(ch)?ch:'?').join('');
+ return supported.length>253?supported.slice(0,250)+'...':supported;
+}
+function etlFrames(profile, number, direction, utf8,codepage) {
+ const [separator] = encodings[profile];
+ const letters=rgLetters(codepage);
+ utf8=utf8&&codepage!=='mazovia';
+ function field(key, value) {
+  if(/[\x00-\x1f\x7f]/.test(value))throw Error('Pole R&G zawiera znak sterujący.');
+  const encoded=encodeRg(passengerLedText(value,utf8),letters,utf8);
+  const body = [...ascii(key),separator,...encoded,separator];
+  if (body.length > 255) throw Error('Pole R&G przekracza 255 bajtów.');
+  return packet([...ascii('7E'+hexByte(body.length)),...body]);
+ }
+ // The controller database stores two rows as \FIRST\SECOND.
+ const rows = direction.split(/[\\/]/);
+ if (rows[0]==='' && rows.length>1) rows.shift();
+ if (rows.length>2 || (rows.length===2 && rows.some(row=>!row.trim()))) throw Error('Podaj jeden albo dwa wiersze kierunku.');
+ return [packet(ascii('7F020A')), field('Linia',number),
+  ...(rows.length===2 ? [field('KierL1',rows[0].trim()),field('KierL2',rows[1].trim())] : [field('Kier',rows[0].trim())]),
+  packet(ascii('7F0208'))];
+}
+function regionalCarrier(course,variant){
+ if(course?.extra)return '';
+ const label=[course?.operator,course?.routeLine,course?.task,variant?.line].filter(Boolean).join(' ').toUpperCase();
+ if(/(?:BĄK|BAK)/.test(label))return 'bak';
+ if(/MONIS/.test(label)||/^(?:S-24!?|S-25|S-27|B)$/.test(course?.task||''))return 'monis';
+ return '';
+}
+function exteriorDirection(direction,carrier){
+ if(!carrier)return direction;
+ const value=direction.trim().toLocaleUpperCase('pl-PL');
+ const separator=String.fromCharCode(92);
+ const plain=value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/Ł/g,'L');
+ if(/^GRUDNA(?:\b|[\\/])/.test(plain))return 'GRUDNA';
+ if(/^DEBICA\b/.test(plain))return carrier==='bak'&&/\bGLOWACKIEGO\s+POCZTA\b/.test(plain)?
+  'DĘBICA'+separator+'GŁOWACKIEGO POCZTA':'DĘBICA';
+ if(/^RZESZOW\b/.test(plain))return /\bLOKALNY\b/.test(plain)?'RZESZÓW'+separator+'DWORZEC LOKALNY':'RZESZÓW';
+ if(/^BRZEZINY\b/.test(plain))return 'BRZEZINY';
+ if(/^PILZNO\b/.test(plain))return 'PILZNO';
+ if(/^ROPCZYCE\b/.test(plain)){
+  if(/\bDWORZEC\b/.test(plain))return 'ROPCZYCE'+separator+'DWORZEC AUTOBUSOWY';
+  return value.replace(/^ROPCZYCE\s+/, 'ROPCZYCE'+separator);
+ }
+ if(/^BACZALKA\b/.test(plain)){
+  if(carrier==='bak'&&/\bSKRZYZOWANIE\b/.test(plain))return 'BĄCZAŁKA'+separator+'SKRZYŻOWANIE';
+  return 'BĄCZAŁKA';
+ }
+ if(carrier==='bak'&&!/[\\/]/.test(value))return value.replace(/\s+(?=(?:DWORZEC|SKRZYŻOWANIE|SZKOŁA|PĘTLA|KOŚCIÓŁ|ZAJEZDNIA)\b)/,separator);
+ return value;
+}
+function manualInteriorFrame(address,text,cfg){
+ const rows=text.replaceAll(String.fromCharCode(92),'/').split('_').map(scrollInteriorRow).join('_');
+ const utf8=cfg.utf8&&cfg.interiorCodepage!=='mazovia';
+ return interiorFrame(address,rows,utf8,'61',cfg.interiorCodepage);
+}
 function frames(cfg,text){
+ if(isInterior(cfg.profile))return interiorAddresses(cfg.address).map(address=>manualInteriorFrame(address,text,cfg));
+ if(isEtl(cfg.profile)){
+  const exterior=etlFrames(cfg.profile,cfg.showLine===false?'':(cfg.line||''),text,cfg.utf8,cfg.exteriorCodepage);
+  return cfg.alsoInterior?[...exterior,...interiorAddresses(cfg.address).map(address=>manualInteriorFrame(address,text,cfg))]:exterior;
+ }
  const template=String(cfg.frame||'').trim();if(!template)throw Error('Wpisz udokumentowaną ramkę HEX.');
  let bytes=[];const content=(cfg.font||'')+text;
  if(cfg.profile==='ascii'){if(/[^\x20-\x7e]/.test(content))throw Error('ASCII nie obsługuje polskich liter.');bytes=Array.from(content,c=>c.charCodeAt(0));}
- else bytes=Array.from(new TextEncoder().encode(content));
+ else bytes=Array.from(utf8Encoder.encode(content));
  if(cfg.profile!=='hex'&&(!template.includes('{addr}')||!template.includes('{text}')))throw Error('Ramka tekstowa wymaga {addr} i {text}.');
  if(cfg.profile==='hex'&&/[{}]/.test(template))throw Error('Surowe HEX nie przyjmuje znaczników.');
  const hex=bytes.map(x=>x.toString(16).padStart(2,'0')).join(' ');
  return (cfg.profile==='hex'?[null]:[17,18]).map(addr=>{const s=template.replaceAll('{addr}',addr===null?'':addr.toString(16)).replaceAll('{text}',hex).replace(/\s/g,'');if(!s||s.length%2||!/^[\da-f]+$/i.test(s)||s.length>8192)throw Error('Niepoprawna ramka HEX.');return s.match(/../g).join(' ').toUpperCase();});
 }
-if(typeof module!=='undefined')module.exports={frames};if(!root.document)return;
+if(typeof module!=='undefined')module.exports={krgOrder,stopFrame,frames,interiorText,interiorAddresses,interiorDisplayFrame,krgFrame,krgResponse,krgClock,krgPrint,regionalCarrier,exteriorDirection};if(!root.document)return;
 const $=id=>document.getElementById('rg'+id),bridge=root.SRGRgUsb;
+let lcdState=null,krgPending=null,krgVerified=null,krgReadOnConnect=false,krgReadTimer=null,krgScan=null;
+let interiorDepartureKey='',interiorDepartureShownAt=0;
+
+let usbAttempt='',denied='',paused=false,retryAt=0,busUntil=0;
+const lastDisplay=new Map();
+const STOP_MS=5000;
+let stopWanted=0,stopUntil=0;
+function resetDisplay(){lastDisplay.clear();interiorDepartureKey='';}
 let connected=false,verified='',saved={},replayToken=0,replayRunning=false,captureRunning=false,rawMode=false,diagToken=0,diagRunning=false,lastStats={};
 const log=t=>{$('Log').textContent=($('Log').textContent+'\n'+new Date().toLocaleTimeString()+' '+t).slice(-30000);$('Log').scrollTop=$('Log').scrollHeight;};
-function config(){return {profile:$('Profile').value,frame:$('Frame').value,font:$('Font').value,baud:+$('Baud').value,data:+$('Data').value,stop:+$('Stop').value,parity:+$('Parity').value,device:$('Device').value};}
-function signature(c){return JSON.stringify(c);}
+function config(){
+ const state=root.__srg?.state,carrier=regionalCarrier(state?.course,state?.variant);
+ if(!saved.showLineExplicit)$('ShowLine').checked=carrier?false:saved.showLine!==false;
+ if(!saved.utf8Explicit)$('Utf8').checked=isEtl($('Profile').value)?false:saved.utf8===true;
+ return {profile:$('Profile').value,frame:$('Frame').value,font:$('Font').value,baud:+$('Baud').value,data:+$('Data').value,stop:+$('Stop').value,parity:+$('Parity').value,device:$('Device').value,address:$('Address').value,alsoInterior:$('AlsoInterior').checked,utf8:$('Utf8').checked,interiorCodepage:$('InteriorCodepage').value,exteriorCodepage:$('ExteriorCodepage').value,line:$('Line').value,showLine:$('ShowLine').checked,carrier};
+}
+function signature({line,showLine,...profile}){return JSON.stringify(profile);}
 function guard(fn){return ()=>{try{fn();}catch(e){log('BŁĄD: '+e.message);}};}
-function send(c,text){if(!connected||!bridge)throw Error('Najpierw połącz konwerter USB.');frames(c,text).forEach(h=>bridge.send(h));log('Zlecono zapis USB.');}
+function send(c,text){if(!connected||!bridge)throw Error('Najpierw połącz konwerter USB.');if(captureRunning||replayRunning||diagRunning)throw Error('Zakończ diagnostykę przed wysyłaniem na tablicę.');const packets=frames(c,text);
+ if(isAutomatic(c.profile))sendDisplayPackets(c,packets);else packets.forEach(h=>bridge.send(h));
+ log('Zlecono zapis USB.');}
+function sendDisplayPackets(c,packets){
+ let batch='',bytes=0;
+ for(const hex of packets){
+  const size=(hex.length+1)/3;
+  if(batch.length+1+hex.length>12000){bridge.send(batch);batch='';}
+  batch+=(batch?' ':'')+hex;
+  bytes+=size;
+ }
+ if(batch)bridge.send(batch);
+ busUntil=Math.max(busUntil,Date.now())+Math.ceil(bytes*(1+c.data+c.stop+(c.parity?1:0))*1000/c.baud)+25;
+}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
 function captureList(){try{return JSON.parse(localStorage.getItem('srgCapturedExtraLines')||'[]');}catch(e){return [];}}
 
@@ -122,6 +416,13 @@ function initCapture(){
  renderCaptureList();if(bridge)updateStats(bridge.rxStats());
 }
 root.rgUsbCaptureSaved=item=>{
+ if(item.label==='KRG-6 TEST'){
+  $('KrgCapture').textContent='Zapisano TX/RX: '+(item.path||item.file);
+  captureRunning=false;
+  $('CaptureStart').disabled=false;
+  $('CaptureStop').disabled=true;
+  return;
+ }
  const list=captureList();list.unshift(item);try{localStorage.setItem('srgCapturedExtraLines',JSON.stringify(list.slice(0,50)));}catch(e){}
  captureRunning=false;if($('CaptureStart'))$('CaptureStart').disabled=false;if($('CaptureStop'))$('CaptureStop').disabled=true;if($('CaptureStatus'))$('CaptureStatus').textContent='Zapisano: '+(item.path||item.file);renderCaptureList();
 };
@@ -140,10 +441,18 @@ async function startReplay(){
  if(token!==replayToken)return;replayRunning=false;$('ReplayStart').disabled=false;$('ReplayStop').disabled=true;$('ReplayStatus').textContent='Odtwarzanie zakończone.';
 }
 root.rgUsbEvent=(type,msg)=>{
- if(type==='connected')connected=true;if(['error','disconnected'].includes(type)){connected=false;stopAutoDiag();}
+ if(type==='connected'){
+  krgVerified=null;connected=true;resetDisplay();busUntil=0;
+  if(krgReadOnConnect){krgReadOnConnect=false;readKrgFromPanel();}
+  else syncDisplay();
+ }
+ if(type==='attached'||type==='detached'){scan();if(!Array.from($('Device').options).some(o=>o.value===usbAttempt))usbAttempt='';if(!Array.from($('Device').options).some(o=>o.value===denied))denied='';autoConnect();}
+ if(type==='permission_denied'){krgReadOnConnect=false;$('KrgStatus').textContent=msg;denied=usbAttempt;usbAttempt='';$('Status').textContent=msg;}
+ if(['error','disconnected'].includes(type)){krgReadOnConnect=false;if(krgScan)endKrgScan(krgScan,'Połączenie USB przerwane.',false);if(krgPending)finishKrg('Połączenie USB przerwane.');krgVerified=null;connected=false;usbAttempt='';retryAt=Date.now()+3000;stopAutoDiag();}
  if(type==='capture_started'){captureRunning=true;if($('CaptureStatus'))$('CaptureStatus').textContent=msg;}
  if(type==='capture_saved'){captureRunning=false;if($('CaptureStart'))$('CaptureStart').disabled=false;if($('CaptureStop'))$('CaptureStop').disabled=true;if($('CaptureStatus'))$('CaptureStatus').textContent=msg;}
  if(type==='capture_error'&&$('CaptureStatus'))$('CaptureStatus').textContent='BŁĄD: '+msg;
+ if(type==='rx'&&krgPending)readKrg(msg);
  if(type==='rx_stats')updateStats(msg);
  if(type==='diag_config')log('DIAG: '+msg);
  if(type==='diag_error')log('DIAG BŁĄD: '+msg);
@@ -152,19 +461,297 @@ root.rgUsbEvent=(type,msg)=>{
  if(['connected','error','disconnected','info'].includes(type))$('Status').textContent=msg;
  log(type.toUpperCase()+': '+msg);
 };
-function scan(){const old=$('Device').value;$('Device').replaceChildren();if(!bridge){$('Status').textContent='Transport USB dostępny w APK.';return;}for(const d of JSON.parse(bridge.devices())){const o=document.createElement('option');o.value=d.id;o.textContent=d.name;$('Device').appendChild(o);}if([...$('Device').options].some(o=>o.value===old))$('Device').value=old;if(!$('Device').options.length)$('Status').textContent='Nie wykryto obsługiwanego konwertera USB.';}
+function scan(){const old=$('Device').value;$('Device').replaceChildren();if(!bridge){$('Status').textContent='Transport USB dostępny w APK.';return;}for(const d of JSON.parse(bridge.devices())){const o=document.createElement('option');o.value=d.id;o.textContent=d.name+(d.maybeStop?' · możliwy moduł STOP':'');if(d.maybeStop)o.dataset.maybeStop='1';$('Device').appendChild(o);}if([...$('Device').options].some(o=>o.value===old))$('Device').value=old;if(!$('Device').options.length)$('Status').textContent='Nie wykryto obsługiwanego konwertera USB.';}
 try{saved=JSON.parse(localStorage.getItem('srgRgUsb')||'{}');}catch(e){}
-for(const key of['profile','frame','font','baud','data','stop','parity'])if(saved[key]!=null)$(key[0].toUpperCase()+key.slice(1)).value=saved[key];
-$('Scan').onclick=guard(scan);$('Connect').onclick=guard(()=>{if(!bridge||!$('Device').value)throw Error('Brak konwertera USB.');connected=false;const c=config();bridge.connect(+c.device,c.baud,c.data,c.stop,c.parity);});
-$('Disconnect').onclick=()=>{stopAutoDiag();replayToken++;replayRunning=false;captureRunning=false;connected=false;if(bridge)bridge.disconnect();};
-$('Course').onclick=guard(()=>{const a=root.__srg;if(!a?.state.variant)throw Error('Wybierz kurs.');$('Text').value=a.finalDirection(a.state.variant);if($('CaptureName'))$('CaptureName').value=$('Text').value;});
+if(!saved.profile)saved.profile='etl-nul';
+// Include both ETLC targets confirmed on the 4000P capture (wire addresses 77 and 7B).
+const previousInteriorDefaults=['29','26,27,28,29,30'];
+const savedInteriorAddresses=String(saved.address??'29').replace(/\s/g,'');
+if(!saved.addressIncludes4000pDefaults&&previousInteriorDefaults.includes(savedInteriorAddresses))saved.address='26,27,28,29,30,116,120';
+$('ShowLine').checked=saved.showLine!==false;
+$('Utf8').checked=saved.utf8===true;
+$('AlsoInterior').checked=!saved.alsoInteriorExplicit||saved.alsoInterior!==false;
+$('Auto').checked=saved.auto!==false&&isAutomatic(saved.profile);
+for(const key of['profile','frame','font','baud','data','stop','parity','address','interiorCodepage','exteriorCodepage'])if(saved[key]!=null)$(key[0].toUpperCase()+key.slice(1)).value=saved[key];
+$('Scan').onclick=guard(()=>{paused=false;denied='';scan();autoConnect();});$('Connect').onclick=guard(()=>{if(!bridge||!$('Device').value)throw Error('Brak konwertera USB.');paused=false;denied='';connected=false;openUsb(config());});
+$('Disconnect').onclick=()=>{paused=true;usbAttempt='';stopAutoDiag();replayToken++;replayRunning=false;captureRunning=false;connected=false;if(bridge)bridge.disconnect();};
+$('Course').onclick=guard(()=>{const a=root.__srg,c=config();if(!a?.state.variant)throw Error('Wybierz kurs.');const direction=a.finalDirection(a.state.variant);$('Text').value=isEtl(c.profile)?exteriorDirection(direction,c.carrier):direction;$('Line').value=(!c.showLine||a.state.course?.noLine||(a.state.course?.extra&&!a.state.course.showLine))?'':(a.state.variant.line||a.state.course?.line||'1');if($('CaptureName'))$('CaptureName').value=$('Text').value;});
 $('Preview').onclick=guard(()=>log('PODGLĄD:\n'+frames(config(),$('Text').value).join('\n')));$('Send').onclick=guard(()=>send(config(),$('Text').value));
-$('Profile').addEventListener('change',()=>{$('Send').textContent=$('Profile').value==='hex'?'Wyślij surowe HEX jeden raz':'Wyślij test na 17 i 18';});
-$('Send').textContent=$('Profile').value==='hex'?'Wyślij surowe HEX jeden raz':'Wyślij test na 17 i 18';
+function renderProfile(){
+ const profile=$('Profile').value,etl=isEtl(profile),interior=isInterior(profile);
+ $('AlsoInterior').parentElement.hidden=!etl;
+ $('Address').parentElement.hidden=!(interior||etl&&$('AlsoInterior').checked);
+ $('Utf8').parentElement.hidden=!isAutomatic(profile);
+ $('ExteriorCodepage').parentElement.hidden=!etl;
+ $('InteriorCodepage').parentElement.hidden=!(interior||etl&&$('AlsoInterior').checked);
+ $('Line').parentElement.hidden=!etl;
+ $('Line').disabled=!$('ShowLine').checked;
+ $('Frame').parentElement.style.display=etl||interior?'none':'';
+ $('Font').parentElement.style.display=etl||interior?'none':'';
+ $('Send').textContent=etl||interior?'Wyślij na tablicę R&G':profile==='hex'?'Wyślij surowe HEX jeden raz':'Wyślij test na 17 i 18';
+}
+$('Profile').addEventListener('change',renderProfile);
+renderProfile();
+$('ShowLine').onchange=()=>{
+ saved={...saved,showLine:$('ShowLine').checked,showLineExplicit:true};
+ localStorage.setItem('srgRgUsb',JSON.stringify(saved));
+ renderProfile();
+ resetDisplay();
+ syncDisplay();
+};
+$('AlsoInterior').onchange=()=>{
+ saved={...saved,alsoInterior:$('AlsoInterior').checked,alsoInteriorExplicit:true};
+ localStorage.setItem('srgRgUsb',JSON.stringify(saved));
+ renderProfile();
+ resetDisplay();
+ syncDisplay();
+};
+for(const key of ['InteriorCodepage','ExteriorCodepage'])$(key).onchange=()=>{
+ const setting=key[0].toLowerCase()+key.slice(1);
+ saved={...saved,[setting]:$(key).value};
+ localStorage.setItem('srgRgUsb',JSON.stringify(saved));
+ resetDisplay();
+ syncDisplay();
+};
+$('Utf8').onchange=()=>{
+ saved={...saved,utf8:$('Utf8').checked,utf8Explicit:true};
+ localStorage.setItem('srgRgUsb',JSON.stringify(saved));
+ resetDisplay();
+ syncDisplay();
+};
 $('Verified').onchange=()=>{verified=$('Verified').checked?signature(config()):'';};
-for(const key of['Device','Profile','Frame','Font','Baud','Data','Stop','Parity'])$(key).addEventListener('change',()=>{verified='';$('Verified').checked=false;$('Auto').checked=false;if(['Device','Baud','Data','Stop','Parity'].includes(key)&&connected){connected=false;bridge.disconnect();}});
-$('Save').onclick=guard(()=>{const c=config();if($('Auto').checked&&(!$('Verified').checked||verified!==signature(c)||c.profile==='hex'))throw Error('Automatyka wymaga potwierdzonej ramki tekstowej.');localStorage.setItem('srgRgUsb',JSON.stringify(c));});
+for(const key of['Device','Profile','Frame','Font','Baud','Data','Stop','Parity','Address'])$(key).addEventListener('change',()=>{verified='';$('Verified').checked=false;if(!isAutomatic(config().profile))$('Auto').checked=false;if(['Device','Baud','Data','Stop','Parity'].includes(key)&&connected){connected=false;usbAttempt='';bridge.disconnect();}resetDisplay();});
+$('Save').onclick=guard(()=>{
+ const c=config();
+ if(isInterior(c.profile)||(isEtl(c.profile)&&c.alsoInterior))interiorAddresses(c.address);
+ if($('Auto').checked&&!isAutomatic(c.profile)&&(verified!==signature(c)||c.profile==='hex'))throw Error('Własna ramka wymaga potwierdzenia.');
+ localStorage.setItem('srgRgUsb',JSON.stringify(saved={...saved,...c,addressIncludes4000pDefaults:true,alsoInteriorExplicit:true,auto:$('Auto').checked}));
+ autoConnect();
+ syncDisplay();
+});
+function openUsb(c){
+ usbAttempt=c.device;
+ bridge.connect(+c.device,c.baud,c.data,c.stop,c.parity);
+}
+function autoConnect(){
+ if(!bridge||paused||!$('Auto').checked||connected||!isAutomatic(config().profile)||Date.now()<retryAt)return;
+ // Adapter, który może być modułem STOP, otwiera tylko użytkownik.
+ const options=Array.from($('Device').options).filter(o=>!o.dataset.maybeStop);
+ if(options.length!==1)return;
+ if($('Device').value!==options[0].value)$('Device').value=options[0].value;
+ const c=config();
+ if(!c.device||c.device===usbAttempt||c.device===denied)return;
+ openUsb(c);
+}
+function syncDisplay(){
+ const c=config(),now=Date.now();
+ if(!connected||!$('Auto').checked||!isAutomatic(c.profile)||now<busUntil||krgPending||krgScan||krgReadTimer!==null||captureRunning||replayRunning||diagRunning){
+  // Zajęta magistrala: naciśnięcie czeka na wolne miejsce, ale nie dłużej niż 5 s.
+  if(now<stopWanted)setTimeout(syncDisplay,150);
+  return;
+ }
+ const a=root.__srg;
+ if(!a)return;
+ const interior=isInterior(c.profile)||c.alsoInterior;
+ if(now<stopWanted&&interior){stopUntil=now+STOP_MS;setTimeout(syncDisplay,STOP_MS+20);}
+ stopWanted=0;
+ const course=a.state.course,variant=a.state.variant;
+ const targets=[];
+ if(isEtl(c.profile)){
+  const line=c.showLine&&variant&&!course?.noLine&&(!course?.extra||course.showLine)?(variant.line||course?.line||'1'):'';
+  targets.push(['exterior',{...c,line,alsoInterior:false},variant?exteriorDirection(a.finalDirection(variant),c.carrier):'']);
+ }
+ if(interior&&now<stopUntil)targets.push(['interior',c,interiorAddresses(c.address).map(stopFrame)]);
+ else if(lcdState&&interior){
+  const noLine=course?.noLine||(course?.extra&&!course.showLine);
+  try{
+   const departure=interiorDepartureAt(lcdState,now);
+   const key=departure===null?'':JSON.stringify([lcdState.kursId,departure]);
+   if(key!==interiorDepartureKey){interiorDepartureKey=key;interiorDepartureShownAt=now;}
+   const state=lcdState;
+   const packets=interiorAddresses(c.address).map(address=>interiorDisplayFrame(address,state,now,c.showLine&&!noLine,c.utf8,interiorDepartureShownAt,c.interiorCodepage));
+   targets.push(['interior',c,packets]);
+  }catch(error){
+   if(lastDisplay.get('interior')?.error!==error.message)log('AUTO: '+error.message);
+   lastDisplay.set('interior',{error:error.message});
+  }
+ }
+ const packets=[];
+ for(const [target,options,direction] of targets){
+  const key=JSON.stringify([options.profile,options.address,options.utf8,options.exteriorCodepage,options.line,direction]);
+  const last=lastDisplay.get(target);
+  if(last?.key===key&&now-last.at<30000)continue;
+  try{packets.push(...(target==='interior'?direction:frames(options,direction)));}
+  catch(e){if(last?.key!==key)log('AUTO: '+e.message);}
+  lastDisplay.set(target,{key,at:now});
+ }
+ if(packets.length)sendDisplayPackets(c,packets);
+}
+function finishKrg(message,result=null){
+ const done=krgPending.done;
+ clearTimeout(krgPending.timer);
+ krgPending=null;
+ $('KrgStatus').textContent=message;
+ done?.(result);
+}
+function readKrg(hex){
+ const bytes=hex.trim().split(/\s+/).map(value=>Number.parseInt(value,16));
+ krgPending.rx=(krgPending.rx+String.fromCharCode(...bytes)).slice(-2048);
+ for(const match of krgPending.rx.matchAll(/\x02([^\x02\x03]+)\x03/g)){
+  const {action,address}=krgPending;
+  const result=krgResponse(match[1],action);
+  if(result==null)continue;
+  if(action==='status')krgVerified=address;
+  else if(action==='lock'||action==='unlock')root.srgKrgLockChanged?.(action==='lock');
+  const messages={lock:'Kasownik potwierdził blokadę.',unlock:'Kasownik potwierdził odblokowanie.',
+   clock:'Kasownik potwierdził ustawienie daty i czasu.',print:'Kasownik potwierdził dane wydruku.'};
+  finishKrg(action==='status'?'KRG-6 odpowiedział. Kod stanu: '+result:
+   messages[action],result);
+  return;
+ }
+ const end=krgPending.rx.lastIndexOf(String.fromCharCode(3));
+ if(end>=0)krgPending.rx=krgPending.rx.slice(end+1);
+}
+function requestKrg(action,address=$('KrgAddress').valueAsNumber,done=null,payload=''){
+ const hex=krgFrame(address,action,payload);
+ if(!connected||!bridge)throw Error('Najpierw połącz konwerter USB.');
+ if(Date.now()<busUntil||krgPending||krgScan&&!done||captureRunning||replayRunning||diagRunning)throw Error('Poczekaj na zakończenie trwającej transmisji.');
+ if(action!=='status'&&krgVerified!==address)throw Error('Najpierw odczytaj stan kasownika na tym adresie.');
+ if(action==='status')krgVerified=null;
+ if(!done)localStorage.setItem('srgKrgAddress',String(address));
+ $('KrgStatus').textContent='Czekam na odpowiedź kasownika '+address+'…';
+ krgPending={
+  action,address,rx:'',done,
+  timer:setTimeout(()=>{krgVerified=null;finishKrg('Brak poprawnej odpowiedzi. Sprawdź adres i parametry portu.');},done?1000:2500)
+ };
+ bridge.send(hex);
+}
+function endKrgScan(state,message,save=true){
+ if(krgScan!==state)return;
+ krgScan=null;
+ $('KrgCancelScan').disabled=true;
+ if(krgPending?.done)finishKrg(message);
+ if(save&&state.recording)bridge.stopCapture();
+ krgVerified=state.found[0]??null;
+ if(krgVerified!==null){$('KrgAddress').value=krgVerified;localStorage.setItem('srgKrgAddress',String(krgVerified));}
+ $('KrgStatus').textContent=message;
+}
+function krgOrder(preferred){
+ const addresses=Array.from({length:16},(_,i)=>(i+1)%16);
+ return addresses.includes(preferred)?[preferred,...addresses.filter(n=>n!==preferred)]:addresses;
+}
+function scanKrgAddresses(){
+ if(krgScan||krgPending)return;
+ if(!connected){root.srgOpenKrg();return;}
+ if(Date.now()<busUntil||captureRunning||replayRunning||diagRunning){
+  $('KrgStatus').textContent='Poczekaj na zakończenie transmisji.';
+  return;
+ }
+ const state={codes:{},order:krgOrder($('KrgAddress').valueAsNumber),found:[],next:0,deadline:Date.now()+5*60000,recording:!bridge.isCapturing()};
+ krgScan=state;
+ $('KrgCancelScan').disabled=false;
+ if(state.recording){$('KrgCapture').textContent='Zapisuję transmisję testową…';bridge.startCapture('KRG-6 TEST','SRG-KRG');}
+ const step=()=>{
+  if(krgScan!==state)return;
+  if(!connected){endKrgScan(state,'Połączenie USB przerwane.',false);return;}
+  if(Date.now()>=state.deadline){
+   endKrgScan(state,state.found.length?'Wykryte adresy KRG-6: '+state.found.join(', '):'Brak odpowiedzi KRG-6 po pięciu minutach. Sprawdź podłączenie i parametry portu.');
+   return;
+  }
+  if(state.next===16){
+   if(state.found.length){
+    endKrgScan(state,'Połączono z KRG-6 na adresie '+state.found[0]+'. Adres i stan: '+state.found.map(n=>n+' ['+state.codes[n]+']').join(', '));
+    return;
+   }
+   state.next=0;
+  }
+  const address=state.order[state.next++];
+  try{
+   requestKrg('status',address,result=>{
+    if(result===null){setTimeout(step,150);return;}
+    setTimeout(()=>{
+     if(krgScan!==state)return;
+     if(Date.now()>=state.deadline){step();return;}
+     try{requestKrg('status',address,confirmed=>{
+      if(confirmed!==null){
+       state.found.push(address);
+       state.codes[address]=confirmed;
+      }
+      setTimeout(step,150);
+     });}catch(error){abort(error);}
+    },150);
+   });
+   $('KrgStatus').textContent='Skanowanie KRG-6 '+state.next+'/16 · pozostało '+Math.ceil((state.deadline-Date.now())/1000)+' s · wykryte: '+(state.found.join(', ')||'—');
+  }catch(error){abort(error);}
+ };
+ const abort=error=>endKrgScan(state,error.message);
+ step();
+}
+function readKrgFromPanel(){
+ if(krgPending||krgScan)return;
+ const wait=busUntil-Date.now();
+ if(connected&&wait>0){
+  if(krgReadTimer!==null)clearTimeout(krgReadTimer);
+  krgReadTimer=setTimeout(()=>{krgReadTimer=null;readKrgFromPanel();},wait);
+  return;
+ }
+ scanKrgAddresses();
+}
+root.srgOpenKrg=()=>{
+ if(!bridge){$('KrgStatus').textContent='Połączenie USB dostępne w aplikacji Android.';return;}
+ if(connected){readKrgFromPanel();return;}
+ scan();
+ if($('Device').options.length!==1){
+  $('KrgStatus').textContent=$('Device').options.length?'Wybierz konwerter przed odczytem stanu.':'Podłącz konwerter USB–RS-485.';
+  krgReadOnConnect=$('Device').options.length>0;
+  return;
+ }
+ const c=config();
+ krgReadOnConnect=true;
+ $('KrgStatus').textContent='Łączenie z konwerterem…';
+ if(c.device!==usbAttempt){paused=false;denied='';openUsb(c);}
+};
+$('KrgAddress').value=localStorage.getItem('srgKrgAddress')||'1';
+$('KrgScan').onclick=scanKrgAddresses;
+$('KrgCancelScan').onclick=()=>{if(krgScan)endKrgScan(krgScan,'Przerwano szukanie KRG-6.');};
+const printPattern=$('KrgPrintPattern');
+printPattern.value=localStorage.getItem('srgKrgPrintPattern')||printPattern.value;
+printPattern.onchange=()=>localStorage.setItem('srgKrgPrintPattern',printPattern.value);
+function printPreview(){
+ const app=root.__srg?.state,stop=app?.variant?.stops?.[app.routeIndex];
+ return krgPrint(printPattern.value,new Date(),{stop:stop?.sourceStopId??stop?.id,
+  vehicle:JSON.parse(root.SRGFleetNative?.config()||'{}').number||root.document.getElementById('railVehicleNo')?.textContent.match(/\d+/)?.[0],
+  line:app?.variant?.line});
+}
+for(const [id,action] of [
+ ['KrgPrintPreview',()=>{$('KrgStatus').textContent='Wydruk: '+printPreview();}],
+ ['KrgPrintSend',()=>requestKrg('print',undefined,null,printPreview())],
+ ['KrgClock',()=>requestKrg('clock',undefined,null,krgClock(new Date()))]
+]) $(id).onclick=()=>{try{action();}catch(error){$('KrgStatus').textContent=error.message;}};
+for(const [button,action] of [['KrgRead','status'],['KrgLock','lock'],['KrgUnlock','unlock']]){
+ $(button).onclick=()=>{try{requestKrg(action);}catch(e){$('KrgStatus').textContent=e.message;}};
+}
+// Duży STOP na tablicach wewnętrznych; zewnętrzna zachowuje kierunek.
+root.srgRgShowStop=()=>{stopWanted=Date.now()+STOP_MS;syncDisplay();};
+root.srgRgLcdState=state=>{lcdState=state;if(isInterior(config().profile)||config().alsoInterior)syncDisplay();};
 initCapture();initReplay();
-root.addEventListener('srg-course-selected',e=>{if(!$('Auto').checked)return;try{const c=config();if(c.profile==='hex'||verified!==signature(c))throw Error('Profil niepotwierdzony.');send(c,root.SRGExternalText?root.SRGExternalText(e.detail):e.detail.direction);}catch(err){log('AUTO: '+err.message);}});
+root.addEventListener('srg-course-selected',e=>{
+ if(!$('Auto').checked||e.detail.source==='omsi')return;
+ const c=config();
+ if(isAutomatic(c.profile)){syncDisplay();return;}
+ try{
+  if(c.profile==='hex'||verified!==signature(c))throw Error('Profil niepotwierdzony.');
+  send(c,c.showLine&&root.SRGExternalText?root.SRGExternalText(e.detail):e.detail.direction);
+ }catch(err){log('AUTO: '+err.message);}
+});
 scan();
+autoConnect();
+// Poll only the explicitly selected, verified device. Never issue automatic unlocks.
+if(bridge)setInterval(()=>{
+ const address=$('KrgAddress').valueAsNumber;
+ if(!$('KrgMonitor').checked||!connected||krgVerified!==address||krgPending||krgScan||krgReadTimer!==null||
+    captureRunning||replayRunning||diagRunning||Date.now()<busUntil)return;
+ try{requestKrg('status',address);}catch(error){$('KrgStatus').textContent=error.message;}
+},5000);
+if(bridge)setInterval(()=>{if(!connected&&!usbAttempt)scan();autoConnect();syncDisplay();},2000);
 })(typeof window==='undefined'?globalThis:window);

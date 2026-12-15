@@ -63,6 +63,14 @@ final class IpixelFont {
         x=0;
         for(char ch:text.toCharArray()){String pattern=ch>='0'&&ch<='9'?digits[ch-'0']:"000 010 000 010 000";String[] rows=pattern.split(" ");for(int r=0;r<5;r++)for(int col=0;col<3;col++)if(rows[r].charAt(col)=='1')canvas.drawRect(x+col,5+r,x+col+1,6+r,paint);x+=4;}
     }
+    /** Cztery litery na całą matrycę 64x16: każdy punkt znaku to 3x2 diody. */
+    static void banner(Canvas canvas,Paint paint,String text){
+        for(int i=0;i<text.length();i++){
+            canvas.save();canvas.translate(i*16,1);canvas.scale(3,2);
+            draw(canvas,paint,text.substring(i,i+1),0,0,1);
+            canvas.restore();
+        }
+    }
     static void compact(Canvas canvas,Paint paint,String text,int x,int y,int scale){
         String[] digits={"111 101 101 101 101 101 111","010 110 010 010 010 010 111","111 001 001 111 100 100 111","111 001 001 111 001 001 111","101 101 101 111 001 001 001","111 100 100 111 001 001 111","111 100 100 111 101 101 111","111 001 001 010 010 010 010","111 101 101 111 101 101 111","111 101 101 111 001 001 111"};
         for(char ch:text.toCharArray()){String pattern=ch>='0'&&ch<='9'?digits[ch-'0']:ch==':'?"000 010 010 000 010 010 000":ch=='.'?"000 000 000 000 000 000 010":"000 000 000 000 000 000 000";String[] rows=pattern.split(" ");for(int r=0;r<7;r++)for(int col=0;col<3;col++)if(rows[r].charAt(col)=='1')canvas.drawRect(x+col*scale,y+r*scale,x+(col+1)*scale,y+(r+1)*scale,paint);x+=4*scale;}

@@ -74,6 +74,8 @@ function paintConfigured(d){
 let lastStopIndex=-1, stopVisibleUntil=0, lastCourse='';
 function paint(){
  const d=currentState;
+ // Tylko aktualny, potwierdzony stan z ESP32; przy braku danych pas znika.
+ el('stopRequest').hidden=!(d?.stopRequest?.fresh===true&&d.stopRequest.requested===true);
  const scrollKey=JSON.stringify([d?.lcdConfig?.scrollEnabled,d?.lcdConfig?.scrollSpeed]);if(window.srgScrollKey!==scrollKey){window.srgScrollKey=scrollKey;routeSignature='';stopSignature='';transferSignature='';}window.srgScrollConfig=d?.lcdConfig;
  if(!isActive(d)){configuredCycle.reset();configuredMode='';manualScreenSignature='';lastStopIndex=-1;lastCourse='';show('clock');paintLower();return}
  if(d.additional){show('route');setRoute(d);paintLower();return;}

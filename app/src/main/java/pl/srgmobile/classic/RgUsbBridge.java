@@ -27,7 +27,8 @@ public final class RgUsbBridge implements SerialInputOutputManager.Listener {
  private int currentBaud=9600,currentData=8,currentStop=1,currentParity=0;
  private volatile boolean currentDtr=false,currentRts=false;
  private final String permission,callback;
- private static final ConcurrentHashMap<Integer,RgUsbBridge> owners=new ConcurrentHashMap<>();
+ private int pendingId=-1;
+ private final StopUsbLink stopModule;
 
  private boolean capturing=false; private long captureStarted=0L,captureLast=0L;
  private int captureChunks=0,captureBytes=0; private String captureLabel="",captureFolder="SRG-Captures";
@@ -41,12 +42,22 @@ public final class RgUsbBridge implements SerialInputOutputManager.Listener {
 
  private void submit(Runnable task){if(destroyed)return;try{queue.execute(task);}catch(RejectedExecutionException ignored){}}
  private final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
-  if(permission.equals(i.getAction()))emit("info",i.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED,false)?"Zgoda USB udzielona. Naciśnij Połącz ponownie.":"Odmowa dostępu USB");
-  if(UsbManager.ACTION_USB_DEVICE_DETACHED.equals(i.getAction())){UsbDevice d=i.getParcelableExtra(UsbManager.EXTRA_DEVICE);if(d!=null&&d.getDeviceId()==deviceId)disconnect();}
+  if(permission.equals(i.getAction())){
+   UsbDevice d=i.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+   boolean granted=i.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED,false);
+   submit(()->{
+    if(d==null||d.getDeviceId()!=pendingId)return;
+    pendingId=-1;
+    if(granted)connectPort(d.getDeviceId(),currentBaud,currentData,currentStop,currentParity);
+    else emit("permission_denied","Odmowa dostępu USB");
+   });
+  }
+  if(UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(i.getAction()))emit("attached","Wykryto USB");
+  if(UsbManager.ACTION_USB_DEVICE_DETACHED.equals(i.getAction())){UsbDevice d=i.getParcelableExtra(UsbManager.EXTRA_DEVICE);if(d!=null)submit(()->{int id=d.getDeviceId();if(id==pendingId)pendingId=-1;if(id==deviceId){closePort();emit("disconnected","USB rozłączone");}emit("detached","Odłączono USB");});}
  }};
  public RgUsbBridge(Activity a,WebView w){this(a,w,"RG","rgUsbEvent");}
- public RgUsbBridge(Activity a,WebView w,String channel,String event){callback=event;activity=a;web=w;manager=(UsbManager)a.getSystemService(Context.USB_SERVICE);permission=a.getPackageName()+"."+channel+"_USB_PERMISSION";
-  IntentFilter f=new IntentFilter(permission);f.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
+ public RgUsbBridge(Activity a,WebView w,String channel,String event){callback=event;activity=a;web=w;stopModule=StopUsbLink.get(a);manager=(UsbManager)a.getSystemService(Context.USB_SERVICE);permission=a.getPackageName()+"."+channel+"_USB_PERMISSION";
+  IntentFilter f=new IntentFilter(permission);f.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);f.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
   if(Build.VERSION.SDK_INT>=33)a.registerReceiver(receiver,f,Context.RECEIVER_NOT_EXPORTED);else a.registerReceiver(receiver,f);
  }
  private void emit(String type,String message){if(destroyed)return;activity.runOnUiThread(()->{if(!destroyed)web.evaluateJavascript("window."+callback+"&&window."+callback+"("+JSONObject.quote(type)+","+JSONObject.quote(message)+")",null);});}
@@ -55,7 +66,8 @@ public final class RgUsbBridge implements SerialInputOutputManager.Listener {
  @JavascriptInterface public String devices(){
   JSONArray out=new JSONArray();
   try{for(UsbSerialDriver d:UsbSerialProber.getDefaultProber().findAllDrivers(manager)){
-   JSONObject o=new JSONObject();o.put("id",d.getDevice().getDeviceId());o.put("driver",d.getClass().getSimpleName());o.put("vid",d.getDevice().getVendorId());o.put("pid",d.getDevice().getProductId());
+   if(stopModule.isModule(d.getDevice().getDeviceId()))continue;
+   JSONObject o=new JSONObject();o.put("maybeStop",stopModule.mayBeModule(d.getDevice()));o.put("id",d.getDevice().getDeviceId());o.put("driver",d.getClass().getSimpleName());o.put("vid",d.getDevice().getVendorId());o.put("pid",d.getDevice().getProductId());
    o.put("name",d.getClass().getSimpleName()+String.format(" · VID %04X PID %04X · ",d.getDevice().getVendorId(),d.getDevice().getProductId())+d.getDevice().getDeviceName());out.put(o);
   }}catch(Exception e){emit("error",e.toString());}
   return out.toString();
@@ -93,13 +105,17 @@ public final class RgUsbBridge implements SerialInputOutputManager.Listener {
   }
  }
 
- @JavascriptInterface public void connect(int id,int baud,int data,int stop,int parity){submit(()->{
+ @JavascriptInterface public void connect(int id,int baud,int data,int stop,int parity){submit(()->connectPort(id,baud,data,stop,parity));}
+ private void connectPort(int id,int baud,int data,int stop,int parity){
+  if(pendingId==id)return;
+  pendingId=-1;
   closePort();try{
    if(baud<300||baud>1000000||data<5||data>8||(stop!=1&&stop!=2)||parity<0||parity>2)throw new Exception("Nieprawidłowe parametry portu");
    UsbSerialDriver driver=null;for(UsbSerialDriver d:UsbSerialProber.getDefaultProber().findAllDrivers(manager))if(d.getDevice().getDeviceId()==id)driver=d;
    if(driver==null)throw new Exception("Nie znaleziono konwertera USB");
-   if(!manager.hasPermission(driver.getDevice())){PendingIntent pi=PendingIntent.getBroadcast(activity,0,new Intent(permission).setPackage(activity.getPackageName()),PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0));manager.requestPermission(driver.getDevice(),pi);emit("info","Zezwól na dostęp USB, następnie naciśnij Połącz.");return;}
-   if(owners.putIfAbsent(id,this)!=null)throw new Exception("Ten adapter jest już używany przez drugie połączenie.");deviceId=id;
+   if(stopModule.isModule(id))throw new Exception("Ten adapter to moduł STOP ESP32.");
+   if(!manager.hasPermission(driver.getDevice())){PendingIntent pi=PendingIntent.getBroadcast(activity,0,new Intent(permission).setPackage(activity.getPackageName()),PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0));pendingId=id;currentBaud=baud;currentData=data;currentStop=stop;currentParity=parity;manager.requestPermission(driver.getDevice(),pi);emit("info","Zezwól na dostęp USB.");return;}
+   if(!UsbOwners.claim(id,this))throw new Exception("Ten adapter jest już używany przez drugie połączenie albo trwa sprawdzanie, czy to moduł STOP.");deviceId=id;stopModule.openedElsewhere(id);
    connection=manager.openDevice(driver.getDevice());if(connection==null)throw new Exception("Brak dostępu USB");
    port=driver.getPorts().get(0);port.open(connection);port.setParameters(baud,data,stop,parity);
    currentBaud=baud;currentData=data;currentStop=stop;currentParity=parity;currentDtr=false;currentRts=false;lastControlError="";
@@ -107,8 +123,8 @@ public final class RgUsbBridge implements SerialInputOutputManager.Listener {
    try{port.setRTS(false);}catch(Exception e){lastControlError+="RTS:"+e.getClass().getSimpleName()+" ";}
    rxBytes.set(0);rxChunks.set(0);rxErrors.set(0);lastRxAt=0;rawRx=false;
    startCallbackIo();emit("connected","USB połączone · diagnostyka 1.4.73 · "+baud+"/"+data+"/"+stop+" parity="+parity);emitStats();
-  }catch(Exception e){closePort();emit("error",e.toString());}
- });}
+  }catch(Exception e){pendingId=-1;closePort();emit("error",e.toString());}
+ }
 
  @JavascriptInterface public void startRawRx(){submit(()->{if(port==null){emit("raw_rx_error","USB nie jest połączone.");return;}switchRxMode(true);emitStats();});}
  @JavascriptInterface public void stopRawRx(){submit(()->{if(port==null)return;switchRxMode(false);emitStats();});}
@@ -143,8 +159,8 @@ public final class RgUsbBridge implements SerialInputOutputManager.Listener {
  }
  private void emitStats(){emit("rx_stats",rxStats());}
 
- @JavascriptInterface public void send(String hex){submit(()->{try{if(port==null)throw new Exception("USB rozłączone");String s=hex.replaceAll("\\s","");if(s.length()==0||s.length()>8192||s.length()%2!=0||!s.matches("[0-9a-fA-F]+"))throw new Exception("Niepoprawne HEX / limit 4096 bajtów");byte[] b=new byte[s.length()/2];for(int n=0;n<b.length;n++)b[n]=(byte)Integer.parseInt(s.substring(n*2,n*2+2),16);port.write(b,3000);emit("tx",hex);}catch(Exception e){closePort();emit("error",e.toString());}});}
- @JavascriptInterface public void disconnect(){submit(()->{closePort();emit("disconnected","USB rozłączone");});}
+ @JavascriptInterface public void send(String hex){submit(()->{try{if(port==null)throw new Exception("USB rozłączone");String s=hex.replaceAll("\\s","");if(s.length()==0||s.length()>8192||s.length()%2!=0||!s.matches("[0-9a-fA-F]+"))throw new Exception("Niepoprawne HEX / limit 4096 bajtów");byte[] b=new byte[s.length()/2];for(int n=0;n<b.length;n++)b[n]=(byte)Integer.parseInt(s.substring(n*2,n*2+2),16);if(capturing&&captureFolder.equals("SRG-KRG"))appendCapture(b,"tx");port.write(b,3000);emit("tx",hex);}catch(Exception e){closePort();emit("error",e.toString());}});}
+ @JavascriptInterface public void disconnect(){submit(()->{pendingId=-1;closePort();emit("disconnected","USB rozłączone");});}
 
  @JavascriptInterface public void startCapture(String label,String folder){submit(()->{
   synchronized(this){
@@ -164,10 +180,10 @@ public final class RgUsbBridge implements SerialInputOutputManager.Listener {
  private String safeLabel(String s){String x=s==null?"":s.trim();if(x.isEmpty())x="BEZ_NAZWY";return x.length()>120?x.substring(0,120):x;}
  private String safeFolder(String s){String x=s==null?"":s.trim().replaceAll("[^\\p{L}\\p{N}._ -]","_");if(x.isEmpty())x="SRG-Captures";return x.length()>60?x.substring(0,60):x;}
  private String safeFilePart(String s){String x=s.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9._-]+","_").replaceAll("_+","_");if(x.isEmpty())x="CAPTURE";return x.length()>45?x.substring(0,45):x;}
- private void appendCapture(byte[] data){
+ private void appendCapture(byte[] data,String direction){
   synchronized(this){if(!capturing)return;long now=System.currentTimeMillis();long dt=Math.max(0,now-captureLast),t=Math.max(0,now-captureStarted);captureLast=now;
    StringBuilder hex=new StringBuilder();for(byte b:data){if(hex.length()>0)hex.append(' ');hex.append(String.format(Locale.ROOT,"%02X",b&255));}
-   try{JSONObject row=new JSONObject();row.put("t",t);row.put("dt",dt);row.put("dir","rx");row.put("hex",hex.toString());captureBuffer.append(row).append('\n');captureChunks++;captureBytes+=data.length;
+   try{JSONObject row=new JSONObject();row.put("t",t);row.put("dt",dt);row.put("dir",direction);row.put("hex",hex.toString());captureBuffer.append(row).append('\n');captureChunks++;captureBytes+=data.length;
     if(captureBuffer.length()>MAX_CAPTURE_CHARS){emit("capture_error","Limit 8 MB — zapisuję zebrane dane.");saveCaptureLocked("limit");}
    }catch(Exception e){emit("capture_error","Błąd zapisu ramki: "+e.getMessage());}
   }
@@ -189,8 +205,8 @@ public final class RgUsbBridge implements SerialInputOutputManager.Listener {
   }
   File base=activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);if(base==null)throw new IOException("Brak pamięci zewnętrznej");File dir=new File(base,folder);if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Nie można utworzyć folderu");File f=new File(dir,fileName);try(OutputStream out=new FileOutputStream(f)){out.write(bytes);}return f.getAbsolutePath();
  }
- private void closePort(){rawRx=false;if(capturing)saveCaptureLocked("disconnect");generation++;stopCallbackIo();try{if(port!=null)port.close();}catch(Exception ignored){}port=null;if(connection!=null)connection.close();connection=null;owners.remove(deviceId,this);deviceId=-1;emitStats();}
- public void onNewData(byte[] data){rxBytes.addAndGet(data.length);rxChunks.incrementAndGet();lastRxAt=System.currentTimeMillis();appendCapture(data);StringBuilder s=new StringBuilder();for(byte b:data)s.append(String.format(Locale.ROOT,"%02X ",b&255));emit("rx",s.toString());emitStats();}
+ private void closePort(){rawRx=false;if(capturing)saveCaptureLocked("disconnect");generation++;stopCallbackIo();try{if(port!=null)port.close();}catch(Exception ignored){}port=null;if(connection!=null)connection.close();connection=null;UsbOwners.release(deviceId,this);deviceId=-1;emitStats();}
+ public void onNewData(byte[] data){rxBytes.addAndGet(data.length);rxChunks.incrementAndGet();lastRxAt=System.currentTimeMillis();appendCapture(data,"rx");StringBuilder s=new StringBuilder();for(byte b:data)s.append(String.format(Locale.ROOT,"%02X ",b&255));emit("rx",s.toString());emitStats();}
  public void onRunError(Exception e){rxErrors.incrementAndGet();if(!destroyed)submit(()->{closePort();emit("error",e.toString());});}
  public synchronized void close(){if(destroyed)return;destroyed=true;try{activity.unregisterReceiver(receiver);}catch(Exception ignored){}queue.execute(this::closePort);queue.shutdown();rawRx=false;rawQueue.shutdownNow();}
 }

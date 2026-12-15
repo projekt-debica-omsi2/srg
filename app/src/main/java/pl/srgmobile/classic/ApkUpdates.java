@@ -25,14 +25,40 @@ final class ApkUpdates implements AutoCloseable {
     private static final String BACKUP="http://81.162.211.211:8790/do-pobrania/";
     private final Activity activity;private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile String status="Sprawdzanie aktualizacji jest opcjonalne",version="";private volatile JSONObject asset,previous;private volatile boolean busy=false;private File ready;
-    ApkUpdates(Activity a){activity=a;if(a.getSharedPreferences("updates",0).getBoolean("automatic",false))check();}
+    private boolean downloadAfterCheck;
+    private volatile JSONArray archive=new JSONArray();
+    private volatile String archiveBase=HOST;
+    ApkUpdates(Activity a){
+        activity=a;
+        android.content.SharedPreferences prefs=a.getSharedPreferences("updates",0);
+        if(prefs.getBoolean("automatic",false)){
+            UpdateCheckJob.configure(a,true);
+            if(Build.VERSION.SDK_INT>=33&&!prefs.getBoolean("askedNotifications",false)
+                    &&a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+                a.getWindow().getDecorView().post(this::requestNotificationAccess);
+            }else check(true);
+        }
+    }
+    synchronized void fromNotification(){
+        if(busy){downloadAfterCheck=true;return;}
+        if(asset!=null){download();return;}
+        downloadAfterCheck=true;
+        check(false);
+    }
     static boolean matchesEdition(String name,String pkg){String n=name.toLowerCase(Locale.ROOT);if(!n.startsWith("srgmobile")||!n.endsWith(".apk"))return false;boolean gps=n.contains("testgps"),pub=n.contains("public"),test=n.contains("test");if(pkg.endsWith(".testgps"))return gps&&!pub;if(pkg.endsWith(".publicapp"))return pub&&!gps;if(pkg.endsWith(".test"))return test&&!gps&&!pub;return !gps&&!pub&&!test;}
     static int[] semver(String text){Matcher m=Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)").matcher(text);if(!m.find())return new int[]{0,0,0};try{return new int[]{Integer.parseInt(m.group(1)),Integer.parseInt(m.group(2)),Integer.parseInt(m.group(3))};}catch(Exception e){return new int[]{0,0,0};}}
     static boolean newer(String candidate,String installed){int[] a=semver(candidate),b=semver(installed);for(int i=0;i<3;i++)if(a[i]!=b[i])return a[i]>b[i];return false;}
     private PackageInfo installed() throws Exception{return activity.getPackageManager().getPackageInfo(activity.getPackageName(),(Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES));}
-    private HttpURLConnection open(String url) throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestProperty("User-Agent","SRGMobile-Update");c.setRequestProperty("Accept","application/vnd.github+json");return c;}
-    @JavascriptInterface public String state(){try{return new JSONObject().put("status",status).put("version",version).put("previousAvailable",previous!=null).put("previousVersion",previous==null?"":previous.optString("name")).put("available",asset!=null).put("ready",ready!=null).put("busy",busy).put("automatic",activity.getSharedPreferences("updates",0).getBoolean("automatic",false)).toString();}catch(Exception e){return "{}";}}
-    @JavascriptInterface public void automatic(boolean value){activity.getSharedPreferences("updates",0).edit().putBoolean("automatic",value).apply();}
+    private static HttpURLConnection open(String url) throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestProperty("User-Agent","SRGMobile-Update");c.setRequestProperty("Accept","application/vnd.github+json");return c;}
+    @JavascriptInterface public String state(){try{return new JSONObject().put("status",status).put("version",version).put("archive",archive).put("previousAvailable",previous!=null).put("previousVersion",previous==null?"":previous.optString("name")).put("available",asset!=null).put("ready",ready!=null).put("busy",busy).put("automatic",activity.getSharedPreferences("updates",0).getBoolean("automatic",false)).toString();}catch(Exception e){return "{}";}}
+    @JavascriptInterface public void automatic(boolean value){activity.getSharedPreferences("updates",0).edit().putBoolean("automatic",value).apply();UpdateCheckJob.configure(activity,value);if(value)activity.runOnUiThread(this::requestNotificationAccess);else UpdateNotification.cancel(activity);}
+    void requestNotificationAccess(){
+        if(Build.VERSION.SDK_INT>=33&&activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+            activity.getSharedPreferences("updates",0).edit().putBoolean("askedNotifications",true).apply();
+            activity.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},94);
+        }else check(true);
+    }
+    void notificationAccessGranted(){if(asset!=null)UpdateNotification.show(activity,version);else check(true);}
     static boolean previousName(String name){String n=name.toLowerCase(Locale.ROOT);return n.contains("previous")||n.contains("rollback");}
     static JSONObject selectCatalog(JSONObject catalog,String pkg,String signer,long installedCode,int sdk) throws JSONException {
         JSONObject best=null;JSONArray apps=catalog.optJSONArray("apps");if(apps==null)return null;
@@ -46,21 +72,54 @@ final class ApkUpdates implements AutoCloseable {
         return best==null?null:new JSONObject(best.toString()).put("name",best.getString("file"))
             .put("browser_download_url",HOST+best.getString("file")).put("digest","sha256:"+best.getString("sha256"));
     }
-    private String signerHash(PackageInfo info) throws Exception {
+    private static String signerHash(PackageInfo info) throws Exception {
         android.content.pm.Signature[] signatures=Build.VERSION.SDK_INT>=28?info.signingInfo.getApkContentsSigners():info.signatures;
         if(signatures==null||signatures.length!=1)throw new IOException("Nieznany podpis aplikacji");
         StringBuilder out=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray()))out.append(String.format(Locale.ROOT,"%02x",b));return out.toString();
     }
-    private JSONObject compatibleHostedUpdate() throws Exception {
+    private static JSONObject readHostedCatalog(String base) throws Exception {
+        HttpURLConnection connection=open(base+"srg-controller-updates.js");
+        try{
+            if(connection.getResponseCode()!=200)throw new IOException("Katalog HTTP "+connection.getResponseCode());
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            try(InputStream in=connection.getInputStream()){
+                byte[] buffer=new byte[4096];
+                for(int n;(n=in.read(buffer))!=-1;){
+                    if(out.size()+n>100000)throw new IOException("Za duży katalog");
+                    out.write(buffer,0,n);
+                }
+            }
+            return new JSONObject(out.toString("UTF-8"));
+        }finally{connection.disconnect();}
+    }
+    static JSONObject compatibleHostedUpdate(android.content.Context context, ApkUpdates screen) throws Exception {
+        String pkg=context.getPackageName();
+        int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
+        PackageInfo info=context.getPackageManager().getPackageInfo(pkg,flags);
+        long current=Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
+        String signer=signerHash(info);
         Exception failure=null;
         for(String base:new String[]{HOST,BACKUP}){
-            HttpURLConnection c=null;
-            try{c=open(base+"srg-controller-updates.js");if(c.getResponseCode()!=200)throw new IOException("Katalog HTTP "+c.getResponseCode());
-                ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){if(out.size()+n>100000)throw new IOException("Za duży katalog");out.write(b,0,n);}}
-                PackageInfo info=installed();return selectCatalog(new JSONObject(out.toString("UTF-8")),activity.getPackageName(),signerHash(info),Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode,Build.VERSION.SDK_INT);
-            }catch(Exception e){failure=e;}finally{if(c!=null)c.disconnect();}
+            try{
+                JSONObject catalog=readHostedCatalog(base);
+                if(screen!=null)screen.setArchive(catalog,base);
+                JSONObject selected=selectCatalog(catalog,pkg,signer,current,Build.VERSION.SDK_INT);
+                if(selected!=null)selected.put("browser_download_url",base+selected.getString("file"));
+                return selected;
+            }catch(Exception e){failure=e;}
         }
         throw failure;
+    }
+    private void setArchive(JSONObject catalog,String base){
+        JSONArray entries=catalog.optJSONArray("apps");
+        JSONArray files=new JSONArray();
+        if(entries!=null)for(int i=0;i<entries.length();i++){
+            JSONObject entry=entries.optJSONObject(i);
+            if(entry==null)continue;
+            String file=entry.optString("file");
+            if(file.matches("SRGMobile[A-Za-z0-9._-]*\\.apk"))files.put(file);
+        }
+        archiveBase=base;archive=files;
     }
     static JSONObject select(JSONArray releases,String pkg,String current) throws JSONException {
         String best=current;JSONObject found=null,back=null;
@@ -81,19 +140,121 @@ final class ApkUpdates implements AutoCloseable {
         }
         JSONObject result=new JSONObject();if(found!=null)result.put("latest",found);if(back!=null)result.put("previous",back);return result;
     }
-    @JavascriptInterface public synchronized void check(){if(busy)return;busy=true;status="Sprawdzam aktualizację i poprzednią wersję…";worker.execute(()->{HttpURLConnection c=null;try{
-        JSONObject hosted=null;try{hosted=compatibleHostedUpdate();}catch(Exception ignored){}
-        if(hosted!=null){asset=hosted;previous=null;version=hosted.optString("name");ready=null;status="Dostępna zgodna aktualizacja: "+version;return;}
+    @JavascriptInterface public void openArchivedVersion(String file){
+        JSONArray files=archive;
+        for(int i=0;i<files.length();i++){
+            if(!files.optString(i).equals(file))continue;
+            String url=archiveBase+file;
+            activity.runOnUiThread(()->{
+                try{activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}
+                catch(android.content.ActivityNotFoundException e){status="Brak aplikacji do otwarcia pobierania.";}
+            });
+            return;
+        }
+    }
+    private long lastCheckAt=-300000;
+    synchronized void resume(){
+        if(android.os.SystemClock.elapsedRealtime()-lastCheckAt>=300000
+                &&activity.getSharedPreferences("updates",0).getBoolean("automatic",false)
+                &&(Build.VERSION.SDK_INT<33||activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)){
+            check(true);
+        }
+    }
+    @JavascriptInterface public void check(){check(activity.getSharedPreferences("updates",0).getBoolean("automatic",false));}
+    void checkRemotely(){check(true,true);}
+    private void check(boolean notify){check(notify,false);}
+    private synchronized void check(boolean notify,boolean remote){if(busy)return;lastCheckAt=android.os.SystemClock.elapsedRealtime();busy=true;status="Sprawdzam aktualizację i poprzednią wersję…";worker.execute(()->{HttpURLConnection c=null;boolean found=false;try{
+        JSONObject hosted=null;try{hosted=compatibleHostedUpdate(activity,this);}catch(Exception ignored){}
+        if(hosted!=null){asset=hosted;previous=null;version=hosted.optString("name");ready=null;status="Dostępna zgodna aktualizacja: "+version;found=true;return;}
         c=open(API);if(c.getResponseCode()!=200)throw new IOException("GitHub HTTP "+c.getResponseCode());String body;
         try(InputStream in=c.getInputStream()){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[16384];int n;while((n=in.read(buf))!=-1){out.write(buf,0,n);if(out.size()>4*1024*1024)throw new IOException("Za duża lista wydań");}body=new String(out.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);}
         String current=installed().versionName;JSONObject selection=select(new JSONArray(body),activity.getPackageName(),current);
         asset=selection.optJSONObject("latest");previous=selection.optJSONObject("previous");version=asset==null?"":asset.optString("name");ready=null;
+        found=asset!=null;
         status=asset!=null?"Dostępna aktualizacja: "+version:current.contains("rollback")?"Działa wersja ratunkowa. Można ją zaktualizować kolejnym nowszym wydaniem.":"Masz aktualną wersję aplikacji.";
         if(previous!=null)status+=" Dostępny powrót o jedną wersję, bez odinstalowywania.";
-    }catch(Exception e){status="Nie sprawdzono aktualizacji: "+e.getMessage();}finally{if(c!=null)c.disconnect();busy=false;}});}
+    }catch(Exception e){status="Nie sprawdzono aktualizacji: "+e.getMessage();}finally{
+        if(c!=null)c.disconnect();
+        synchronized(this){
+            busy=false;
+            boolean download=downloadAfterCheck;
+            downloadAfterCheck=false;
+            if(found&&download&&!worker.isShutdown())download();
+            else if(found&&notify&&(remote||activity.getSharedPreferences("updates",0).getBoolean("automatic",false)))UpdateNotification.show(activity,version);
+        }
+    }});}
     @JavascriptInterface public synchronized void download(){beginDownload(asset,false);}
     @JavascriptInterface public synchronized void downloadPrevious(){beginDownload(previous,true);}
-    private synchronized void beginDownload(JSONObject selected,boolean rollback){if(busy||selected==null)return;busy=true;status="Pobieram APK…";worker.execute(()->{HttpURLConnection c=null;try{String url=selected.getString("browser_download_url");if(!(url.startsWith(DOWNLOAD)||url.startsWith(HOST)||url.startsWith(BACKUP)))throw new IOException("Nieprawidłowe źródło APK");c=open(url);if(c.getResponseCode()!=200)throw new IOException("Pobieranie HTTP "+c.getResponseCode());File dir=new File(activity.getCacheDir(),"updates");dir.mkdirs();File file=new File(dir,"SRGMobile-update.apk");MessageDigest digest=MessageDigest.getInstance("SHA-256");long count=0;try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(file)){byte[] buffer=new byte[32768];int n;while((n=in.read(buffer))!=-1){count+=n;if(count>150L*1024*1024)throw new IOException("APK przekracza150MB");out.write(buffer,0,n);digest.update(buffer,0,n);}}String expected=selected.optString("digest");StringBuilder hash=new StringBuilder();for(byte b:digest.digest())hash.append(String.format(Locale.ROOT,"%02x",b));if(expected.startsWith("sha256:")&&!expected.equals("sha256:"+hash))throw new IOException("Suma SHA256 nie pasuje");PackageInfo archive=activity.getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(),(Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES));PackageInfo current=installed();if(archive==null||!activity.getPackageName().equals(archive.packageName))throw new IOException("APK należy do innej wersji aplikacji");long next=Build.VERSION.SDK_INT>=28?archive.getLongVersionCode():archive.versionCode,old=Build.VERSION.SDK_INT>=28?current.getLongVersionCode():current.versionCode;if(next<=old)throw new IOException("APK nie jest nowszy od zainstalowanego");if(!sameSigners(archive,current))throw new IOException("Ten pakiet ma inny podpis. Potrzebujesz aktualizacji dla starszego podpisu — nie usuwaj aplikacji ani danych");ready=file;status=rollback?"Wersja ratunkowa sprawdzona. Zainstaluj ją bez usuwania aplikacji. Kolejna aktualizacja będzie dostępna przy nowszym wydaniu.":"APK sprawdzony. Naciśnij Zainstaluj aktualizację.";}catch(Exception e){ready=null;status="Nie przygotowano instalacji: "+e.getMessage();}finally{if(c!=null)c.disconnect();busy=false;}});}
+    private List<String> downloadUrls(JSONObject selected) throws JSONException, IOException {
+        String original=selected.getString("browser_download_url");
+        if (!(original.startsWith(DOWNLOAD)||original.startsWith(HOST)||original.startsWith(BACKUP)))
+            throw new IOException("Nieprawidłowe źródło APK");
+        List<String> urls=new ArrayList<>();
+        Matcher legacy=Pattern.compile("SRGMobile-TestGPS-(\\d+\\.\\d+\\.\\d+)-legacy\\.apk")
+                .matcher(selected.optString("name"));
+        if (!original.startsWith(DOWNLOAD)&&legacy.matches())
+            urls.add(DOWNLOAD+"v"+legacy.group(1)+"-legacy/"+legacy.group());
+        urls.add(original);
+        return urls;
+    }
+
+    private File fetchUpdate(JSONObject selected) throws Exception {
+        File directory=new File(activity.getCacheDir(),"updates");
+        if (!directory.isDirectory()&&!directory.mkdirs()) throw new IOException("Brak folderu aktualizacji");
+        File file=new File(directory,"SRGMobile-update.apk");
+        Exception failure=null;
+        for(String url:downloadUrls(selected)){
+            HttpURLConnection connection=null;
+            try{
+                connection=open(url);
+                int code=connection.getResponseCode();
+                if(code!=200)throw new IOException("Pobieranie HTTP "+code);
+                MessageDigest digest=MessageDigest.getInstance("SHA-256");
+                long count=0;
+                try(InputStream in=connection.getInputStream();OutputStream out=new FileOutputStream(file)){
+                    byte[] buffer=new byte[32768];
+                    for(int n;(n=in.read(buffer))!=-1;){
+                        count+=n;
+                        if(count>150L*1024*1024)throw new IOException("APK przekracza 150 MB");
+                        out.write(buffer,0,n);
+                        digest.update(buffer,0,n);
+                    }
+                }
+                String expected=selected.optString("digest");
+                StringBuilder hash=new StringBuilder("sha256:");
+                for(byte b:digest.digest())hash.append(String.format(Locale.ROOT,"%02x",b));
+                if(expected.startsWith("sha256:")&&!expected.equalsIgnoreCase(hash.toString()))
+                    throw new IOException("Suma SHA256 nie pasuje");
+                return file;
+            }catch(Exception e){failure=e;file.delete();}
+            finally{if(connection!=null)connection.disconnect();}
+        }
+        throw failure;
+    }
+
+    private synchronized void beginDownload(JSONObject selected,boolean rollback){
+        if(busy||selected==null)return;
+        busy=true;
+        ready=null;
+        status="Pobieram APK…";
+        worker.execute(()->{
+            try{
+                File file=fetchUpdate(selected);
+                int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
+                PackageInfo archive=activity.getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(),flags);
+                PackageInfo current=installed();
+                if(archive==null||!activity.getPackageName().equals(archive.packageName))
+                    throw new IOException("APK należy do innej edycji aplikacji");
+                long next=Build.VERSION.SDK_INT>=28?archive.getLongVersionCode():archive.versionCode;
+                long old=Build.VERSION.SDK_INT>=28?current.getLongVersionCode():current.versionCode;
+                if(next<=old)throw new IOException("APK nie jest nowszy od zainstalowanego");
+                if(!sameSigners(archive,current))throw new IOException("Ten pakiet ma inny podpis aplikacji");
+                ready=file;
+                status=rollback?"Wersja ratunkowa sprawdzona. Zainstaluj ją bez usuwania aplikacji.":"APK sprawdzony. Naciśnij Zainstaluj aktualizację.";
+            }catch(Exception e){status="Nie przygotowano instalacji: "+e.getMessage();}
+            finally{busy=false;}
+        });
+    }
     private boolean sameSigners(PackageInfo a,PackageInfo b){android.content.pm.Signature[] first,second;if(Build.VERSION.SDK_INT>=28){if(a.signingInfo==null||b.signingInfo==null)return false;first=a.signingInfo.hasMultipleSigners()?a.signingInfo.getApkContentsSigners():a.signingInfo.getSigningCertificateHistory();second=b.signingInfo.hasMultipleSigners()?b.signingInfo.getApkContentsSigners():b.signingInfo.getSigningCertificateHistory();}else{first=a.signatures;second=b.signatures;}if(first==null||second==null)return false;Set<String> x=new HashSet<>(),y=new HashSet<>();for(android.content.pm.Signature s:first)x.add(s.toCharsString());for(android.content.pm.Signature s:second)y.add(s.toCharsString());if(first.length>1||second.length>1)return x.equals(y);x.retainAll(y);return !x.isEmpty();}
     @JavascriptInterface public void install(){File file=ready;if(file==null)return;activity.runOnUiThread(()->{try{if(Build.VERSION.SDK_INT>=26&&!activity.getPackageManager().canRequestPackageInstalls()){status="Zezwól Androidowi na instalację z SRGMobile, wróć i naciśnij Zainstaluj ponownie.";activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.getPackageName())));return;}Uri uri=FileProvider.getUriForFile(activity,activity.getPackageName()+".updates",file);activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}catch(Exception e){status="Nie otwarto instalatora: "+e.getMessage();}});}
     public void close(){worker.shutdownNow();}

@@ -35,7 +35,11 @@ import java.util.Collections;
 
 /** Natywne, lokalne GPS_PROVIDER bez wymagania Internetu. */
 public final class MainActivity extends Activity implements LocationListener {
+    private static boolean alive;
+    static boolean alive() { return alive; }
     private RgUsbBridge rgUsb, ibisUsb;
+    private StopUsbLink stopUsb;
+    private final StopUsbLink.Screen stopScreen = json -> sendJS("window.stopUsbState&&window.stopUsbState("+json+");");
     private static final int LOCATION_REQUEST = 41;
     private static final int MEDIA_REQUEST = 42;
     private PermissionRequest pendingMediaRequest;
@@ -71,6 +75,7 @@ public final class MainActivity extends Activity implements LocationListener {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        alive = true;
         requested = getPreferences(MODE_PRIVATE).getBoolean("gps_requested", false);
         if (state != null) requested = state.getBoolean("gps_requested", requested);
         getSharedPreferences("gps-control",MODE_PRIVATE).edit().putBoolean("enabled",requested).apply();
@@ -134,6 +139,8 @@ public final class MainActivity extends Activity implements LocationListener {
             @Override public void onPageFinished(WebView view, String url) {
                 pageReady = true;
                 if (requested) startGpsNative(); else explainStatus();
+                stopUsb.attach(stopScreen);
+                openUpdateNotification();
             }
         });
         if(!BuildConfig.SRG_PUBLIC)TimetableSync.install(this);
@@ -148,6 +155,8 @@ public final class MainActivity extends Activity implements LocationListener {
             });}
         },"SRGMksExport");
         web.addJavascriptInterface(new GpsBridge(), "SRGNativeGPS");
+        web.addJavascriptInterface(new DisplaySettingsBridge(), "SRGDisplaySettings");
+        applySavedBrightness();
         omsi = new OmsiBridge(web);
         web.addJavascriptInterface(omsi, "SRGOmsiNative");
         web.addJavascriptInterface(new AudioBridge(), "SRGNativeAudio");
@@ -156,10 +165,13 @@ public final class MainActivity extends Activity implements LocationListener {
         ipixel=LedDisplayService.obtain(this);web.addJavascriptInterface(ipixel,"SRGIpixel");
         announcementOutput=new AnnouncementOutput(this);web.addJavascriptInterface(announcementOutput,"SRGAudioOutput");
         apkUpdates=new ApkUpdates(this);web.addJavascriptInterface(apkUpdates,"SRGApkUpdates");
+        fleet.setRemoteUpdate(apkUpdates::checkRemotely);
         rgUsb = new RgUsbBridge(this, web);
         web.addJavascriptInterface(rgUsb, "SRGRgUsb");
         ibisUsb = new RgUsbBridge(this, web, "IBIS", "ibisUsbEvent");
         web.addJavascriptInterface(ibisUsb, "SRGIbisUsb");
+        stopUsb = StopUsbLink.get(this);
+        web.addJavascriptInterface(stopUsb.new Bridge(), "SRGStopUsb");
         web.addJavascriptInterface(new Object(){
             @JavascriptInterface public boolean isPhone(){return getResources().getConfiguration().smallestScreenWidthDp < 600;}
             @JavascriptInterface public String version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "";}}
@@ -170,6 +182,66 @@ public final class MainActivity extends Activity implements LocationListener {
         web.addJavascriptInterface(driverMode, "SRGDriverMode");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openUpdateNotification();
+    }
+
+    private void openUpdateNotification() {
+        if (!pageReady || apkUpdates==null || !UpdateNotification.OPEN.equals(getIntent().getAction())) return;
+        getIntent().setAction(null);
+        web.evaluateJavascript("window.srgOpenUpdates && window.srgOpenUpdates()", null);
+        apkUpdates.fromNotification();
+    }
+
+    private void applyBrightness(int percent, boolean automatic) {
+        WindowManager.LayoutParams attributes = getWindow().getAttributes();
+        attributes.screenBrightness = automatic ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                : Math.max(1, Math.min(100, percent)) / 100f;
+        getWindow().setAttributes(attributes);
+    }
+
+    private int savedBrightness() {
+        int system = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128);
+        return getPreferences(MODE_PRIVATE).getInt("display_brightness", Math.max(1, Math.round(system * 100f / 255)));
+    }
+
+    private void applySavedBrightness() {
+        applyBrightness(savedBrightness(), getPreferences(MODE_PRIVATE).getBoolean("display_auto", true));
+    }
+
+    public final class DisplaySettingsBridge {
+        @JavascriptInterface public String state() {
+            android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+            try {
+                return new JSONObject().put("brightness", savedBrightness())
+                        .put("automatic", prefs.getBoolean("display_auto", true))
+                        .put("tones", prefs.getBoolean("display_tones", false)).toString();
+            } catch (org.json.JSONException e) { return "{}"; }
+        }
+
+        @JavascriptInterface public void preview(int percent, boolean automatic) {
+            runOnUiThread(() -> applyBrightness(percent, automatic));
+        }
+
+        @JavascriptInterface public void restore() {
+            runOnUiThread(MainActivity.this::applySavedBrightness);
+        }
+
+        @JavascriptInterface public void save(int percent, boolean automatic, boolean tones) {
+            getPreferences(MODE_PRIVATE).edit().putInt("display_brightness", percent)
+                    .putBoolean("display_auto", automatic).putBoolean("display_tones", tones).apply();
+            runOnUiThread(MainActivity.this::applySavedBrightness);
+        }
+
+        @JavascriptInterface public void click() {
+            if (getPreferences(MODE_PRIVATE).getBoolean("display_tones", false)) {
+                runOnUiThread(() -> web.playSoundEffect(android.view.SoundEffectConstants.CLICK));
+            }
+        }
     }
 
     public final class GpsBridge {
@@ -324,6 +396,20 @@ public final class MainActivity extends Activity implements LocationListener {
 
     /** Each utterance starts with the selected short chime (1..4). */
     public final class AudioBridge {
+        @JavascriptInterface public void announceMks(String file, String mode, boolean onRequest) {
+            if (file == null || !file.matches("stop-[0-9]+\\.mp3")) return;
+            if (!java.util.Arrays.asList("arrival","next","terminal","start").contains(mode)) return;
+            runOnUiThread(() -> {
+                java.util.ArrayList<String> files = new java.util.ArrayList<>();
+                files.add(chimeFile());
+                if ("start".equals(mode)) files.add("mks/direction.mp3");
+                if ("next".equals(mode) || "terminal".equals(mode)) files.add("mks/next.mp3");
+                files.add("mks/" + file);
+                if (onRequest) files.add("mks/request.mp3");
+                if ("terminal".equals(mode)) files.add("mks/terminal.mp3");
+                queueVoice(files.toArray(new String[0]));
+            });
+        }
         @JavascriptInterface public void announceGRG(String file, String mode, boolean onRequest) {
             if (file == null || !file.matches("[PK][0-9A-F]{4}\\.mp3")) return;
             if (!"next".equals(mode) && !"terminal".equals(mode) && !"arrival".equals(mode) && !"start".equals(mode)) return;
@@ -591,6 +677,10 @@ public final class MainActivity extends Activity implements LocationListener {
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] grants) {
         super.onRequestPermissionsResult(code, perms, grants);
+        if(code==731&&ipixel!=null)ipixel.resume();
+        if (code==94 && apkUpdates!=null && grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            apkUpdates.notificationAccessGranted();
+        }
         if (code == MEDIA_REQUEST) { completeMediaPermission(); return; }
         if (code != LOCATION_REQUEST) return;
         if (hasFinePermission()) {
@@ -646,11 +736,12 @@ public final class MainActivity extends Activity implements LocationListener {
         state.putBoolean("gps_requested", requested);
         super.onSaveInstanceState(state);
     }
-    @Override public void onBackPressed(){if(requested||(ipixel!=null&&ipixel.enabled())||(fleet!=null&&fleet.isSharingEnabled()))moveTaskToBack(true);else super.onBackPressed();}
+    @Override public void onBackPressed(){if(requested||(ipixel!=null&&ipixel.enabled())||(fleet!=null&&fleet.isSharingEnabled())||(stopUsb!=null&&stopUsb.receiving()))moveTaskToBack(true);else super.onBackPressed();}
     @Override protected void onPause() {
         // Okno systemowe uprawnień może wywołać onPause.
         // Nie anulujemy w tym momencie GPS ani życzenia jego uruchomienia.
         if(driverMode!=null)driverMode.pause();
+        if(stopUsb!=null)stopUsb.resumed(false);
         super.onPause();
         if (web != null && !requested && (ipixel==null||!ipixel.enabled()) && (fleet==null||!fleet.isSharingEnabled())) web.onPause();
     }
@@ -662,6 +753,9 @@ public final class MainActivity extends Activity implements LocationListener {
     }
     @Override protected void onResume() {
         super.onResume();
+        if(ipixel!=null)ipixel.resume();
+        if(stopUsb!=null)stopUsb.resumed(true);
+        if(apkUpdates!=null)apkUpdates.resume();
         if(driverMode!=null)driverMode.resume();
         if (web != null) web.onResume();
         if (requested && pageReady) handler.postDelayed(() -> { if (requested) startGpsNative(); }, 300L);
@@ -671,6 +765,7 @@ public final class MainActivity extends Activity implements LocationListener {
         if(driverMode!=null)driverMode.focus(hasFocus);
     }
     @Override protected void onDestroy() {
+        alive = false;
         if(battery!=null)battery.close();
         if(driverMode!=null)driverMode.pause();
         if(localFileCallback!=null){localFileCallback.onReceiveValue(null);localFileCallback=null;}
@@ -683,6 +778,8 @@ public final class MainActivity extends Activity implements LocationListener {
         stopListening();
         if (rgUsb != null) rgUsb.close();
         if (ibisUsb != null) ibisUsb.close();
+        // Odbiór z modułu STOP należy do StopUsbLink i jego usługi, nie do tego ekranu.
+        if (stopUsb != null) stopUsb.detach(stopScreen);
         stopVoice();
         if (lcdServer != null) lcdServer.close();
         if (pendingMediaRequest!=null){pendingMediaRequest.deny();pendingMediaRequest=null;}

@@ -6,3 +6,93 @@ for(const c of [{profile:'utf8',frame:''},{profile:'utf8',frame:'AA {text}'},{pr
 assert.throws(()=>frames({profile:'ascii',frame:'{addr} {text}'},'Ł'));
 assert.throws(()=>frames({profile:'utf8',frame:'{addr} {text}'},'a'.repeat(5000)));
 console.log('RG frame validation OK (no hardware test)');
+const nul = frames({profile:'etl-nul',line:'1'},'000');
+assert.equal(nul[0],'FF 02 37 46 30 32 30 41 35 30 03');
+assert.equal(nul[2],'FF 02 37 45 30 39 4B 69 65 72 00 30 30 30 00 30 30 03');
+assert.equal(nul[3],'FF 02 37 46 30 32 30 38 34 37 03');
+assert.equal(frames({profile:'etl-cr'},'0')[2],'FF 02 37 45 30 37 4B 69 65 72 0D 30 0D 42 38 03');
+const twoRows = frames({profile:'etl-cr',line:'10A'},'\\WIDZEW\\AUGUSTÓW');
+assert.equal(twoRows.length,5);
+assert.ok(twoRows[2].includes('4B 69 65 72 4C 31 0D'));
+assert.ok(twoRows[3].includes('4B 69 65 72 4C 32 0D 41 55 47 55 53 54 E0 57 0D'));
+assert.throws(()=>frames({profile:'etl-nul'},'a\x03b'));
+assert.throws(()=>frames({profile:'etl-nul'},'a'.repeat(250)));
+assert.throws(()=>frames({profile:'etl-nul'},'a\\b\\c'));
+const visible = frames({profile:'etl-nul',line:'123',showLine:true},'TEST');
+const hidden = frames({profile:'etl-nul',line:'123',showLine:false},'TEST');
+assert.notEqual(visible[1],hidden[1]);
+assert.equal(hidden[1],frames({profile:'etl-nul',line:''},'TEST')[1]);
+assert.deepEqual(visible.slice(2),hidden.slice(2));
+const {interiorText}=require('../app/src/main/assets/rg-usb.js');
+assert.deepEqual(frames({profile:'etlc-interior',address:29},'TEST'),['FF 02 32 30 30 36 36 31 54 45 53 54 36 46 03']);
+assert.throws(()=>frames({profile:'etlc-interior',address:253},'TEST'));
+assert.throws(()=>frames({profile:'etlc-interior',address:29},'a'.repeat(254)));
+assert.equal(interiorText({kursAktywny:true,courseDepartureAt:60000},0,true),'ODJAZD ZA 1 MINUTA');
+assert.equal(interiorText({kursAktywny:true,courseDepartureAt:120000},0,true),'ODJAZD ZA 2 MINUTY');
+assert.equal(interiorText({kursAktywny:true,layover:{from:0,until:720000}},1,true),'ODJAZD ZA 12 MINUT');
+assert.equal(interiorText({ledKind:'route',ledText:'1 · DWORZEC',linia:'1'},0,false),'DWORZEC');
+assert.equal(interiorText({ledText:'a'.repeat(254)},0,true).length,253);
+const {krgFrame,krgResponse}=require('../app/src/main/assets/rg-usb.js');
+assert.equal(krgFrame(1,'status'),'FF 02 30 31 36 31 03');
+assert.equal(krgFrame(1,'lock'),'FF 02 30 34 30 32 32 31 32 39 03');
+assert.equal(krgFrame(1,'unlock'),'FF 02 30 34 30 32 32 30 32 38 03');
+assert.throws(()=>krgFrame(16,'status'));
+assert.equal(krgResponse('00001021','status'),'0010');
+assert.equal(krgResponse('03022128','lock'),'ACK');
+assert.equal(krgResponse('04022129','lock'),null);
+assert.equal(krgResponse('03022100','lock'),null);
+assert.deepEqual(frames({profile:'etlc-interior',address:29,utf8:true},'Ł'),['FF 02 32 30 30 34 36 31 C5 81 37 33 03']);
+assert.match(frames({profile:'etl-nul',utf8:true},'Ł')[2],/37 45 30 38 4B 69 65 72 00 C5 81 00/);
+assert.throws(()=>frames({profile:'etlc-interior',address:29,utf8:true},'A\x03B'));
+assert.throws(()=>frames({profile:'etlc-interior',address:29,utf8:true},'Ł'.repeat(127)));
+const utf8Interior=interiorText({ledText:'Ł'.repeat(127)},0,true,true);
+assert.equal(Buffer.byteLength(utf8Interior),253);
+assert.equal(utf8Interior,'Ł'.repeat(125)+'...');
+const {interiorAddresses}=require('../app/src/main/assets/rg-usb.js');
+assert.deepEqual(interiorAddresses('29, 30; 29'),[29,30]);
+assert.throws(()=>interiorAddresses('29, 300'));
+assert.throws(()=>interiorAddresses(Array.from({length:13},(_,i)=>i+1).join(',')));
+const multi=frames({profile:'etlc-interior',address:'29, 30'},'TEST');
+assert.equal(multi.length,2);
+assert.match(multi[0],/^FF 02 32 30 /);
+assert.match(multi[1],/^FF 02 32 31 /);
+assert.deepEqual(frames({profile:'etl-nul',alsoInterior:true,address:'29, 30'},'TEST').slice(-2),multi);
+
+const {interiorDisplayFrame,krgOrder}=require('../app/src/main/assets/rg-usb.js');
+const unpackLed=hex=>Buffer.from(hex.replaceAll(' ',''),'hex').subarray(8,-3).toString('latin1');
+const ledRow=(kind,text,address=29)=>unpackLed(interiorDisplayFrame(address,{ledKind:kind,ledText:text,ledScroll:false},0,true,false));
+assert.equal(ledRow('year','12345678901234567890'),'_~#FF12345678901234567890');
+assert.equal(ledRow('current','STOP: '+'A'.repeat(19)),'STOP:_'+'A'.repeat(19));
+assert.equal(ledRow('next','STOP: '+'A'.repeat(20),116),'_STOP:_~#FF'+'A'.repeat(20));
+assert.equal(unpackLed(frames({profile:'etlc-interior',address:29},'A'.repeat(20))[0]),'~#FF'+'A'.repeat(20));
+assert.equal(krgOrder(7)[0],7);
+const {stopFrame}=require('../app/src/main/assets/rg-usb.js');
+for(const address of [29,116])assert.equal(unpackLed(stopFrame(address)),'STOP   STOP   STOP_STOP   STOP   STOP');
+
+// Duży STOP: od razu, przez 5 s od wysłania, potem zwykła treść; zajęta magistrala tylko opóźnia.
+const rgSource=require('node:fs').readFileSync(require('node:path').join(__dirname,'../app/src/main/assets/rg-usb.js'),'utf8');
+const syncBody=rgSource.slice(rgSource.indexOf('function syncDisplay(){'),rgSource.indexOf('function finishKrg('));
+function ledBus(interior=true){
+ const sent=[];let time=1000,timers=[];
+ const api=new Function('sent','clock','setTimeout','stopFrame',`
+  const Date={now:clock},STOP_MS=5000,lastDisplay=new Map(),root={__srg:{state:{}}},$=()=>({checked:true});
+  let stopWanted=0,stopUntil=0,connected=true,busUntil=0,krgPending=null,krgScan=null,krgReadTimer=null,captureRunning=false,replayRunning=false,diagRunning=false;
+  let lcdState={},interiorDepartureKey='';let interiorDepartureShownAt=0;
+  const config=()=>({profile:'etl-nul',alsoInterior:${interior},address:'29'}),isAutomatic=()=>true,isInterior=()=>false,isEtl=()=>true;
+  const interiorAddresses=()=>[29],interiorDepartureAt=()=>null,interiorDisplayFrame=()=>'TRASA',frames=()=>['KIERUNEK'],log=text=>{throw Error(text);};
+  const sendDisplayPackets=(c,packets)=>sent.push([clock(),...packets]);
+  ${syncBody}
+  return {sync:syncDisplay,press:()=>{stopWanted=clock()+STOP_MS;syncDisplay();},busy:until=>{busUntil=until;}};`)(
+  sent,()=>time,(fn,ms)=>timers.push({fn,at:time+ms}),()=>'STOP');
+ return {...api,sent,run(until){for(;;){timers.sort((a,b)=>a.at-b.at);if(!timers.length||timers[0].at>until)break;const next=timers.shift();time=next.at;next.fn();}time=until;}};
+}
+let bus=ledBus();bus.sync();bus.press();bus.run(9000);
+assert.deepEqual(bus.sent,[[1000,'KIERUNEK','TRASA'],[1000,'STOP'],[6020,'TRASA']]);
+bus=ledBus();bus.sync();bus.busy(2500);bus.press();bus.run(12000);
+assert.equal(bus.sent[1][1],'STOP');assert.ok(bus.sent[1][0]>=2500&&bus.sent[1][0]<2700);assert.equal(bus.sent[2][0]-bus.sent[1][0],5020);
+bus=ledBus();bus.sync();bus.busy(20000);bus.press();bus.run(30000);bus.sync();
+assert.ok(!bus.sent.flat().includes('STOP'),'Spóźniony STOP nie jest pokazywany');
+bus=ledBus(false);bus.sync();bus.press();bus.run(9000);
+assert.deepEqual(bus.sent,[[1000,'KIERUNEK']],'Tablica zewnętrzna zostaje przy kierunku');
+console.log('PASS duży STOP na tablicy R&G przez 5 s');
+assert.equal(new Set(krgOrder(7)).size,16);

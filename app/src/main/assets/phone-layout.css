@@ -52,7 +52,8 @@ html[data-device="phone"] .calendarCard{padding:4px 0}
 html[data-device="phone"] .calendarCell{height:34px}
 html[data-device="phone"] .calendarHead b{font-size:17px}
 html[data-device="phone"] .rgMenuWrap,html[data-device="phone"] .rgMenuPage{flex:1 0 auto;min-height:auto}
-html[data-device="phone"] .rgTiles,html[data-device="phone"] .rgMenuPage.p2 .rgTiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(96px,auto);gap:8px;padding:0;flex:none}
+html[data-device="phone"] .rgTiles,html[data-device="phone"] .rgMenuPage.p2 .rgTiles{grid-template-rows:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(96px,auto);gap:8px;padding:0;flex:none}
+html[data-device="phone"] .rgMenuPage.extensions .rgTiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(86px,auto);overflow:visible}
 html[data-device="phone"] .rgTile{font-size:15px;gap:6px;padding:8px}
 html[data-device="phone"] .rgIcon{width:34px;height:34px;font-size:32px}
 html[data-device="phone"] .rgIcon svg{width:32px;height:32px}
@@ -106,8 +107,7 @@ html[data-device="phone"] #sound .soundPanel{flex:none;overflow:visible;padding:
 html[data-device="phone"] #sound .soundTabs button{font-size:14px;min-height:44px}
 html[data-device="phone"] #sound .soundActions{margin-top:12px}
 html[data-device="phone"] #sound .soundSelect{grid-template-columns:minmax(0,1fr)}
-html[data-device="phone"] .cameraGrid{flex:none;grid-template-rows:120px 120px}
-html[data-device="phone"] .camCourse{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-device="phone"] .cameraView .cameraGrid{flex:none;grid-template-rows:repeat(2,minmax(90px,18vh))}
 html[data-device="phone"] .infoBox{height:auto;min-height:64px;padding:6px}
 html[data-device="phone"] .infoBox b{font-size:14px;overflow-wrap:anywhere}
 html[data-device="phone"] .camLabel{font-size:10px;left:4px;top:4px;padding:4px}
