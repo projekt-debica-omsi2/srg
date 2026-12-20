@@ -18,7 +18,10 @@ public final class FleetBridge {
  void setRemoteUpdate(Runnable action){remoteUpdate=action;}
  private String secureFleetBase(){
   String base=prefs.getString("server","http://matixi.pl:8790");
-  return base.equals("http://matixi.pl:8790")?"https://matixi.pl:8790":base.startsWith("https://")?base.replaceFirst("/$",""):"";
+  base=base.trim().replaceFirst("/$","");
+  if(base.equalsIgnoreCase("http://matixi.pl:8790")||base.equals("http://81.162.211.211:8790"))
+   return "https://matixi.pl:8790";
+  return base.startsWith("https://")?base:"";
  }
  private android.net.ConnectivityManager connectivity;private android.net.ConnectivityManager.NetworkCallback networkCallback;
  public FleetBridge(android.app.Activity a,WebView w,Runnable refreshGps,Runnable cancelGps){activity=a;web=w;migrationUi=new FleetMigration(a,this);this.refreshGps=refreshGps;this.cancelGps=cancelGps;prefs=a.getSharedPreferences("fleet",Context.MODE_PRIVATE);enabled=prefs.getBoolean("enabled",false);if(!prefs.contains("number")&&prefs.getString("server","").equals("http://127.0.0.1:8790"))prefs.edit().putString("server","http://matixi.pl:8790").commit();if(!prefs.contains("device"))prefs.edit().putString("device",UUID.randomUUID().toString()).putString("secret",UUID.randomUUID().toString()+UUID.randomUUID()).commit();worker.scheduleWithFixedDelay(this::tick,1,5,TimeUnit.SECONDS);syncService();}

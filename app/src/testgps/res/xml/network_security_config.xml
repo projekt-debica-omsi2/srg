@@ -1,1 +1,12 @@
-<?xml version="1.0" encoding="utf-8"?><network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <!-- TestGPS replaces the entire main XML. Commands and camera frames use HTTPS. -->
+    <domain-config>
+        <domain>matixi.pl</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/srg_fleet_tls" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
