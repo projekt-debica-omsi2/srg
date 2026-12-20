@@ -1,0 +1,24 @@
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:#101b22;color:#e8f3f5;font:16px system-ui}
+header{background:#193138;padding:1rem max(1rem,calc((100vw - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:1rem}
+nav{display:flex;gap:.5rem}nav button{display:inline-flex;align-items:center;gap:.2rem}
+svg{width:24px;height:24px}
+main{max-width:1232px;margin:auto;padding:1rem}
+section,form{padding:1rem;margin-bottom:1rem;background:#193138;border-radius:.65rem}
+h1,h2{margin:0 0 .75rem}h2{font-size:1.15rem}
+button,select,input{font:inherit;border:1px solid #527077;border-radius:.3rem;padding:.45rem .65rem}
+button{background:#a2e3bf;color:#103221;cursor:pointer}
+button.alarm{background:#ffb5ad;color:#650b04;font-weight:700}
+input,select{background:#11252b;color:#fff;max-width:100%}
+label{display:grid;gap:.3rem;margin-bottom:.75rem}
+form{max-width:28rem}
+#map{height:clamp(260px,48vh,530px);background:#dce7e1}
+#vehicles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.75rem}
+article{background:#10232b;padding:.75rem;border-radius:.35rem;overflow-wrap:anywhere}
+article p{margin:.4rem 0}article button{margin-top:.4rem}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}
+dialog{width:min(95vw,760px);max-height:90vh;background:#193138;color:inherit;border:1px solid #527077;border-radius:.65rem}
+dialog::backdrop{background:#0009}
+dialog img{width:100%;max-height:55vh;object-fit:contain;background:#101b22}
+textarea{width:100%;font:inherit}

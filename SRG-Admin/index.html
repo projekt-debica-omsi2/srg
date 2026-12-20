@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRGMobile Admin</title>
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="admin.css">
+<header><strong>SRGMobile Admin</strong><nav id="nav" hidden>
+  <button id="bell" aria-label="Dzwonek floty" title="Dzwonek floty">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 9c-9 0-15 7-15 17v8c0 5-2 8-7 12-2 2-1 5 2 5h40c3 0 4-3 2-5-5-4-7-7-7-12v-8c0-10-6-17-15-17ZM25 54h14c-1 4-4 6-7 6s-6-2-7-6Z" fill="currentColor"/></svg><span id="badge"></span>
+  </button><button id="logout">Wyloguj</button>
+</nav></header>
+<main>
+  <form id="login"><h1>Logowanie</h1><label>Login<input name="login" autocomplete="username" required></label><label>Hasło<input name="password" type="password" autocomplete="current-password" required></label><button>Zaloguj</button></form>
+  <p id="status" role="status"></p>
+  <div id="panel" hidden>
+    <section id="notices" hidden><h2>Alarmy z autobusów</h2><ul id="alerts" aria-live="assertive"></ul><h2>Zdarzenia floty</h2><ul id="events"></ul></section>
+    <section><h2>Mapa pojazdów</h2><div id="map"></div></section>
+    <section><h2>Zarejestrowane pojazdy <span id="count"></span></h2><button id="updateAll">Zleć aktualizację wszystkim</button> <output id="fleetUpdateStatus" aria-live="polite"></output><div id="vehicles"></div></section>
+    <section><h2>Logi serwera</h2><button id="refreshLogs">Odśwież logi</button> <select id="logs" aria-label="Wybierz log"></select><pre id="logText"></pre></section>
+    <form id="account"><h2>Konto administratora</h2><label>Nowy login<input name="login" autocomplete="username"></label><label>Nowe hasło<input name="newPassword" type="password" autocomplete="new-password"></label><label>Obecne hasło<input name="password" type="password" autocomplete="current-password" required></label><button>Zapisz</button><output id="accountStatus"></output></form>
+  </div>
+</main>
+<dialog id="cameraDialog">
+  <h2 id="cameraTitle"></h2>
+  <button id="closeCamera">Zamknij</button> <select id="cameraSelect" aria-label="Wybierz kamerę"></select><button id="cameraPlay">Włącz podgląd</button> <button id="cameraReload">Odśwież kamery sterownika</button>
+  <p id="cameraStatus" role="status"></p><img id="cameraImage" alt="Podgląd z kamery autobusu" hidden referrerpolicy="no-referrer">
+  <form id="cameraConfig"><label>Źródła MJPEG lub obrazu HTTP(S), po jednym wierszu w formacie nazwa | adres<textarea id="cameraSources" rows="4"></textarea></label><button>Zapisz kamery</button></form>
+</dialog>
+<script src="leaflet.js"></script><script src="admin.js"></script>
+</html>
