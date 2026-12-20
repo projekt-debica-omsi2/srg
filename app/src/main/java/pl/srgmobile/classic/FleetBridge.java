@@ -15,6 +15,17 @@ public final class FleetBridge {
  private final java.util.concurrent.atomic.AtomicBoolean cameraSending=new java.util.concurrent.atomic.AtomicBoolean();
  private Runnable remoteUpdate=()->{};
  private long lastRemotePoll;
+ private static final long LINK_FRESH_MS=45000;
+ private volatile long lastContact,lastTelemetry;
+ /** Kula ziemska na pasku: 0 = wyłączone, 1 = brak łączności, 2 = serwer odpowiada, 3 = serwer przyjął też kurs i pozycję. */
+ @JavascriptInterface public int link(){
+  if(!isSharingEnabled())return 0;
+  android.net.ConnectivityManager network=activity.getSystemService(android.net.ConnectivityManager.class);
+  if(network!=null&&network.getActiveNetwork()==null)return 1;
+  long now=android.os.SystemClock.elapsedRealtime();
+  if(lastTelemetry!=0&&now-lastTelemetry<LINK_FRESH_MS)return 3;
+  return lastContact!=0&&now-lastContact<LINK_FRESH_MS?2:1;
+ }
  void setRemoteUpdate(Runnable action){remoteUpdate=action;}
  private String secureFleetBase(){
   String base=prefs.getString("server","http://matixi.pl:8790");
@@ -44,7 +55,9 @@ public final class FleetBridge {
  @JavascriptInterface public boolean cameraReady(){
   return isSharingEnabled()&&!secureFleetBase().isEmpty();
  }
+ @JavascriptInterface public int localCameraRequest(){return DutyCameraService.local?DutyCameraService.requested():0;}
  @JavascriptInterface public void cameraFrame(int channel,String jpeg){
+  if(channel!=DutyCameraService.requested())return;
   if(!cameraReady()||channel<1||channel>64||jpeg.length()>48000||!cameraSending.compareAndSet(false,true))return;
   send("/api/camera/frame",null,"{\"channel\":"+channel+",\"jpeg\":"+JSONObject.quote(jpeg)+"}");
  }
@@ -79,13 +92,20 @@ public final class FleetBridge {
   try{connectivity.registerDefaultNetworkCallback(callback);networkCallback=callback;}catch(Exception ignored){}
  }
  private void syncService(){syncNetwork();try{Intent i=new Intent(activity,FleetSyncService.class);if(enabled&&prefs.contains("number"))activity.startForegroundService(i);else activity.stopService(i);}catch(Exception ignored){}}
+ private volatile String hardwareReport;
+ private volatile long hardwareSeen;
+ @JavascriptInterface public void hardware(String report){
+  if(enabled&&report!=null&&report.length()<=2048){hardwareReport=report;hardwareSeen=android.os.SystemClock.elapsedRealtime();}
+ }
  private void tick(){
   if(!enabled||!prefs.contains("number"))return;
   try{
    long pollNow=android.os.SystemClock.elapsedRealtime();
    if(!secureFleetBase().isEmpty()&&(lastRemotePoll==0||pollNow-lastRemotePoll>=25000)){
     lastRemotePoll=pollNow;
-    send("/api/controller/commands",null,"{\"ack\":"+prefs.getLong("remoteUpdateId",0)+"}");
+    JSONObject cmd=new JSONObject().put("ack",prefs.getLong("remoteUpdateId",0));
+    if(hardwareReport!=null&&pollNow-hardwareSeen<15000)try{cmd.put("hardware",new JSONObject(hardwareReport));}catch(Exception ignored){}
+    send("/api/controller/commands",null,cmd.toString());
    }
    // Pull course state even when Android throttles WebView interval timers.
    activity.runOnUiThread(()->{if(isSharingEnabled())try{web.evaluateJavascript("window.srgFleetSendNow&&window.srgFleetSendNow()",null);}catch(Exception ignored){}});
@@ -106,10 +126,37 @@ public final class FleetBridge {
   }catch(Exception ignored){send("/api/heartbeat",null,null);}
  }
  private void send(String path,String number,String payload){send(path,number,payload,false);}
- private void send(String path,String number,String payload,boolean backup){if(!enabled){if(path.equals("/api/camera/frame"))cameraSending.set(false);return;}final int epoch=generation;worker.execute(()->{HttpURLConnection c=null;boolean responseReceived=false;try{
-  if(!enabled||generation!=epoch||path.equals("/api/camera/frame")&&!cameraReady())return;JSONObject d=new JSONObject().put("device",prefs.getString("device","")).put("secret",prefs.getString("secret","")).put("display",prefs.getString("display",""));if(prefs.contains("stopMode"))d.put("stopMode",prefs.getString("stopMode",""));if(number!=null)d.put("number",number);if(payload!=null){JSONObject body=new JSONObject(payload);if(path.equals("/api/migration/claim"))d.put("migrationToken",body.getString("migrationToken"));else d.put("payload",body);}String base=prefs.getString("server","http://matixi.pl:8790");boolean secureAction=path.equals("/api/camera/frame")||path.equals("/api/controller/commands");if(secureAction){base=secureFleetBase();if(base.isEmpty())return;}else if(backup)base="http://81.162.211.211:8790";URL u=new URL(base+path);c=(HttpURLConnection)u.openConnection();active=c;c.setInstanceFollowRedirects(false);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");if(!enabled||generation!=epoch)return;try(OutputStream out=c.getOutputStream()){out.write(d.toString().getBytes(StandardCharsets.UTF_8));}int status=c.getResponseCode();responseReceived=true;InputStream in=status<400?c.getInputStream():c.getErrorStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream();if(in!=null)try(InputStream input=in){byte[] b=new byte[1024];int n;while((n=input.read(b))!=-1){if(bytes.size()+n>20000)throw new IOException("Zbyt długa odpowiedź");bytes.write(b,0,n);}}JSONObject response=new JSONObject(bytes.toString("UTF-8"));if(!enabled||generation!=epoch)return;if(path.equals("/api/controller/commands")){if(status==200){long command=response.optLong("updateId",0);if(command>prefs.getLong("remoteUpdateId",0)){prefs.edit().putLong("remoteUpdateId",command).apply();activity.runOnUiThread(remoteUpdate);}}return;}if(path.equals("/api/emergency")&&status==410)return;if(status==410&&response.optBoolean("migrated")){enabled=false;generation++;prefs.edit().putBoolean("enabled",false).remove("number").commit();coursePayload=null;lastLocation=null;gpsSchedule.reset();activity.runOnUiThread(cancelGps);syncService();result("Numer przeniesiono na inne urządzenie. Wysyłanie wyłączone.",response);return;}if(status>=400)throw new IOException(response.optString("error","Błąd serwera "+status));if(path.equals("/api/migration/create")){activity.runOnUiThread(()->migrationUi.show(response));result("Kod migracji ważny 24 godziny. Nie udostępniaj go innym osobom.",response);return;}if(path.equals("/api/migration/claim")){prefs.edit().putString("number",response.getString("number")).putString("display",response.optString("display","")).commit();lastTick=0;syncService();result("Przeniesiono numer "+response.getString("number"),response);return;}if(number!=null){prefs.edit().putString("number",response.getString("number")).commit();syncService();result("Zarezerwowano numer "+response.getString("number"),response);}else if(!path.equals("/api/emergency")&&!path.equals("/api/heartbeat")&&!path.equals("/api/camera/frame"))result("Pozycja wysłana",response);
- }catch(Exception e){if(enabled&&generation==epoch&&!path.equals("/api/camera/frame")&&!path.equals("/api/controller/commands")){if(!backup&&!responseReceived&&e instanceof IOException&&prefs.getString("server", "http://matixi.pl:8790").equals("http://matixi.pl:8790"))send(path,number,payload,true);else if(!path.equals("/api/emergency"))result(e.getMessage(),null);}}finally{if(c!=null)c.disconnect();active=null;if(path.equals("/api/camera/frame"))cameraSending.set(false);}});}
+ private void send(String path,String number,String payload,boolean backup){if(!enabled){if(path.equals("/api/camera/poll"))polling.set(false);if(path.equals("/api/camera/frame"))cameraSending.set(false);return;}final int epoch=generation;worker.execute(()->{HttpURLConnection c=null;boolean responseReceived=false;try{
+  if(!enabled||generation!=epoch||path.startsWith("/api/camera/")&&(!cameraReady()||!dutyCameraOn()||(path.equals("/api/camera/frame")&&new JSONObject(payload).getInt("channel")!=DutyCameraService.requested())))return;JSONObject d=new JSONObject().put("device",prefs.getString("device","")).put("secret",prefs.getString("secret","")).put("display",prefs.getString("display",""));if(prefs.contains("stopMode"))d.put("stopMode",prefs.getString("stopMode",""));if(number!=null)d.put("number",number);if(payload!=null){JSONObject body=new JSONObject(payload);if(path.equals("/api/migration/claim"))d.put("migrationToken",body.getString("migrationToken"));else d.put("payload",body);}String base=prefs.getString("server","http://matixi.pl:8790");boolean secureAction=path.equals("/api/camera/poll")||path.equals("/api/camera/frame")||path.equals("/api/controller/commands");if(secureAction){base=secureFleetBase();if(base.isEmpty())return;}else if(backup)base="http://81.162.211.211:8790";URL u=new URL(base+path);c=(HttpURLConnection)u.openConnection();active=c;c.setInstanceFollowRedirects(false);c.setConnectTimeout(5000);c.setReadTimeout(5000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");if(!enabled||generation!=epoch)return;try(OutputStream out=c.getOutputStream()){out.write(d.toString().getBytes(StandardCharsets.UTF_8));}int status=c.getResponseCode();responseReceived=true;InputStream in=status<400?c.getInputStream():c.getErrorStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream();if(in!=null)try(InputStream input=in){byte[] b=new byte[1024];int n;while((n=input.read(b))!=-1){if(bytes.size()+n>20000)throw new IOException("Zbyt długa odpowiedź");bytes.write(b,0,n);}}JSONObject response=new JSONObject(bytes.toString("UTF-8"));if(!enabled||generation!=epoch)return;if(path.equals("/api/camera/poll")){if(status==200)DutyCameraService.reply(new JSONObject(payload).getString("session"),response.optInt("channel",0));return;}if(path.equals("/api/controller/commands")){if(status==200){long command=response.optLong("updateId",0);if(command>prefs.getLong("remoteUpdateId",0)){prefs.edit().putLong("remoteUpdateId",command).apply();activity.runOnUiThread(remoteUpdate);}}return;}if(path.equals("/api/emergency")&&status==410)return;if(status==410&&response.optBoolean("migrated")){enabled=false;generation++;prefs.edit().putBoolean("enabled",false).remove("number").commit();coursePayload=null;lastLocation=null;gpsSchedule.reset();activity.runOnUiThread(cancelGps);syncService();result("Numer przeniesiono na inne urządzenie. Wysyłanie wyłączone.",response);return;}if(status>=400)throw new IOException(response.optString("error","Błąd serwera "+status));lastContact=android.os.SystemClock.elapsedRealtime();if(path.equals("/api/telemetry"))lastTelemetry=lastContact;if(path.equals("/api/migration/create")){activity.runOnUiThread(()->migrationUi.show(response));result("Kod migracji ważny 24 godziny. Nie udostępniaj go innym osobom.",response);return;}if(path.equals("/api/migration/claim")){prefs.edit().putString("number",response.getString("number")).putString("display",response.optString("display","")).commit();lastTick=0;syncService();result("Przeniesiono numer "+response.getString("number"),response);return;}if(number!=null){prefs.edit().putString("number",response.getString("number")).commit();syncService();result("Zarezerwowano numer "+response.getString("number"),response);}else if(!path.equals("/api/emergency")&&!path.equals("/api/heartbeat")&&!path.equals("/api/camera/frame"))result("Pozycja wysłana",response);
+ }catch(Exception e){if(enabled&&generation==epoch&&!path.equals("/api/camera/frame")&&!path.equals("/api/camera/poll")&&!path.equals("/api/controller/commands")){if(!backup&&!responseReceived&&e instanceof IOException&&prefs.getString("server", "http://matixi.pl:8790").equals("http://matixi.pl:8790"))send(path,number,payload,true);else{if(!responseReceived&&e instanceof IOException)lastContact=lastTelemetry=0;if(!path.equals("/api/emergency"))result(e.getMessage(),null);}}}finally{if(c!=null)c.disconnect();active=null;if(path.equals("/api/camera/poll"))polling.set(false);if(path.equals("/api/camera/frame"))cameraSending.set(false);}});}
 
  private void result(String message,JSONObject data){activity.runOnUiThread(()->{try{web.evaluateJavascript("window.onFleetResult&&window.onFleetResult("+JSONObject.quote(message)+","+(data==null?"null":data.toString())+")",null);}catch(Exception ignored){}});}
- public void close(){gpsSchedule.reset();activity.runOnUiThread(cancelGps);coursePayload=null;lastLocation=null;enabled=false;syncService();generation++;if(active!=null)active.disconnect();worker.shutdownNow();}
+ private final java.util.concurrent.atomic.AtomicBoolean polling=new java.util.concurrent.atomic.AtomicBoolean();
+ void pollCamera(String session,int count){
+  if(cameraReady()&&DutyCameraService.owner==this&&polling.compareAndSet(false,true))
+   send("/api/camera/poll",null,"{\"session\":"+JSONObject.quote(session)+",\"count\":"+count+"}");
+ }
+ @JavascriptInterface public boolean dutyCameraOn(){return DutyCameraService.owner==this;}
+ @JavascriptInterface public void localCameraView(boolean active){DutyCameraService.localView(active);}
+ @JavascriptInterface public void stopDutyCamera(){if(dutyCameraOn())DutyCameraService.stop(activity);}
+ @JavascriptInterface public void startDutyCamera(){
+  activity.runOnUiThread(()->{
+   if(activity.isFinishing()||!activity.hasWindowFocus()||dutyCameraOn())return;
+   if(!cameraReady()){android.widget.Toast.makeText(activity,"Włącz udostępnianie floty i sprawdź HTTPS",1).show();return;}
+   if(activity.checkSelfPermission("android.permission.CAMERA")!=0||
+      android.os.Build.VERSION.SDK_INT>=33&&activity.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+    activity.requestPermissions(android.os.Build.VERSION.SDK_INT>=33?new String[]{"android.permission.CAMERA","android.permission.POST_NOTIFICATIONS"}:new String[]{"android.permission.CAMERA"},897);
+    android.widget.Toast.makeText(activity,"Po nadaniu uprawnień ponownie wybierz udostępnianie",1).show();return;
+   }
+   new android.app.AlertDialog.Builder(activity).setTitle("Udostępnić kamery flocie?")
+    .setMessage("Administrator będzie mógł włączać i zmieniać kamery także w tle do wymeldowania lub zatrzymania w powiadomieniu. Obraz bez dźwięku.")
+    .setNegativeButton("Anuluj",null).setPositiveButton("Udostępnij",(dialog,which)->{
+     if(!cameraReady())return;
+     DutyCameraService.owner=this;
+     try{activity.startForegroundService(new android.content.Intent(activity,DutyCameraService.class));}
+     catch(RuntimeException e){DutyCameraService.owner=null;android.widget.Toast.makeText(activity,"Nie można uruchomić udostępniania",1).show();}
+    }).show();
+  });
+ }
+ public void close(){stopDutyCamera();DutyCameraService.localView(false);gpsSchedule.reset();activity.runOnUiThread(cancelGps);coursePayload=null;lastLocation=null;enabled=false;syncService();generation++;if(active!=null)active.disconnect();worker.shutdownNow();}
 }

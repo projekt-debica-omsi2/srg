@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -41,6 +42,7 @@
         <service android:name=".DriverModeConditionService" android:permission="android.permission.BIND_CONDITION_PROVIDER_SERVICE" android:exported="true">
             <intent-filter><action android:name="android.service.notification.ConditionProviderService" /></intent-filter>
         </service>
+        <service android:name=".DutyCameraService" android:exported="false" android:foregroundServiceType="camera" android:stopWithTask="true"/>
         <service android:name=".FleetSyncService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".CourseGpsService" android:exported="false" android:foregroundServiceType="location" />
         <service android:name=".LedDisplayService" android:exported="false" android:foregroundServiceType="connectedDevice" />

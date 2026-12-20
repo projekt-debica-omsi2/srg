@@ -4,6 +4,7 @@ import argparse,hashlib,hmac,json,secrets,sqlite3,time,threading,gzip
 from pathlib import Path
 from simulations import merge_scheduled
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
+from admin_gateway import FleetHttpServer,handle_admin
 
 class Connection(sqlite3.Connection):
  def __exit__(self,*args):
@@ -94,6 +95,73 @@ class Fleet:
    import logging
    logging.getLogger('srg.record777').exception('Cannot record GPS sample')
   return {'ok':True}
+ def controller_commands(self,d):
+  payload=d.get('payload',{})
+  ack=payload.get('ack',0) if isinstance(payload,dict) else 0
+  now=time.time()
+  with self.connect() as c:
+   vehicle=self.auth_device(c,d)
+   if not c.execute("SELECT 1 FROM sqlite_master WHERE name='controller_updates'").fetchone():
+    return {'ok':True}
+   if type(ack) is int and ack>0:
+    c.execute('UPDATE controller_updates SET received=? WHERE id=? AND device=? AND received IS NULL',(now,ack,vehicle['device']))
+   row=c.execute('SELECT id FROM controller_updates WHERE device=? AND received IS NULL AND expires>? ORDER BY id DESC LIMIT 1',(vehicle['device'],now)).fetchone()
+  return {'ok':True,'updateId':row['id']} if row else {'ok':True}
+
+ def camera_poll(self,d):
+  p=d.get('payload',{})
+  count=p.get('count')
+  session=p.get('session')
+  if type(count)!=int or not 1<=count<=64 or not isinstance(session,str) or not 16<=len(session)<=64:raise ValueError('Nieprawidłowa sesja kamer')
+  with self.connect() as c:
+   vehicle=self.auth_device(c,d)
+   n=vehicle['number']
+   now=time.time()
+   c.execute('CREATE TABLE IF NOT EXISTS camera_watch(number TEXT PRIMARY KEY,session TEXT,seen REAL,channels INTEGER,wanted INTEGER,until REAL)')
+   c.execute('INSERT INTO camera_watch VALUES(?,?,?,?,0,0) ON CONFLICT(number) DO UPDATE SET seen=excluded.seen,channels=excluded.channels,session=excluded.session,until=CASE WHEN session=excluded.session AND seen>? THEN until ELSE 0 END',(n,session,now,count,now-10))
+   row=c.execute('SELECT wanted FROM camera_watch WHERE number=? AND until>? AND wanted BETWEEN 1 AND channels',(n,now)).fetchone()
+   return {'channel':row[0] if row else 0}
+
+ def camera_frame(self,d):
+  import base64,binascii
+  p=d.get('payload')
+  if not isinstance(p,dict):raise ValueError('Brak obrazu')
+  channel=p.get('channel');encoded=p.get('jpeg')
+  if type(channel) is not int or not 1<=channel<=64 or not isinstance(encoded,str) or len(encoded)>48000:
+   raise ValueError('Nieprawidłowy kanał lub rozmiar obrazu')
+  try:jpeg=base64.b64decode(encoded,validate=True)
+  except binascii.Error:raise ValueError('Nieprawidłowy obraz')
+  if not jpeg.startswith(b'\xff\xd8\xff') or not jpeg.endswith(b'\xff\xd9'):
+   raise ValueError('Wymagany obraz JPEG')
+  now=time.time()
+  with self.connect() as c:
+   vehicle=self.auth_device(c,d)
+   c.execute('CREATE TABLE IF NOT EXISTS camera_frames(number TEXT, channel INTEGER, jpeg BLOB, received REAL, PRIMARY KEY(number,channel))')
+   c.execute('DELETE FROM camera_frames WHERE received<?',(now-15,))
+   c.execute('INSERT OR REPLACE INTO camera_frames VALUES(?,?,?,?)',(vehicle['number'],channel,jpeg,now))
+  with self.lock:
+   previous=getattr(self,'camera_cleanup',None)
+   if previous:previous.cancel()
+   self.camera_cleanup=threading.Timer(16,self.expire_camera_frames)
+   self.camera_cleanup.daemon=True
+   self.camera_cleanup.start()
+  return {'ok':True}
+
+ def expire_camera_frames(self):
+  with self.connect() as c:
+   c.execute('DELETE FROM camera_frames WHERE received<?',(time.time()-15,))
+
+ def emergency(self,d):
+  event=d.get('payload',{}).get('id','')
+  if not isinstance(event,str) or len(event)!=36 or any(c not in '0123456789abcdef-' for c in event):
+   raise ValueError('Nieprawidłowy identyfikator zgłoszenia')
+  with self.connect() as c:
+   c.execute('BEGIN IMMEDIATE')
+   row=self.auth_device(c,d)
+   c.execute('CREATE TABLE IF NOT EXISTS emergency_alerts(id TEXT PRIMARY KEY, number TEXT NOT NULL, display TEXT NOT NULL, received REAL NOT NULL, acknowledged REAL)')
+   c.execute('INSERT OR IGNORE INTO emergency_alerts(id,number,display,received) VALUES(?,?,?,?)',(event,row['number'],row['display'],time.time()))
+  return {'ok':True}
+
  def heartbeat(self,d):
   patch=d.get('payload')
   if patch is not None and (not isinstance(patch,dict) or len(json.dumps(patch))>40000):raise ValueError('Nieprawidłowy stan kursu')
@@ -171,6 +239,7 @@ class Handler(BaseHTTPRequestHandler):
   if self.path.startswith('/do-pobrania/omsi-debica/'):return self.static_large('downloads/omsi-debica','/do-pobrania/omsi-debica/')
   self.send_response(405);self.end_headers()
  def do_GET(self):
+  if handle_admin(self):return
   if self.path.split('?',1)[0]=='/do-pobrania/omsi-debica':
    self.send_response(302);self.send_header('Location','/do-pobrania/omsi-debica/');self.end_headers();return
   if self.path.startswith('/do-pobrania/omsi-debica/'):return self.static_large('downloads/omsi-debica','/do-pobrania/omsi-debica/')
@@ -205,6 +274,7 @@ class Handler(BaseHTTPRequestHandler):
   if compressed:self.send_header('Content-Encoding','gzip');self.send_header('Vary','Accept-Encoding')
   self.send_header('Content-Length',str(len(raw)));self.send_header('Content-Type','text/html; charset=utf-8' if self.path=='/' else 'text/css' if self.path.endswith('.css') else 'application/javascript');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(raw)
  def do_POST(self):
+  if handle_admin(self):return
   origin=self.headers.get('Origin')
   if origin and origin!='http://'+self.headers.get('Host',''):return self.answer(403,{'error':'Obce pochodzenie żądania'})
   try:
@@ -228,6 +298,12 @@ class Handler(BaseHTTPRequestHandler):
    if self.path=='/api/migration/claim':return self.answer(200,f.migration_claim(d))
    if self.path=='/api/reserve':return self.answer(200,f.reserve(d))
    if self.path=='/api/heartbeat':return self.answer(200,f.heartbeat(d))
+   if self.path=='/api/emergency':return self.answer(200,f.emergency(d))
+   if self.path in ('/api/camera/frame','/api/controller/commands','/api/camera/poll'):
+    import ssl
+    if not isinstance(self.connection,ssl.SSLSocket):return self.answer(403,{'error':'Wymagane HTTPS'})
+    if self.path=='/api/camera/poll':return self.answer(200,f.camera_poll(d))
+    return self.answer(200,f.camera_frame(d) if self.path=='/api/camera/frame' else f.controller_commands(d))
    if self.path=='/api/telemetry':return self.answer(200,f.telemetry(d))
    if self.path=='/api/stop':
     with f.connect() as c:f.auth_device(c,d);c.execute('UPDATE vehicles SET sharing=0,payload=NULL WHERE device=?',(d['device'],))
@@ -244,9 +320,10 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:self.answer(500,{'error':'Błąd serwera'})
 
 def serve(directory,assets,port=8790,host="127.0.0.1"):
- server=ThreadingHTTPServer((host,port),Handler);server.passenger=PassengerApp(root=Path(__file__).parent/"mymonis",base="/mymonis");server.passenger.vehicle_provider=lambda:merge_scheduled(server.fleet.vehicles(),server.schedules);server.passenger.controller_provider=lambda:server.fleet.vehicles();server.fleet=Fleet(directory);server.assets=Path(assets);server.map_lock=threading.Lock();server.map_cache=None;feed=Path(assets)/'schedules.json';server.schedules=json.loads(feed.read_text(encoding='utf-8-sig')).get('trips',[]) if feed.exists() else [];
+ server=FleetHttpServer((host,port),Handler);server.passenger=PassengerApp(root=Path(__file__).parent/"mymonis",base="/mymonis");server.passenger.vehicle_provider=lambda:merge_scheduled(server.fleet.vehicles(),server.schedules);server.passenger.controller_provider=lambda:server.fleet.vehicles();server.fleet=Fleet(directory);server.assets=Path(assets);server.map_lock=threading.Lock();server.map_cache=None;feed=Path(assets)/'schedules.json';server.schedules=json.loads(feed.read_text(encoding='utf-8-sig')).get('trips',[]) if feed.exists() else [];
  from mymonis.auto_updates import attach
  attach(server,Path(__file__).parent/'mymonis',Path(directory)/'data-updates')
+ server.start_admin_backend(Path(directory).resolve().parent)
  return server
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--data',required=True);a.add_argument('--assets',required=True);a.add_argument('--port',type=int,default=8790);a.add_argument('--host',default='127.0.0.1');args=a.parse_args();serve(args.data,args.assets,args.port,args.host).serve_forever()

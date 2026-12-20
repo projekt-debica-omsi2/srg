@@ -146,7 +146,13 @@ function render(vehicles) {
   }
 }
 
-function stopCamera() {
+let watchTimer,watchNumber="";
+function stopCamera(keep=false) {
+  clearInterval(watchTimer);
+  if(watchNumber&&!keep){
+    request("/api/watch/"+watchNumber,{channel:0}).catch(()=>{});
+    watchNumber="";
+  }
   clearInterval(cameraTimer);
   $("cameraImage").hidden = true;
   $("cameraImage").removeAttribute("src");
@@ -162,7 +168,7 @@ function paintChannels(){
   });
 }
 function playCamera() {
-  stopCamera();
+  stopCamera(cameraList[$("cameraSelect").value]?.live);
   const source = cameraList[$("cameraSelect").value];
   if (!source) return;
   $("cameraStatus").textContent = "Łączenie…";
@@ -170,6 +176,10 @@ function playCamera() {
   paintChannels();
   const image = $("cameraImage");
   if (source.live) {
+    const number=watchNumber=cameraVehicle;
+    const watch=()=>request("/api/watch/"+number,{channel:Number(source.url.split("/").pop())}).catch(()=>{});
+    watch();
+    watchTimer=setInterval(watch,3500);
     const update = () => { image.src = source.url + "?t=" + Date.now(); };
     update();
     cameraTimer = setInterval(update, 2200);
@@ -221,7 +231,7 @@ async function loadCameras(number) {
       $("cameraSelect").value=String(match);
       if(playing)playCamera();
     }
-    if(!sources.length)$("cameraStatus").textContent="Czekam na obraz. Na sterowniku otwórz Kamery, wybierz Udostępnij obraz administratorowi i pozostaw ekran kamer otwarty.";
+    if(!sources.length)$("cameraStatus").textContent="Czekam na obraz. Na sterowniku włącz kamery w ustawieniach Serwer / GPS.";
   }
   const current=()=>epoch===cameraEpoch&&$("cameraDialog").open;
   if(!current())return;
@@ -332,7 +342,7 @@ $("cameraSelect").onchange = () => {
 };
 $("cameraImage").onload = () => { if (!$("cameraImage").hidden) $("cameraStatus").textContent = ""; };
 $("cameraImage").onerror = () => {
-  if (!$("cameraImage").hidden) $("cameraStatus").textContent = "Nie udało się otworzyć obrazu. Sprawdź adres i dostęp do kamery.";
+  if (!$("cameraImage").hidden) $("cameraStatus").textContent = "Czekam na obraz. Jeżeli się nie pojawi, sprawdź dostępność kamery na sterowniku.";
 };
 $("cameraConfig").onsubmit = async event => {
   event.preventDefault();
