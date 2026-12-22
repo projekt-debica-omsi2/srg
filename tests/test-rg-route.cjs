@@ -52,6 +52,8 @@ const city={course,routeIndex:0,courseDepartureAt:at,variant:{stops:[
  {name:'Dębica 01',street:'Krakowska'},{name:'Dębica 02',street:'Krakowska'},
  {name:'Dębica 03',street:'Rynek'},{name:'Pilzno'}]}};
 assert.equal(exteriorRoute(city,'Pilzno',at,{}),'PILZNO/TRASA: KRAKOWSKA - RYNEK - PILZNO');
+city.variant.stops=['RZESZÓW KRAKOWSKA SZPITAL','RZESZÓW KRAKOWSKA GALERIA','ŚWILCZA 75','DĘBICA RZESZOWSKA MKS','DĘBICA RZESZOWSKA RAJ'].map(name=>({name,street:'PARKOSZ'}));
+assert.equal(exteriorRoute(city,'Dębica',at,{}),'DĘBICA/TRASA: RZESZÓW KRAKOWSKA - ŚWILCZA - DĘBICA RZESZOWSKA');
 s.pendingStop=2;assert.equal(route(1),null);
 s.pendingStop=null;s.routeIndex=2;assert.equal(route(1),null);
 s.course={extra:true};assert.equal(route(1),null);

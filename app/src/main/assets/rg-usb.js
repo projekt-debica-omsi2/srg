@@ -307,7 +307,21 @@ function exteriorRoute(state,direction,now,options,clock={}){
   elapsed=now-arrival.at;
  }
  const clean=s=>passengerLedText(String(s||'').replace(/[\\/]+/g,' '),options.utf8).toLocaleUpperCase('pl-PL');
+ const corridor=stops.some(s=>/^DĘBICA RZESZOWSKA/i.test(s.name))&&stops.some(s=>/^RZESZÓW KRAKOWSKA/i.test(s.name));
  const names=stops.slice(index).map(stop=>{
+  if(corridor){
+   // Legacy RJ street pointers on this route can reference unrelated towns.
+   const name=clean(stop.name);
+   const area=name.match(/^(RZESZÓW|DĘBICA|ŚWILCZA|TRZCIANA|DĄBROWA|KLĘCZANY|OLCHOWA|SĘDZISZÓW MAŁOPOLSKI|ROPCZYCE|BRZEZÓWKA|LUBZINA|ZAWADA|NAGAWCZYNA)(?: |$)/);
+   if(area){
+    if(area[1]==='DĘBICA'||area[1]==='RZESZÓW'){
+     const street=name.slice(area[0].length).match(/^(RZESZOWSKA|KRAKOWSKA|DWORZEC LOKALNY|DWORZEC AUTOBUSOWY)(?: |$)/);
+     return street?area[1]+' '+street[1]:name;
+    }
+    return area[1];
+   }
+   return name;
+  }
   const street=root.RJParser?.correctedStopStreet?.(stop?.name,stop?.street)??stop?.street;
   return clean(street||stop?.name);
  }).filter((street,i,list)=>street&&street!==list[i-1]);
