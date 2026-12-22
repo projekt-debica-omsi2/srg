@@ -631,7 +631,11 @@ const autoGpsTracker=window.SRGAutoGPS.createTracker();
  let transferAdState='';
  const TRANSFER_BY_ID={31:['MPK Rzeszów'],32:['MPK Rzeszów'],33:['MPK Rzeszów','PKS'],34:['MPK Rzeszów','PKP Intercity','POLREGIO'],40:['MPK Rzeszów','PKP Intercity','POLREGIO'],41:['MPK Rzeszów'],1:['MKS Dębica'],2:['MKS Dębica'],39:['MKS Dębica'],21:['POLREGIO'],49:['POLREGIO'],22:['MONIS','BAK','Busik'],56:['MONIS','BAK','Busik']};
  function transferForStop(stop){return window.SRGTransfers.forStop(stop)}
+ function rgStopPhase(current){
+  state.rgArrival=current?{course:state.course,index:state.routeIndex,at:Date.now()}:null;
+ }
  function markManualLcdScreen(type,index,gpsPriority=false){
+  if(gpsPriority)rgStopPhase(type==='current');
   lcdManualScreen=null;
   if(state.course&&state.variant&&Number.isInteger(index)){
    const configured=window.SRGLcdCycle.duration(lcdConfig,type),seconds=gpsPriority?Math.max(7,configured):configured,stop=state.variant.stops[index];
@@ -10785,7 +10789,7 @@ function refreshCourse(){
 function preview(delta){if(state.course?.extra)return;autoGpsTracker.reset();autoGpsMessage='WYBÓR RĘCZNY';refreshAutoGpsIndicator();const ss=stops();const max=ss.length?ss.length-1:72;const base=Number.isInteger(state.pendingStop)?state.pendingStop:state.routeIndex;state.pendingStop=Math.max(0,Math.min(max,base+delta));if(lcdConfig.manualControl)markManualLcdScreen('next',state.pendingStop);refreshCourse()}
 $('#courseCurrent').onclick=()=>{const ss=stops(),i=Number.isInteger(state.pendingStop)?state.pendingStop:state.routeIndex;if(ss[i])playArrivalAudio(ss[i]);else toast('Wybierz kurs')};
 $('#courseCurrent').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#courseCurrent').click()}};
-$('#prevStop').onclick=()=>preview(-1);$('#nextStop').onclick=()=>{const ss=stops();if(ss.length&&state.routeIndex>=ss.length-1&&!Number.isInteger(state.pendingStop)){finishCurrentTrip();return}preview(1)};$('#cancelStop').onclick=()=>{state.pendingStop=null;lcdManualScreen=null;lcdPublish();resetAutoGpsCandidate();refreshCourse();toast('Anulowano wybór przystanku')};$('#confirmStop').onclick=()=>{const ss=stops();if(Number.isInteger(state.pendingStop)){state.routeIndex=state.pendingStop;state.pendingStop=null;transferAdState='';if(lcdConfig.manualControl)markManualLcdScreen('current',state.routeIndex);resetAutoGpsCandidate();refreshCourse();window.srgStopAccepted?.();toast('Przystanek zatwierdzony')}else if(ss.length&&state.routeIndex>=ss.length-1){finishCurrentTrip()}else {if(lcdConfig.manualControl)markManualLcdScreen('current',state.routeIndex);window.srgStopAccepted?.();toast('Zatwierdzono')}};
+$('#prevStop').onclick=()=>preview(-1);$('#nextStop').onclick=()=>{const ss=stops();if(ss.length&&state.routeIndex>=ss.length-1&&!Number.isInteger(state.pendingStop)){finishCurrentTrip();return}preview(1)};$('#cancelStop').onclick=()=>{state.pendingStop=null;lcdManualScreen=null;lcdPublish();resetAutoGpsCandidate();refreshCourse();toast('Anulowano wybór przystanku')};$('#confirmStop').onclick=()=>{const ss=stops();if(Number.isInteger(state.pendingStop)){state.routeIndex=state.pendingStop;state.pendingStop=null;transferAdState='';rgStopPhase(true);if(lcdConfig.manualControl)markManualLcdScreen('current',state.routeIndex);resetAutoGpsCandidate();refreshCourse();window.srgStopAccepted?.();toast('Przystanek zatwierdzony')}else if(ss.length&&state.routeIndex>=ss.length-1){finishCurrentTrip()}else {rgStopPhase(true);if(lcdConfig.manualControl)markManualLcdScreen('current',state.routeIndex);window.srgStopAccepted?.();toast('Zatwierdzono')}};
 // „Wymelduj” = menu z prawdziwego SRG-6000P, trzy opcje i anulowanie.
 function setDialog(id,open){const d=$('#'+id);d.classList.toggle('open',open);d.setAttribute('aria-hidden',String(!open))}
 function resetCourseSession(){
@@ -11193,7 +11197,7 @@ function closeCoursePicker(){$('#coursePickerOverlay').classList.remove('open');
 function selectCourse(c){
  const v=state.rj?.variants?.find(x=>x.index===c.variantIndex);
  if(!v){toast('Kurs nie ma przypisanego wariantu');return}
- closeCourseStarted();transferAdState='';state.course=c;state.variant=v;state.routeIndex=0;state.pendingStop=null;voiceGuard.start(courseSessionKey(c));voiceDepartureCourse='';resetAutoGpsCandidate();
+ closeCourseStarted();transferAdState='';state.rgArrival=null;state.course=c;state.variant=v;state.routeIndex=0;state.pendingStop=null;voiceGuard.start(courseSessionKey(c));voiceDepartureCourse='';resetAutoGpsCandidate();
  state.courseDepartureAt=departureDateForCourse(c)?.getTime()??null;
  state.courseStartedNotified=false;
  $('#courseLine').textContent=c.noLine?'':(v.line||c.line||'—');$('#courseDest').textContent=finalDirection(v).toUpperCase();

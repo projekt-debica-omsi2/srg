@@ -121,9 +121,22 @@ function stopFrame(address){
 function scrollInteriorRow(value){
  return Array.from(value.normalize('NFC')).length>19&&!/^~#[0-9a-f]{2}/i.test(value)?'~#FF'+value:value;
 }
-function interiorDisplayFrame(address,state,now,showLine,utf8,departureShownAt=now,codepage) {
+// Feed the next copy in the same BUSI row. Never split a string or a UTF-8 character.
+function loopRgRows(text,utf8){
+ const rows=text.split('_'),original=rows.slice();
+ const size=s=>utf8?utf8Encoder.encode(s).length:s.length;
+ for(let pass=0;pass<3;pass++){
+  for(let i=0;i<rows.length;i++){
+   if(!original[i].startsWith('~#FF'))continue;
+   const extra=' - '+original[i].slice(4);
+   if(size(rows.join('_')+extra)<=253)rows[i]+=extra;
+  }
+ }
+ return rows.join('_');
+}
+function interiorDisplayFrame(address,state,now,showLine,utf8,departureShownAt=now,codepage,loop=false) {
  utf8=utf8&&codepage!=='mazovia';
- const send=(text,opcode='61',useUtf8=utf8)=>interiorFrame(address,text,useUtf8,opcode,codepage);
+ const send=(text,opcode='61',useUtf8=utf8)=>interiorFrame(address,loop?loopRgRows(text,useUtf8):text,useUtf8,opcode,codepage);
  if(interiorDepartureAt(state,now)){
   const configured=root.SRGLcdCycle?.normalize(state.lcdConfig).steps||[];
   const screens=[{type:'clock',seconds:10},...configured.filter(step=>step.seconds>0&&
@@ -169,6 +182,7 @@ function interiorDisplayFrame(address,state,now,showLine,utf8,departureShownAt=n
   if(original4000p)return send(limit(line+'_'+scrollingRow('->'+direction)+'_'+(streetText?scrollingRow('Trasa: '+streetText):'')),'60');
   return twoRows(scrollingRow([line,direction].filter(Boolean).join(' ')),scrollingRow(streetText));
  }
+ if(type==='speed')return twoRows('PRĘDKOŚĆ',text);
  if(type==='namedays')return twoRows('IMIENINY:',scrollingRow(text.replace(/^IMIENINY:\s*/i,'')));
  if(type==='year')return twoRows('',scrollingRow(text||root.SRGCalendar?.get(now)?.text||''));
  if(type==='next'||type==='current'){
@@ -210,21 +224,24 @@ function interiorText(state,now,showLine,utf8=false) {
  const supported=Array.from(clean.normalize('NFC'),ch=>/^[\x20-\x7e]$/.test(ch)||polish.includes(ch)?ch:'?').join('');
  return supported.length>253?supported.slice(0,250)+'...':supported;
 }
-function etlFrames(profile, number, direction, utf8,codepage) {
+function etlFrames(profile, number, direction, utf8,codepage,routeOnly=false) {
  const [separator] = encodings[profile];
  const letters=rgLetters(codepage);
  utf8=utf8&&codepage!=='mazovia';
- function field(key, value) {
+ function field(key, value,address) {
   if(/[\x00-\x1f\x7f]/.test(value))throw Error('Pole R&G zawiera znak sterujący.');
   const encoded=encodeRg(passengerLedText(value,utf8),letters,utf8);
   const body = [...ascii(key),separator,...encoded,separator];
   if (body.length > 255) throw Error('Pole R&G przekracza 255 bajtów.');
-  return packet([...ascii('7E'+hexByte(body.length)),...body]);
+  return packet([...ascii((address?hexByte(address):'7E')+hexByte(body.length)),...body])+(address?' 00':'');
  }
  // The controller database stores two rows as \FIRST\SECOND.
  const rows = direction.split(/[\\/]/);
  if (rows[0]==='' && rows.length>1) rows.shift();
  if (rows.length>2 || (rows.length===2 && rows.some(row=>!row.trim()))) throw Error('Podaj jeden albo dwa wiersze kierunku.');
+ if(routeOnly&&rows.length===2)return [17,18].flatMap(address=>[
+  field('Linia',number,address),field('KierL1',rows[0].trim(),address),field('KierL2',rows[1].trim(),address)
+ ]);
  return [packet(ascii('7F020A')), field('Linia',number),
   ...(rows.length===2 ? [field('KierL1',rows[0].trim()),field('KierL2',rows[1].trim())] : [field('Kier',rows[0].trim())]),
   packet(ascii('7F0208'))];
@@ -235,6 +252,77 @@ function regionalCarrier(course,variant){
  if(/(?:BĄK|BAK)/.test(label))return 'bak';
  if(/MONIS/.test(label)||/^(?:S-24!?|S-25|S-27|B)$/.test(course?.task||''))return 'monis';
  return '';
+}
+// ETL fields addressed individually, with no fleet-wide clear/commit while scrolling.
+function routeWindow(text,width,elapsed,duration,force=false){
+ const chars=Array.from(text);
+ if(chars.length<=width&&!force)return text;
+ if(chars.length<=width){
+  const ring=[...chars,' ','-',' '];
+  const shift=Math.floor(elapsed*ring.length/duration)%ring.length;
+  return ring.concat(ring).slice(shift,shift+chars.length).join('').trim()||'-';
+ }
+ const end=chars.length-width;
+ const span=force?duration-1500:Math.min(duration-1500,end*300);
+ const offset=Math.min(end,Math.floor(Math.max(0,elapsed-750)%duration*end/Math.max(1,span)));
+ return chars.slice(offset,offset+width).join('').trim()||'-';
+}
+function exteriorRoute(state,direction,now,options,clock={}){
+ clock.wakeAt=0;
+ const {course,variant,routeIndex:index,courseDepartureAt:at}=state;
+ const stops=variant?.stops;
+ if(!course||course.extra||!Array.isArray(stops)||stops.length<2||!direction)return null;
+ if(Number.isInteger(state.pendingStop)||index<0||index>=stops.length-1)return null;
+ let elapsed,duration=30000;
+ if(index===0){
+  if(!Number.isFinite(at)||at<=now||at-now>60000)return null;
+  const phase=60000-(at-now);
+  if(phase%20000>=10000)return null;
+  // Resume the route after each ten-second countdown.
+  elapsed=Math.floor(phase/20000)*10000+phase%20000;
+ }else{
+  const arrival=state.rgArrival;
+  if(!arrival||arrival.course!==course||arrival.index!==index||now<arrival.at)return null;
+  elapsed=now-arrival.at;
+ }
+ const clean=s=>passengerLedText(String(s||'').replace(/[\\/]+/g,' '),options.utf8).toLocaleUpperCase('pl-PL');
+ const names=stops.slice(index===0?0:index+1).map(s=>clean(s?.name)).filter(Boolean);
+ const head=clean(direction);
+ if(!head||!names.length)return null;
+ const width=options.line?16:19;
+ const route=names.join(' - ');
+ if(index>0){
+  // One complete pass, then exactly one minute with the usual destination.
+  duration=Math.max(10000,1500+(Array.from(route).length-width)*300);
+  elapsed%=duration+60000;
+  if(elapsed>=duration){clock.wakeAt=now+duration+60000-elapsed;return null;}
+  clock.wakeAt=now+duration-elapsed;
+ }
+ const top=routeWindow(head,width,elapsed%10000,10000,/[\\/]/.test(direction));
+ const bottom=routeWindow(route,width,elapsed,duration);
+ return top+'/'+bottom;
+}
+
+function exteriorDeparture(state,now,cycle){
+ const at=state.courseDepartureAt;
+ if(!state.course||state.course.extra||!state.variant||Number.isInteger(state.pendingStop)||state.routeIndex!==0||!Number.isFinite(at)||at<=now){
+  clearTimeout(cycle.timer);
+  cycle.next=null;cycle.course=null;
+  return '';
+ }
+ if(cycle.course!==state.course||cycle.at!==at||now<cycle.start){
+  cycle.course=state.course;cycle.at=at;cycle.start=now;
+ }
+ const finalMinute=state.variant.stops?.length>1&&at-now<=60000;
+ const elapsed=finalMinute?60000-(at-now):now-cycle.start;
+ const next=Math.min(at,now+10000-elapsed%10000,at-now>60000?at-60000:at);
+ if(cycle.next!==next){
+  clearTimeout(cycle.timer);
+  cycle.next=next;
+  cycle.timer=setTimeout(()=>{cycle.next=null;cycle.sync();},next-now);
+ }
+ if(elapsed%20000<10000)return '';
+ return 'ODJAZD ZA/'+Math.ceil((at-now)/60000)+' MIN.';
 }
 function exteriorDirection(direction,carrier){
  if(!carrier)return direction;
@@ -266,7 +354,7 @@ function manualInteriorFrame(address,text,cfg){
 function frames(cfg,text){
  if(isInterior(cfg.profile))return interiorAddresses(cfg.address).map(address=>manualInteriorFrame(address,text,cfg));
  if(isEtl(cfg.profile)){
-  const exterior=etlFrames(cfg.profile,cfg.showLine===false?'':(cfg.line||''),text,cfg.utf8,cfg.exteriorCodepage);
+  const exterior=etlFrames(cfg.profile,cfg.showLine===false?'':(cfg.line||''),text,cfg.utf8,cfg.exteriorCodepage,cfg.routeOnly);
   return cfg.alsoInterior?[...exterior,...interiorAddresses(cfg.address).map(address=>manualInteriorFrame(address,text,cfg))]:exterior;
  }
  const template=String(cfg.frame||'').trim();if(!template)throw Error('Wpisz udokumentowaną ramkę HEX.');
@@ -278,16 +366,59 @@ function frames(cfg,text){
  const hex=bytes.map(x=>x.toString(16).padStart(2,'0')).join(' ');
  return (cfg.profile==='hex'?[null]:[17,18]).map(addr=>{const s=template.replaceAll('{addr}',addr===null?'':addr.toString(16)).replaceAll('{text}',hex).replace(/\s/g,'');if(!s||s.length%2||!/^[\da-f]+$/i.test(s)||s.length>8192)throw Error('Niepoprawna ramka HEX.');return s.match(/../g).join(' ').toUpperCase();});
 }
-if(typeof module!=='undefined')module.exports={krgOrder,stopFrame,frames,interiorText,interiorAddresses,interiorDisplayFrame,krgFrame,krgResponse,krgClock,krgPrint,regionalCarrier,exteriorDirection};if(!root.document)return;
+// Kasowniki KRG-6 na magistrali. Po dwóch brakach odpowiedzi kasownik jest uznany za niedziałający.
+function createKrgPool(){
+ const misses=new Map();let turn=0,probe=0,quietUntil=0,poll=0,search=0,retry=0;
+ const alive=()=>[...misses].filter(([,n])=>n<2).map(([address])=>address).sort((x,y)=>x-y);
+ return {
+  alive,known:()=>[...misses.keys()],
+  active(preferred){const list=alive();return list.includes(preferred)?preferred:list[0]??null;},
+  // Zwraca true, gdy kasownik właśnie się pojawił albo wrócił.
+  result(address,ok){
+   const before=misses.has(address)&&misses.get(address)<2;
+   if(ok)misses.set(address,0);else if(misses.has(address))misses.set(address,misses.get(address)+1);
+   return ok&&!before;
+  },
+  // Pierwsze przejście sprawdza wszystkie 16 adresów. Potem pytane są tylko znalezione,
+  // a niedziałające i puste adresy rzadziej. Bez żadnego kasownika pełne szukanie wraca co 30 s.
+  next(preferred,now){
+   const order=krgOrder(preferred),list=alive();turn++;
+   if(probe<16&&(!list.length||turn%2))return order[probe++];
+   if(list.length){
+    const dead=[...misses.keys()].filter(address=>!list.includes(address));
+    if(dead.length&&turn%4===0)return dead[retry++%dead.length];
+    if(probe>=16&&turn%4===2){
+     const unseen=order.filter(address=>!misses.has(address));
+     if(unseen.length)return unseen[search++%unseen.length];
+    }
+    return list[poll++%list.length];
+   }
+   if(now<quietUntil)return null;
+   quietUntil=now+30000;probe=1;return order[0];
+  },
+  // Po rozłączeniu USB nic nie działa, ale znane adresy zostają.
+  lost(){for(const address of misses.keys())misses.set(address,2);turn=0;probe=0;quietUntil=0;}
+ };
+}
+const krgPool=createKrgPool();
+function krgOrder(preferred){
+ const addresses=Array.from({length:16},(_,i)=>(i+1)%16);
+ return addresses.includes(preferred)?[preferred,...addresses.filter(n=>n!==preferred)]:addresses;
+}
+if(typeof module!=='undefined')module.exports={loopRgRows,createKrgPool,krgOrder,stopFrame,frames,interiorText,interiorAddresses,interiorDisplayFrame,krgFrame,krgResponse,krgClock,krgPrint,regionalCarrier,exteriorDirection,exteriorDeparture,exteriorRoute};if(!root.document)return;
 const $=id=>document.getElementById('rg'+id),bridge=root.SRGRgUsb;
 let lcdState=null,krgPending=null,krgVerified=null,krgReadOnConnect=false,krgReadTimer=null,krgScan=null;
 let interiorDepartureKey='',interiorDepartureShownAt=0;
 
 let usbAttempt='',denied='',paused=false,retryAt=0,busUntil=0;
-const lastDisplay=new Map();
+const lastDisplay=new Map(),exteriorCycle={sync:syncDisplay};
 const STOP_MS=5000;
 let stopWanted=0,stopUntil=0;
-function resetDisplay(){lastDisplay.clear();interiorDepartureKey='';}
+function resetDisplay(){
+ lastDisplay.clear();interiorDepartureKey='';
+ clearTimeout(exteriorCycle.timer);clearTimeout(exteriorCycle.scrollTimer);
+ exteriorCycle.next=null;exteriorCycle.course=null;
+}
 let connected=false,verified='',saved={},replayToken=0,replayRunning=false,captureRunning=false,rawMode=false,diagToken=0,diagRunning=false,lastStats={};
 const log=t=>{$('Log').textContent=($('Log').textContent+'\n'+new Date().toLocaleTimeString()+' '+t).slice(-30000);$('Log').scrollTop=$('Log').scrollHeight;};
 function config(){
@@ -448,9 +579,10 @@ root.rgUsbEvent=(type,msg)=>{
  }
  if(type==='attached'||type==='detached'){scan();if(!Array.from($('Device').options).some(o=>o.value===usbAttempt))usbAttempt='';if(!Array.from($('Device').options).some(o=>o.value===denied))denied='';autoConnect();}
  if(type==='permission_denied'){krgReadOnConnect=false;$('KrgStatus').textContent=msg;denied=usbAttempt;usbAttempt='';$('Status').textContent=msg;}
- if(['error','disconnected'].includes(type)){krgReadOnConnect=false;if(krgScan)endKrgScan(krgScan,'Połączenie USB przerwane.',false);if(krgPending)finishKrg('Połączenie USB przerwane.');krgVerified=null;connected=false;usbAttempt='';retryAt=Date.now()+3000;stopAutoDiag();}
+ if(['error','disconnected'].includes(type)){clearTimeout(krgReadTimer);krgReadTimer=null;captureRunning=false;$('KrgStatus').textContent=msg||'USB rozłączone';krgReadOnConnect=false;if(krgScan)endKrgScan(krgScan,'Połączenie USB przerwane.',false);connected=false;if(krgPending)finishKrg('Połączenie USB przerwane.');krgPool.lost();krgVerified=null;usbAttempt='';retryAt=Date.now()+3000;stopAutoDiag();}
  if(type==='capture_started'){captureRunning=true;if($('CaptureStatus'))$('CaptureStatus').textContent=msg;}
  if(type==='capture_saved'){captureRunning=false;if($('CaptureStart'))$('CaptureStart').disabled=false;if($('CaptureStop'))$('CaptureStop').disabled=true;if($('CaptureStatus'))$('CaptureStatus').textContent=msg;}
+ if(type==='capture_error')captureRunning=false;
  if(type==='capture_error'&&$('CaptureStatus'))$('CaptureStatus').textContent='BŁĄD: '+msg;
  if(type==='rx'&&krgPending)readKrg(msg);
  if(type==='rx_stats')updateStats(msg);
@@ -475,7 +607,7 @@ $('Auto').checked=saved.auto!==false&&isAutomatic(saved.profile);
 for(const key of['profile','frame','font','baud','data','stop','parity','address','interiorCodepage','exteriorCodepage'])if(saved[key]!=null)$(key[0].toUpperCase()+key.slice(1)).value=saved[key];
 $('Scan').onclick=guard(()=>{paused=false;denied='';scan();autoConnect();});$('Connect').onclick=guard(()=>{if(!bridge||!$('Device').value)throw Error('Brak konwertera USB.');paused=false;denied='';connected=false;openUsb(config());});
 $('Disconnect').onclick=()=>{paused=true;usbAttempt='';stopAutoDiag();replayToken++;replayRunning=false;captureRunning=false;connected=false;if(bridge)bridge.disconnect();};
-$('Course').onclick=guard(()=>{const a=root.__srg,c=config();if(!a?.state.variant)throw Error('Wybierz kurs.');const direction=a.finalDirection(a.state.variant);$('Text').value=isEtl(c.profile)?exteriorDirection(direction,c.carrier):direction;$('Line').value=(!c.showLine||a.state.course?.noLine||(a.state.course?.extra&&!a.state.course.showLine))?'':(a.state.variant.line||a.state.course?.line||'1');if($('CaptureName'))$('CaptureName').value=$('Text').value;});
+$('Course').onclick=guard(()=>{const a=root.__srg,c=config();if(!a?.state.variant)throw Error('Wybierz kurs.');const direction=a.finalDirection(a.state.variant);$('Text').value=isEtl(c.profile)?exteriorDirection((a.boardDirection||a.finalDirection)(a.state.variant),c.carrier):direction;$('Line').value=(!c.showLine||a.state.course?.noLine||(a.state.course?.extra&&!a.state.course.showLine))?'':(a.state.variant.line||a.state.course?.line||'1');if($('CaptureName'))$('CaptureName').value=$('Text').value;});
 $('Preview').onclick=guard(()=>log('PODGLĄD:\n'+frames(config(),$('Text').value).join('\n')));$('Send').onclick=guard(()=>send(config(),$('Text').value));
 function renderProfile(){
  const profile=$('Profile').value,etl=isEtl(profile),interior=isInterior(profile);
@@ -559,7 +691,13 @@ function syncDisplay(){
  const targets=[];
  if(isEtl(c.profile)){
   const line=c.showLine&&variant&&!course?.noLine&&(!course?.extra||course.showLine)?(variant.line||course?.line||'1'):'';
-  targets.push(['exterior',{...c,line,alsoInterior:false},variant?exteriorDirection(a.finalDirection(variant),c.carrier):'']);
+  const countdown=exteriorDeparture(a.state,now,exteriorCycle);
+  const normal=variant?exteriorDirection((a.boardDirection||a.finalDirection)(variant),c.carrier):'';
+  const clock={};
+  const route=variant&&!countdown&&exteriorRoute(a.state,normal,now,{...c,line},clock);
+  clearTimeout(exteriorCycle.scrollTimer);
+  if(route||clock.wakeAt)exteriorCycle.scrollTimer=setTimeout(syncDisplay,Math.min(route?300:60000,clock.wakeAt?clock.wakeAt-now:Infinity));
+  targets.push(['exterior',{...c,line,routeOnly:!!route,alsoInterior:false},countdown||route||normal]);
  }
  if(interior&&now<stopUntil)targets.push(['interior',c,interiorAddresses(c.address).map(stopFrame)]);
  else if(lcdState&&interior){
@@ -569,7 +707,7 @@ function syncDisplay(){
    const key=departure===null?'':JSON.stringify([lcdState.kursId,departure]);
    if(key!==interiorDepartureKey){interiorDepartureKey=key;interiorDepartureShownAt=now;}
    const state=lcdState;
-   const packets=interiorAddresses(c.address).map(address=>interiorDisplayFrame(address,state,now,c.showLine&&!noLine,c.utf8,interiorDepartureShownAt,c.interiorCodepage));
+   const packets=interiorAddresses(c.address).map(address=>interiorDisplayFrame(address,state,now,c.showLine&&!noLine,c.utf8,interiorDepartureShownAt,c.interiorCodepage,true));
    targets.push(['interior',c,packets]);
   }catch(error){
    if(lastDisplay.get('interior')?.error!==error.message)log('AUTO: '+error.message);
@@ -578,7 +716,7 @@ function syncDisplay(){
  }
  const packets=[];
  for(const [target,options,direction] of targets){
-  const key=JSON.stringify([options.profile,options.address,options.utf8,options.exteriorCodepage,options.line,direction]);
+  const key=JSON.stringify([options.profile,options.address,options.utf8,options.exteriorCodepage,options.line,options.routeOnly,direction]);
   const last=lastDisplay.get(target);
   if(last?.key===key&&now-last.at<30000)continue;
   try{packets.push(...(target==='interior'?direction:frames(options,direction)));}
@@ -601,7 +739,7 @@ function readKrg(hex){
   const {action,address}=krgPending;
   const result=krgResponse(match[1],action);
   if(result==null)continue;
-  if(action==='status')krgVerified=address;
+  if(action==='status'){krgVerified=address;if(!krgPending.done)krgPool.result(address,true);}
   else if(action==='lock'||action==='unlock')root.srgKrgLockChanged?.(action==='lock');
   const messages={lock:'Kasownik potwierdził blokadę.',unlock:'Kasownik potwierdził odblokowanie.',
    clock:'Kasownik potwierdził ustawienie daty i czasu.',print:'Kasownik potwierdził dane wydruku.'};
@@ -615,7 +753,7 @@ function readKrg(hex){
 function requestKrg(action,address=$('KrgAddress').valueAsNumber,done=null,payload=''){
  const hex=krgFrame(address,action,payload);
  if(!connected||!bridge)throw Error('Najpierw połącz konwerter USB.');
- if(Date.now()<busUntil||krgPending||krgScan&&!done||captureRunning||replayRunning||diagRunning)throw Error('Poczekaj na zakończenie trwającej transmisji.');
+ if(Date.now()<busUntil||krgPending||krgScan&&!done||(captureRunning&&!(krgScan?.recording&&done&&action==='status'))||replayRunning||diagRunning)throw Error('Poczekaj na zakończenie trwającej transmisji.');
  if(action!=='status'&&krgVerified!==address)throw Error('Najpierw odczytaj stan kasownika na tym adresie.');
  if(action==='status')krgVerified=null;
  if(!done)localStorage.setItem('srgKrgAddress',String(address));
@@ -632,13 +770,10 @@ function endKrgScan(state,message,save=true){
  $('KrgCancelScan').disabled=true;
  if(krgPending?.done)finishKrg(message);
  if(save&&state.recording)bridge.stopCapture();
+ for(const address of state.found)krgPool.result(address,true);
  krgVerified=state.found[0]??null;
  if(krgVerified!==null){$('KrgAddress').value=krgVerified;localStorage.setItem('srgKrgAddress',String(krgVerified));}
  $('KrgStatus').textContent=message;
-}
-function krgOrder(preferred){
- const addresses=Array.from({length:16},(_,i)=>(i+1)%16);
- return addresses.includes(preferred)?[preferred,...addresses.filter(n=>n!==preferred)]:addresses;
 }
 function scanKrgAddresses(){
  if(krgScan||krgPending)return;
@@ -688,14 +823,70 @@ function scanKrgAddresses(){
  step();
 }
 function readKrgFromPanel(){
- if(krgPending||krgScan)return;
- const wait=busUntil-Date.now();
+ if(krgScan)return;
+ const wait=krgPending?100:busUntil-Date.now();
  if(connected&&wait>0){
   if(krgReadTimer!==null)clearTimeout(krgReadTimer);
   krgReadTimer=setTimeout(()=>{krgReadTimer=null;readKrgFromPanel();},wait);
   return;
  }
  scanKrgAddresses();
+}
+// Ikona kasownika. Bez podłączonego kasownika zmienia się tylko ikona, a z podłączonym decyduje jego odpowiedź.
+// Polecenie dostają wszystkie działające kasowniki.
+root.srgKrgSetLock=(lock,report=()=>{},tries=15,targets=null,failed=[])=>{
+ const address=$('KrgAddress').valueAsNumber;
+ if(!connected||!bridge||!Number.isInteger(address)){
+  if(targets)report('Połączenie z kasownikami zostało przerwane.');else root.srgKrgLockChanged?.(lock);
+  return;
+ }
+ if(krgBusy()){
+  if(tries>0)setTimeout(()=>root.srgKrgSetLock(lock,report,tries-1,targets,failed),200);else report('Magistrala jest zajęta. Spróbuj ponownie.');
+  return;
+ }
+ try{
+  if(!targets){
+   if(krgPool.alive().length)targets=krgPool.alive();
+   else{
+    requestKrg('status',address,result=>{
+     krgPool.result(address,result!==null);
+     if(result===null){root.srgKrgLockChanged?.(lock);return;}
+     setTimeout(()=>root.srgKrgSetLock(lock,report,tries-1),150);
+    });
+    return;
+   }
+  }
+  const [target,...rest]=targets;
+  krgVerified=target;
+  requestKrg(lock?'lock':'unlock',target,result=>{
+   if(result===null)failed=[...failed,target];
+   useKrg();
+   if(rest.length){setTimeout(()=>root.srgKrgSetLock(lock,report,15,rest,failed),150);return;}
+   if(failed.length)report((lock?'Blokady nie potwierdził kasownik: ':'Odblokowania nie potwierdził kasownik: ')+failed.join(', '));
+  });
+ }catch(error){report(error.message);}
+};
+function krgBusy(){return krgPending||krgScan||krgReadTimer!==null||captureRunning||replayRunning||diagRunning||Date.now()<busUntil;}
+// Ustawia używany kasownik: wybrany przez użytkownika, a gdy milczy, pierwszy działający.
+function useKrg(){
+ const active=krgPool.active(Number(localStorage.getItem('srgKrgAddress')||1));
+ krgVerified=active;
+ if(active!==null&&document.activeElement!==$('KrgAddress'))$('KrgAddress').value=active;
+ return active;
+}
+function watchKrg(){
+ if(!$('KrgMonitor').checked||!connected||krgBusy())return;
+ const now=Date.now(),address=krgPool.next(Number(localStorage.getItem('srgKrgAddress')||1),now);
+ if(address===null)return;
+ try{
+  requestKrg('status',address,result=>{
+   const found=krgPool.result(address,result!==null),active=useKrg(),alive=krgPool.alive();
+   $('KrgStatus').textContent=alive.length?'Działające kasowniki: '+alive.join(', ')+'. Używany: '+active+'.':
+    krgPool.known().length?'Kasownik nie odpowiada. Szukam innego.':'Szukam kasowników na magistrali.';
+   // Kasownik znaleziony w czasie kontroli też ma być zablokowany. Odblokowuje zawsze tylko kierowca.
+   if(found&&root.srgStatusSource?.read().validatorLocked)setTimeout(()=>root.srgKrgSetLock(true,undefined,15,[address]),150);
+  });
+ }catch(error){$('KrgStatus').textContent=error.message;}
 }
 root.srgOpenKrg=()=>{
  if(!bridge){$('KrgStatus').textContent='Połączenie USB dostępne w aplikacji Android.';return;}
@@ -712,7 +903,21 @@ root.srgOpenKrg=()=>{
  if(c.device!==usbAttempt){paused=false;denied='';openUsb(c);}
 };
 $('KrgAddress').value=localStorage.getItem('srgKrgAddress')||'1';
-$('KrgScan').onclick=scanKrgAddresses;
+$('KrgScan').onclick=readKrgFromPanel;
+function manualKrg(action,payload=''){
+ const address=$('KrgAddress').valueAsNumber,status=$('KrgStatus');
+ if(krgScan||krgReadTimer!==null){status.textContent='Trwa odczyt. Poczekaj lub przerwij skanowanie.';return;}
+ const run=()=>{
+  krgReadTimer=null;
+  if($('KrgAddress').valueAsNumber!==address){status.textContent='Adres zmieniony. Ponów polecenie.';return;}
+  if(connected&&(krgPending||Date.now()<busUntil)){
+   status.textContent='Czekam na wolną magistralę RS-485…';
+   krgReadTimer=setTimeout(run,100);return;
+  }
+  try{requestKrg(action,address,null,payload);}catch(e){status.textContent=e.message;}
+ };
+ run();
+}
 $('KrgCancelScan').onclick=()=>{if(krgScan)endKrgScan(krgScan,'Przerwano szukanie KRG-6.');};
 const printPattern=$('KrgPrintPattern');
 printPattern.value=localStorage.getItem('srgKrgPrintPattern')||printPattern.value;
@@ -725,13 +930,22 @@ function printPreview(){
 }
 for(const [id,action] of [
  ['KrgPrintPreview',()=>{$('KrgStatus').textContent='Wydruk: '+printPreview();}],
- ['KrgPrintSend',()=>requestKrg('print',undefined,null,printPreview())],
- ['KrgClock',()=>requestKrg('clock',undefined,null,krgClock(new Date()))]
+ ['KrgPrintSend',()=>manualKrg('print',printPreview())],
+ ['KrgClock',()=>manualKrg('clock',krgClock(new Date()))]
 ]) $(id).onclick=()=>{try{action();}catch(error){$('KrgStatus').textContent=error.message;}};
 for(const [button,action] of [['KrgRead','status'],['KrgLock','lock'],['KrgUnlock','unlock']]){
- $(button).onclick=()=>{try{requestKrg(action);}catch(e){$('KrgStatus').textContent=e.message;}};
+ $(button).onclick=()=>{try{manualKrg(action);}catch(e){$('KrgStatus').textContent=e.message;}};
 }
 // Duży STOP na tablicach wewnętrznych; zewnętrzna zachowuje kierunek.
+// Tylko urządzenia, które użytkownik włączył, liczą się do ikony modułów.
+// Kasownik liczy się dopiero po znalezieniu; wystarczy, że działa jeden.
+root.srgHardwareReport=()=>{
+ const r=JSON.parse(bridge?.rxStats?.()||'{}');
+ return {connected:r.connected,baud:r.baud,rx:r.bytes,errors:r.errors,lastRx:r.lastRxAt,auto:$('Auto').checked,
+  profile:config().profile,addresses:String(config().address||'').slice(0,60),monitor:$('KrgMonitor').checked,krg:krgPool.alive().join(', '),
+  locked:root.srgStatusSource?.read()?.validatorLocked};
+};
+root.srgRgModules=()=>[...($('Auto').checked?[connected]:[]),...($('KrgMonitor').checked&&krgPool.known().length?[krgPool.alive().length>0]:[])];
 root.srgRgShowStop=()=>{stopWanted=Date.now()+STOP_MS;syncDisplay();};
 root.srgRgLcdState=state=>{lcdState=state;if(isInterior(config().profile)||config().alsoInterior)syncDisplay();};
 initCapture();initReplay();
@@ -746,12 +960,9 @@ root.addEventListener('srg-course-selected',e=>{
 });
 scan();
 autoConnect();
-// Poll only the explicitly selected, verified device. Never issue automatic unlocks.
-if(bridge)setInterval(()=>{
- const address=$('KrgAddress').valueAsNumber;
- if(!$('KrgMonitor').checked||!connected||krgVerified!==address||krgPending||krgScan||krgReadTimer!==null||
-    captureRunning||replayRunning||diagRunning||Date.now()<busUntil)return;
- try{requestKrg('status',address);}catch(error){$('KrgStatus').textContent=error.message;}
-},5000);
+// Pytania o stan nie zmieniają niczego w kasowniku. Aplikacja nigdy sama nie odblokowuje.
+$('KrgMonitor').checked=localStorage.getItem('srgKrgWatch')!=='0';
+$('KrgMonitor').onchange=()=>localStorage.setItem('srgKrgWatch',$('KrgMonitor').checked?'1':'0');
+if(bridge)setInterval(watchKrg,3000);
 if(bridge)setInterval(()=>{if(!connected&&!usbAttempt)scan();autoConnect();syncDisplay();},2000);
 })(typeof window==='undefined'?globalThis:window);
