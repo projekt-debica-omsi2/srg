@@ -21,6 +21,9 @@ function calculate({now=new Date(),plannedTime,startTime,courseDepartureAt}={}){
  // Zegar działa co sekundę, a planowana godzina jest początkiem wskazanej minuty.
  // Spóźnienie ma znak minus, przyspieszenie plus; exact = 0:00.
  const delta=Math.round((now.getTime()-plannedAt)/1000);
+ return formatDelta(delta,plannedAt);
+}
+function formatDelta(delta,plannedAt){
  const kind=delta===0?'ontime':delta>0?'late':'early';
  const abs=Math.abs(delta);
  const text=delta===0?'0:00':(delta>0?'-':'+')+Math.floor(abs/60)+':'+String(abs%60).padStart(2,'0');
@@ -35,6 +38,26 @@ function dist(a,b){
  const p=Math.PI/180,R=6371000,dLat=(bLat-aLat)*p,dLon=(bLon-aLon)*p;
  const h=Math.sin(dLat/2)**2+Math.cos(aLat*p)*Math.cos(bLat*p)*Math.sin(dLon/2)**2;
  return 2*R*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)));
+}
+// routeIndex oznacza cel odcinka. Tak jak w PlayerDuty.delay używamy
+// proporcji odległości do obu przystanków, bez przesuwania zegara kursu.
+function betweenStops({now,fix,from,to,previousTime,plannedTime,startTime,courseDepartureAt}){
+ const point=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180?[p.lat,p.lon]:null;
+ const a=point(from),b=point(to),gps=point(fix);
+ if(!a||!b||!gps||fix.cached||!Number.isFinite(fix.ts)||now-fix.ts<0||now-fix.ts>30000||
+    !Number.isFinite(fix.acc)||fix.acc<0||fix.acc>100)return null;
+ const length=dist(a,b),gone=dist(a,gps),left=dist(gps,b);
+ if(length<Math.max(2,2*fix.acc)||left<=Math.min(30,length*.2))return null;
+ const along=(length*length+gone*gone-left*left)/(2*length);
+ const lateral=Math.sqrt(Math.max(0,gone*gone-along*along));
+ if(along< -fix.acc||along>=length||lateral>Math.max(80,length*.35,fix.acc))return null;
+ const base={now,startTime,courseDepartureAt};
+ const prev=calculate({...base,plannedTime:previousTime}).plannedAt;
+ const next=calculate({...base,plannedTime}).plannedAt;
+ if(!(next>prev))return null;
+ const fraction=gone/(gone+left);
+ const plannedAt=prev+fraction*(next-prev);
+ return {...formatDelta(Math.round((now-plannedAt)/1000),plannedAt),fraction};
 }
 function estimateAnchoredTime({index,stops,times,positions,roadWeights={}}={}){
  if(!Array.isArray(stops)||!Array.isArray(times)||index<0||index>=stops.length)return null;
@@ -75,6 +98,6 @@ function estimateTimes({startTime,endTime,stops,positions}={}){
   return formatClockMinute(start+Math.round(duration*cumulative/sum));
  });
 }
-root.SRGScheduleDeviation={parseHHMM,calculate,estimateTimes,estimateAnchoredTime,formatClockMinute};
+root.SRGScheduleDeviation={parseHHMM,calculate,betweenStops,estimateTimes,estimateAnchoredTime,formatClockMinute};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.SRGScheduleDeviation;
 })(typeof window!=='undefined'?window:globalThis);

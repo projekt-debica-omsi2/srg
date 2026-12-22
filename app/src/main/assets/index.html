@@ -10444,7 +10444,12 @@ function updateDepartureUI(now=new Date()){if(state.course?.extra){$('#courseDel
  if(!state.course||!state.variant)return;
  const ss=stops(),idx=Math.max(0,Math.min(state.routeIndex,ss.length-1));
  // Przerwa (np. śniadaniowa) nie jest spóźnieniem: po końcu kursu liczy się już odjazd następnego, także gdy minął.
- const layover=tripLayover(idx,ss.length);
+ const info=plannedTimeInfo(idx,ss.length);
+ const clock={now,plannedTime:info.time,startTime:state.course.startTime,courseDepartureAt:state.courseDepartureAt};
+ const segment=idx>0&&state.gpsLast?window.SRGScheduleDeviation.betweenStops({
+   ...clock,fix:state.gpsLast,from:ss[idx-1],to:ss[idx],previousTime:plannedTimeInfo(idx-1,ss.length).time
+ }):null;
+ const layover=!segment&&tripLayover(idx,ss.length);
  if(layover&&now.getTime()>=layover.from){
    const late=now.getTime()>layover.until;
    const text=formatDepartureDifference(layover.until-now.getTime());
@@ -10453,11 +10458,10 @@ function updateDepartureUI(now=new Date()){if(state.course?.extra){$('#courseDel
    $('#courseDelay').style.color=late?'#ffb6aa':'#99eab0';
    return;
  }
- const info=plannedTimeInfo(idx,ss.length);
- const delta=window.SRGScheduleDeviation.calculate({now,plannedTime:info.time,startTime:state.course.startTime,courseDepartureAt:state.courseDepartureAt});
+ const delta=segment||window.SRGScheduleDeviation.calculate(clock);
  $('#courseDelay').textContent=delta.text;
  $('#camDelay').textContent=delta.text;$('#camDelayLabel').textContent=state.courseDepartureAt>Date.now()?'Odjazd za':'Odchyłka';
- const detail=info.estimated?'Godzina SZACUNKOWA (nie z fotografii)':'Godzina z rozkładu kursu';
+ const detail=segment?'Postęp GPS '+Math.round(segment.fraction*100)+'% · plan na przystanku':info.estimated?'Godzina SZACUNKOWA (nie z fotografii)':'Godzina z rozkładu kursu';
  $('#courseDelay').title=delta.kind==='unknown'?'Brak godziny dla tego przystanku':delta.label+' · '+detail+' · '+info.time;
  $('#camDelay').title=$('#courseDelay').title;
  $('#courseDelay').style.color=delta.kind==='unknown'?'#b1b8b1':delta.kind==='late'?'#ffb6aa':delta.kind==='early'?'#99eab0':'#ffffff';
