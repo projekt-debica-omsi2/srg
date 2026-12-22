@@ -239,9 +239,9 @@ function etlFrames(profile, number, direction, utf8,codepage,routeOnly=false) {
  const rows = direction.split(/[\\/]/);
  if (rows[0]==='' && rows.length>1) rows.shift();
  if (rows.length>2 || (rows.length===2 && rows.some(row=>!row.trim()))) throw Error('Podaj jeden albo dwa wiersze kierunku.');
- if(routeOnly&&rows.length===2)return [17,18].flatMap(address=>[
+ if(routeOnly&&rows.length===2)return [...[17,18].flatMap(address=>[
   field('Linia',number,address),field('KierL1',rows[0].trim(),address),field('KierL2',rows[1].trim(),address)
- ]);
+ ]),packet(ascii('7F0208'))];
  return [packet(ascii('7F020A')), field('Linia',number),
   ...(rows.length===2 ? [field('KierL1',rows[0].trim()),field('KierL2',rows[1].trim())] : [field('Kier',rows[0].trim())]),
   packet(ascii('7F0208'))];
@@ -253,7 +253,7 @@ function regionalCarrier(course,variant){
  if(/MONIS/.test(label)||/^(?:S-24!?|S-25|S-27|B)$/.test(course?.task||''))return 'monis';
  return '';
 }
-// ETL fields addressed individually, with no fleet-wide clear/commit while scrolling.
+// Address the text separately and latch both boards without blanking them between steps.
 function routeWindow(text,width,elapsed,duration,force=false){
  const chars=Array.from(text);
  if(chars.length<=width&&!force)return text;
@@ -274,14 +274,29 @@ function exteriorRoute(state,direction,now,options,clock={}){
  if(!course||course.extra||!Array.isArray(stops)||stops.length<2||!direction)return null;
  if(Number.isInteger(state.pendingStop)||index<0||index>=stops.length-1)return null;
  let elapsed,duration=30000;
- if(index===0){
-  if(!Number.isFinite(at)||at<=now||at-now>60000)return null;
+ const first=index===0;
+ const pre=first&&Number.isFinite(at)&&at>now;
+ if(first){
+  const fix=state.gpsLast;
+  if(fix&&!fix.cached&&now>=fix.ts&&now-fix.ts<5000&&fix.speed>=1.5){
+   if(clock.motionSince==null)clock.motionSince=fix.ts;
+   if(fix.ts-clock.motionSince>=2000)clock.departed=course;
+   return null;
+  }
+  clock.motionSince=null;
+  if(clock.departed===course)return null;
+ }
+ if(pre){
+  if(at-now>60000)return null;
   const phase=60000-(at-now);
   if(phase%20000>=10000)return null;
   // Resume the route after each ten-second countdown.
   elapsed=Math.floor(phase/20000)*10000+phase%20000;
  }else{
-  const arrival=state.rgArrival;
+  if(first&&(clock.origin!==course||clock.departure!==at||clock.startAt>now)){
+   clock.origin=course;clock.departure=at;clock.startAt=now;
+  }
+  const arrival=first?{course,index,at:clock.startAt}:state.rgArrival;
   if(!arrival||arrival.course!==course||arrival.index!==index||now<arrival.at)return null;
   elapsed=now-arrival.at;
  }
@@ -291,7 +306,7 @@ function exteriorRoute(state,direction,now,options,clock={}){
  if(!head||!names.length)return null;
  const width=options.line?16:19;
  const route=names.join(' - ');
- if(index>0){
+ if(!pre){
   // One complete pass, then exactly one minute with the usual destination.
   duration=Math.max(10000,1500+(Array.from(route).length-width)*300);
   elapsed%=duration+60000;
@@ -615,6 +630,7 @@ function renderProfile(){
  $('Address').parentElement.hidden=!(interior||etl&&$('AlsoInterior').checked);
  $('Utf8').parentElement.hidden=!isAutomatic(profile);
  $('ExteriorCodepage').parentElement.hidden=!etl;
+ if($('RouteTransport'))$('RouteTransport').parentElement.hidden=!etl;
  $('InteriorCodepage').parentElement.hidden=!(interior||etl&&$('AlsoInterior').checked);
  $('Line').parentElement.hidden=!etl;
  $('Line').disabled=!$('ShowLine').checked;
@@ -624,6 +640,14 @@ function renderProfile(){
 }
 $('Profile').addEventListener('change',renderProfile);
 renderProfile();
+if($('RouteTransport')){
+ $('RouteTransport').value=saved.routeTransport==='etl'?'etl':'direct';
+ $('RouteTransport').onchange=()=>{
+  saved={...saved,routeTransport:$('RouteTransport').value};
+  localStorage.setItem('srgRgUsb',JSON.stringify(saved));
+  resetDisplay();syncDisplay();
+ };
+}
 $('ShowLine').onchange=()=>{
  saved={...saved,showLine:$('ShowLine').checked,showLineExplicit:true};
  localStorage.setItem('srgRgUsb',JSON.stringify(saved));
@@ -680,6 +704,10 @@ function syncDisplay(){
  if(!connected||!$('Auto').checked||!isAutomatic(c.profile)||now<busUntil||krgPending||krgScan||krgReadTimer!==null||captureRunning||replayRunning||diagRunning){
   // Zajęta magistrala: naciśnięcie czeka na wolne miejsce, ale nie dłużej niż 5 s.
   if(now<stopWanted)setTimeout(syncDisplay,150);
+  else if(connected&&$('Auto').checked&&isEtl(c.profile)&&now<busUntil&&exteriorCycle.routeClock){
+   clearTimeout(exteriorCycle.scrollTimer);
+   exteriorCycle.scrollTimer=setTimeout(syncDisplay,Math.max(30,busUntil-now+10));
+  }
   return;
  }
  const a=root.__srg;
@@ -693,11 +721,15 @@ function syncDisplay(){
   const line=c.showLine&&variant&&!course?.noLine&&(!course?.extra||course.showLine)?(variant.line||course?.line||'1'):'';
   const countdown=exteriorDeparture(a.state,now,exteriorCycle);
   const normal=variant?exteriorDirection((a.boardDirection||a.finalDirection)(variant),c.carrier):'';
-  const clock={};
+  const clock=exteriorCycle.routeClock||(exteriorCycle.routeClock={});
+  if(!course||course!==clock.lastCourse||a.state.routeIndex!==0){
+   clock.departed=null;clock.motionSince=null;clock.origin=null;clock.lastCourse=course;
+  }
+  clock.wakeAt=0;
   const route=variant&&!countdown&&exteriorRoute(a.state,normal,now,{...c,line},clock);
   clearTimeout(exteriorCycle.scrollTimer);
   if(route||clock.wakeAt)exteriorCycle.scrollTimer=setTimeout(syncDisplay,Math.min(route?300:60000,clock.wakeAt?clock.wakeAt-now:Infinity));
-  targets.push(['exterior',{...c,line,routeOnly:!!route,alsoInterior:false},countdown||route||normal]);
+  targets.push(['exterior',{...c,line,routeOnly:!!route&&saved.routeTransport!=='etl',alsoInterior:false},countdown||route||normal]);
  }
  if(interior&&now<stopUntil)targets.push(['interior',c,interiorAddresses(c.address).map(stopFrame)]);
  else if(lcdState&&interior){
