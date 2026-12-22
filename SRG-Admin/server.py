@@ -49,7 +49,42 @@ def fleet_status(conn, fleet):
         for record in conn.execute("SELECT id, device, received, expires FROM controller_updates WHERE id IN (SELECT MAX(id) FROM controller_updates GROUP BY device)"):
             item = dict(record)
             commands[item.pop("device")] = item
+    if "controller_tests" in tables:
+        for record in conn.execute("SELECT t.id,t.code,t.name,u.device FROM controller_tests t JOIN controller_updates u ON t.id=u.id"):
+            item = commands.get(record["device"])
+            if item and item["id"] == record["id"]:
+                item.update(testCode=record["code"], testName=record["name"])
     return versions, commands
+
+
+def pilot_release(fleet):
+    folder = fleet / "dane/test-apks"
+    try:
+        item = json.loads((folder / "current.json").read_bytes())
+        sha = item["sha256"]
+        if (re.fullmatch("[a-f0-9]{64}",sha) and type(item["versionCode"]) is int
+                and isinstance(item["versionName"], str) and (folder / (sha+".apk")).is_file()):
+            return item
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
+def queue_test(conn, fleet, number, expected):
+    pilot = pilot_release(fleet)
+    if not pilot or expected != pilot["versionCode"]:
+        raise ValueError("Zmieniono pakiet testowy. Odśwież panel.")
+    conn.execute("BEGIN IMMEDIATE")
+    row = conn.execute("SELECT v.device,r.package,r.versionCode FROM vehicles v LEFT JOIN controller_versions r ON v.device=r.device WHERE v.number=?", (number,)).fetchone()
+    if not row or row[1]!="pl.srgmobile.testgps" or not 1159700<=row[2]<expected:
+        raise ValueError("Wymagana obsługa testów od 1.5.97 i wersja niższa od testowej.")
+    now = time.time()
+    conn.execute("CREATE TABLE IF NOT EXISTS controller_updates(id INTEGER PRIMARY KEY AUTOINCREMENT,device TEXT NOT NULL,expires REAL NOT NULL,received REAL)")
+    conn.execute("UPDATE controller_updates SET expires=? WHERE device=? AND received IS NULL AND expires>?",(now,row[0],now))
+    cmd = conn.execute("INSERT INTO controller_updates(device,expires) VALUES(?,?)",(row[0],now+86400)).lastrowid
+    conn.execute("INSERT INTO controller_tests VALUES(?,?,?,?,?)",(cmd,number,expected,pilot["versionName"],pilot["sha256"]))
+    conn.commit()
+    return dict(id=cmd,expires=now+86400,testName=pilot["versionName"],testCode=expected)
 
 
 def main(argv=None):
@@ -168,11 +203,13 @@ def main(argv=None):
                     extra = ",h.seen AS hw_seen,h.report AS hw FROM vehicles v LEFT JOIN controller_hw h ON h.device=v.device" if hw else ",NULL AS hw_seen,NULL AS hw FROM vehicles v"
                     rows = conn.execute("SELECT v.device,number,display,sharing,last_seen,position_seen,stop_mode,payload"+extra).fetchall()
                 now = time.time()
+                pilot = pilot_release(fleet)
                 vehicles = []
                 for row in rows:
                     vehicle = dict(row)
                     device = vehicle.pop("device")
                     vehicle["appVersion"] = versions.get(device)
+                    vehicle["pilot"] = {k:pilot[k] for k in ("versionName","versionCode")} if pilot else None
                     vehicle["update"] = commands.get(device, {})
                     vehicle["online"] = bool(row["sharing"] and row["last_seen"] and now - row["last_seen"] < 75)
                     vehicle["payload"] = json.loads(row["payload"]) if row["sharing"] and row["payload"] else {}
@@ -237,6 +274,16 @@ def main(argv=None):
             if self.path == "/api/logout":
                 sessions.pop(self.token(), None)
                 return self.reply(200, {}, cookie="srg_admin=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")
+            test = re.fullmatch(r"/api/test-update/([0-9]{1,64})", self.path)
+            if test:
+                if not self.authorized():
+                    return self.reply(401, {"error":"Zaloguj się"})
+                try:
+                    with closing(sqlite3.connect(database.as_uri()+"?mode=rw",uri=True)) as conn:
+                        command = queue_test(conn, fleet, test[1], data.get("versionCode"))
+                    return self.reply(200,command)
+                except ValueError as exc:
+                    return self.reply(409, {"error":str(exc)})
             if re.fullmatch(r"/api/update/(?:[0-9]{1,64}|all)", self.path):
                 if not self.authorized():
                     return self.reply(401, {"error":"Zaloguj się"})

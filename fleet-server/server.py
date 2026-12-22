@@ -16,6 +16,7 @@ class Fleet:
   self.directory=Path(directory);self.directory.mkdir(parents=True,exist_ok=True);self.db=self.directory/'fleet.sqlite';self.sessions={};self.lock=threading.Lock();self.attempts={}
   with self.connect() as c:
    c.execute('PRAGMA journal_mode=WAL')
+   c.execute('CREATE TABLE IF NOT EXISTS controller_tests(id INTEGER PRIMARY KEY, number TEXT, code INTEGER, name TEXT, sha TEXT)')
    c.execute('CREATE TABLE IF NOT EXISTS controller_versions(device TEXT PRIMARY KEY, package TEXT, versionCode INTEGER, versionName TEXT, seen REAL)')
   with self.connect() as c:c.executescript('CREATE TABLE IF NOT EXISTS vehicles(device TEXT PRIMARY KEY,secret_hash TEXT NOT NULL,number TEXT NOT NULL UNIQUE,display TEXT NOT NULL DEFAULT "",last_seen REAL,sharing INTEGER NOT NULL DEFAULT 0,payload TEXT);CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);')
   with self.connect() as c:
@@ -116,8 +117,21 @@ class Fleet:
     return {'ok':True}
    if type(ack) is int and ack>0:
     c.execute('UPDATE controller_updates SET received=? WHERE id=? AND device=? AND received IS NULL',(now,ack,vehicle['device']))
-   row=c.execute('SELECT id FROM controller_updates WHERE device=? AND received IS NULL AND expires>? ORDER BY id DESC LIMIT 1',(vehicle['device'],now)).fetchone()
+   row=c.execute('SELECT u.id,t.number,t.code,t.name,t.sha FROM controller_updates u LEFT JOIN controller_tests t ON t.id=u.id WHERE u.device=? AND u.received IS NULL AND u.expires>? ORDER BY u.id DESC LIMIT 1',(vehicle['device'],now)).fetchone()
+   if row and row['sha']:
+    if (row['number']!=vehicle['number'] or not isinstance(payload,dict) or payload.get('testChannel')!=1
+        or pkg!='pl.srgmobile.testgps' or type(code) is not int or not 1159700<=code<row['code']):
+     return {'ok':True}
+    return {'ok':True,'updateId':row['id'],'test':{'package':pkg,'versionCode':row['code'],'versionName':row['name'],'sha256':row['sha']}}
   return {'ok':True,'updateId':row['id']} if row else {'ok':True}
+
+ def test_apk(self,d):
+  with self.connect() as c:
+   vehicle=self.auth_device(c,d)
+   row=c.execute('SELECT t.sha FROM controller_tests t JOIN controller_updates u ON u.id=t.id WHERE u.id=? AND u.device=? AND t.number=? AND u.expires>? AND NOT EXISTS (SELECT 1 FROM controller_updates n WHERE n.device=u.device AND n.id>u.id)',(d.get('updateId'),vehicle['device'],vehicle['number'],time.time())).fetchone()
+  if not row or not isinstance(row['sha'],str) or len(row['sha'])!=64 or not all(ch in '0123456789abcdef' for ch in row['sha']):return None
+  file=self.directory/'test-apks'/(row['sha']+'.apk')
+  return file if file.is_file() and not file.is_symlink() else None
 
  def camera_poll(self,d):
   p=d.get('payload',{})
@@ -310,9 +324,21 @@ class Handler(BaseHTTPRequestHandler):
    if self.path=='/api/reserve':return self.answer(200,f.reserve(d))
    if self.path=='/api/heartbeat':return self.answer(200,f.heartbeat(d))
    if self.path=='/api/emergency':return self.answer(200,f.emergency(d))
-   if self.path in ('/api/camera/frame','/api/controller/commands','/api/camera/poll'):
+   if self.path in ('/api/camera/frame','/api/controller/commands','/api/camera/poll','/api/controller/test-apk'):
     import ssl
     if not isinstance(self.connection,ssl.SSLSocket):return self.answer(403,{'error':'Wymagane HTTPS'})
+    if self.path=='/api/controller/test-apk':
+     path=f.test_apk(d)
+     if not path:return self.answer(404,{'error':'Brak aktywnego testu'})
+     import shutil
+     with path.open('rb') as apk:
+      self.send_response(200)
+      self.send_header('Content-Type','application/vnd.android.package-archive')
+      self.send_header('Cache-Control','private, no-store')
+      self.send_header('Content-Length',str(path.stat().st_size))
+      self.end_headers()
+      shutil.copyfileobj(apk,self.wfile,65536)
+     return
     if self.path=='/api/camera/poll':return self.answer(200,f.camera_poll(d))
     return self.answer(200,f.camera_frame(d) if self.path=='/api/camera/frame' else f.controller_commands(d))
    if self.path=='/api/telemetry':return self.answer(200,f.telemetry(d))

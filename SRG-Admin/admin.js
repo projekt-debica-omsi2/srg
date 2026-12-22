@@ -4,13 +4,13 @@ let map, positions, firstFit = true, previous = new Map(), pending = 0, timer;
 let alarmSignature = "";
 let channelTimer, cameraEpoch=0;
 let cameraVehicle = "", cameraList = [], cameraTimer;
-function askUpdate(message) {
+function askUpdate(message,confirmLabel="Zleć sprawdzenie") {
   return new Promise(resolve => {
     const box=document.createElement("dialog");
     const text=document.createElement("p");
     text.textContent=message;
     box.append(text);
-    for(const [label,value] of [["Anuluj","no"],["Zleć sprawdzenie","yes"]]){
+    for(const [label,value] of [["Anuluj","no"],[confirmLabel,"yes"]]){
       const button=document.createElement("button");
       button.textContent=label;
       button.onclick=()=>box.close(value);
@@ -94,10 +94,30 @@ function render(vehicles) {
     };
     article.append(document.createTextNode(" "), update);
     const app = vehicle.appVersion;
+    const pilot = vehicle.pilot;
+    if(pilot){
+      const button = document.createElement("button");
+      const supported = app?.package==="pl.srgmobile.testgps" && app.versionCode>=1159700;
+      const installed = supported && app.versionCode>=pilot.versionCode;
+      const waiting = vehicle.update?.testCode===pilot.versionCode && !vehicle.update.received && vehicle.update.expires*1000>Date.now();
+      button.textContent = !supported ? "Test wymaga 1.5.97+" : installed ? "Test już zainstalowany lub nowszy" :
+          waiting ? "Test oczekuje" : "Zleć test · "+pilot.versionName;
+      button.disabled = !supported || installed || waiting;
+      button.onclick = async () => {
+        if(!await askUpdate("Zlecić test "+pilot.versionName+" tylko dla pojazdu "+vehicle.number+"? Instalacja poza kursówką. Powrót do zwykłego wydania wymaga wyższego numeru wersji.","Zleć test"))return;
+        button.disabled=true;
+        try {
+          const queued=await request("/api/test-update/"+vehicle.number,{versionCode:pilot.versionCode});
+          $("fleetUpdateStatus").textContent="Test "+queued.testName+" · tylko pojazd "+vehicle.number+" · ważny do "+date(queued.expires);
+        } catch(error) {button.disabled=false;$("fleetUpdateStatus").textContent=error.message;}
+      };
+      article.append(document.createTextNode(" "),button);
+    }
     const state = vehicle.online ? "Online" : "Offline";
     for (const text of [state,
       "SRGMobile · " + (app ? app.versionName + " · raport " + date(app.seen) : "—"),
-      installationStatus(app), "Zlecenie · " + commandStatus(vehicle.update),
+      vehicle.update?.testCode && app?.versionCode===vehicle.update.testCode ? "Potwierdzono instalację testu" : installationStatus(app),
+      (vehicle.update?.testName ? "Test "+vehicle.update.testName : "Zlecenie")+" · "+commandStatus(vehicle.update),
       "Zadanie: " + (data.duty ?? "—"), "Kierunek: " + (data.direction || "—"),
       "Przystanek: " + (data.currentStop || "—"), "Następny: " + (data.nextStop || "—"),
       "Odchyłka: " + (data.delay ?? "—"), "Ostatni sygnał: " + date(vehicle.last_seen),

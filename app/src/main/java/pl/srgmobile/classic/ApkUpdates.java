@@ -34,7 +34,9 @@ final class ApkUpdates implements AutoCloseable {
         activity=a;
         android.content.SharedPreferences prefs=a.getSharedPreferences("updates",0);
         if(prefs.getInt("deferredBuild",0)==BuildConfig.VERSION_CODE){
-            web.post(this::checkRemotely);
+            String queued=prefs.getString("deferredTest","");
+            if(queued.isEmpty())web.post(this::checkRemotely);
+            else web.post(()->{try{checkRemotely(new JSONObject(queued));}catch(JSONException ignored){}});
         }
         if(prefs.getBoolean("automatic",false)){
             UpdateCheckJob.configure(a,true);
@@ -166,13 +168,49 @@ final class ApkUpdates implements AutoCloseable {
         }
     }
     @JavascriptInterface public void check(){check(activity.getSharedPreferences("updates",0).getBoolean("automatic",false));}
+    private JSONObject pendingTest;
     private boolean pendingRemoteCheck;
+    synchronized void checkRemotely(JSONObject command){
+        if(!command.has("test")){checkRemotely();return;}
+        if(worker.isShutdown())return;
+        if(busy){pendingTest=command;return;}
+        try{
+            JSONObject target=command.getJSONObject("test");
+            if(!BuildConfig.APPLICATION_ID.equals(target.getString("package"))||
+                target.getLong("versionCode")<=BuildConfig.VERSION_CODE||
+                !target.getString("sha256").matches("[a-f0-9]{64}")||command.getLong("updateId")<=0)return;
+            version=target.getString("versionName");
+            JSONObject selected=new JSONObject().put("name",version).put("testCommand",command)
+                .put("digest","sha256:"+target.getString("sha256"));
+            beginDownload(selected,false,true);
+        }catch(JSONException e){status="Nieprawidłowe zlecenie testowe";}
+    }
+    private HttpURLConnection testConnection(JSONObject command)throws Exception{
+        android.content.SharedPreferences fleet=activity.getSharedPreferences("fleet",0);
+        String base=fleet.getString("server","http://matixi.pl:8790").replaceFirst("/$","");
+        if(base.equals("http://matixi.pl:8790")||base.equals("http://81.162.211.211:8790"))base="https://matixi.pl:8790";
+        if(!base.startsWith("https://")||!fleet.getBoolean("enabled",false))throw new IOException("Nieaktywna flota HTTPS");
+        HttpURLConnection c=open(base+"/api/controller/test-apk");
+        c.setInstanceFollowRedirects(false);
+        c.setRequestMethod("POST");
+        c.setRequestProperty("Content-Type","application/json");
+        c.setDoOutput(true);
+        try{
+            JSONObject request=new JSONObject().put("device",fleet.getString("device",""))
+                .put("secret",fleet.getString("secret","")).put("updateId",command.getLong("updateId"));
+            try(OutputStream out=c.getOutputStream()){out.write(request.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+            return c;
+        }catch(Exception e){c.disconnect();throw e;}
+    }
     synchronized void checkRemotely(){
         if(worker.isShutdown())return;
         if(busy){pendingRemoteCheck=true;return;}
         check(true,true);
     }
     private synchronized void finishRemoteQueue(){
+        if(pendingTest!=null&&!busy){
+            JSONObject test=pendingTest;pendingTest=null;checkRemotely(test);
+        }
         if(pendingRemoteCheck&&!busy){
             pendingRemoteCheck=false;
             checkRemotely();
@@ -222,10 +260,11 @@ final class ApkUpdates implements AutoCloseable {
         if (!directory.isDirectory()&&!directory.mkdirs()) throw new IOException("Brak folderu aktualizacji");
         File file=new File(directory,"SRGMobile-update.apk");
         Exception failure=null;
-        for(String url:downloadUrls(selected)){
+        JSONObject test=selected.optJSONObject("testCommand");
+        for(String url:test==null?downloadUrls(selected):Collections.singletonList("")){
             HttpURLConnection connection=null;
             try{
-                connection=open(url);
+                connection=test==null?open(url):testConnection(test);
                 int code=connection.getResponseCode();
                 if(code!=200)throw new IOException("Pobieranie HTTP "+code);
                 MessageDigest digest=MessageDigest.getInstance("SHA-256");
@@ -267,11 +306,13 @@ final class ApkUpdates implements AutoCloseable {
                     throw new IOException("APK należy do innej edycji aplikacji");
                 long next=Build.VERSION.SDK_INT>=28?archive.getLongVersionCode():archive.versionCode;
                 long old=Build.VERSION.SDK_INT>=28?current.getLongVersionCode():current.versionCode;
+                JSONObject test=selected.optJSONObject("testCommand");
+                if(test!=null&&next!=test.getJSONObject("test").getLong("versionCode"))throw new IOException("Inna wersja niż zlecona");
                 if(next<=old)throw new IOException("APK nie jest nowszy od zainstalowanego");
                 if(!sameSigners(archive,current))throw new IOException("Ten pakiet ma inny podpis aplikacji");
                 ready=file;
                 if(remote){
-                    activity.getSharedPreferences("updates",0).edit().putInt("deferredBuild",BuildConfig.VERSION_CODE).apply();
+                    activity.getSharedPreferences("updates",0).edit().putInt("deferredBuild",BuildConfig.VERSION_CODE).putString("deferredTest",test==null?"":test.toString()).apply();
                     status="Aktualizacja pobrana. Czekam na zakończenie kursówki.";
                     queue.waitForIdle(file,version,worker,()->installFile(file),()->{
                         synchronized(this){busy=false;finishRemoteQueue();}

@@ -4,6 +4,7 @@ def gpsTestEdition = providers.gradleProperty('srgGpsTest').getOrElse('false').t
 
 def testEdition = providers.gradleProperty('srgTest').getOrElse('false').toBoolean()
 
+def routePilot = gpsTestEdition && providers.gradleProperty('srgRoutePilot').getOrElse('false').toBoolean()
 android {
     namespace 'pl.srgmobile.classic'
     compileSdk 35
@@ -13,8 +14,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'pl.srgmobile.classic.StopModuleProbe'
-        versionCode 1159600
-        versionName '1.5.96'
+        versionCode (routePilot ? 1159800 : 1159700)
+        versionName (routePilot ? '1.5.98-pilot' : '1.5.97')
         if (gpsTestEdition) versionNameSuffix '-testgps'
         else if (testEdition) versionNameSuffix '-test'
         buildConfigField 'boolean', 'SRG_PUBLIC', publicEdition.toString()
@@ -25,6 +26,20 @@ android {
         sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('generated/publicAssets').get().asFile]
     }
 
+    if (gpsTestEdition && !routePilot) {
+        // Keep the unreleased ETL behaviour out of the fleet bootstrap APK.
+        def stableAssets = tasks.register('prepareStableGpsAssets', Sync) {
+            from('src/main/assets') { exclude 'index.html', 'rg-usb.js' }
+            from(zipTree(rootProject.file('downloads/SRGMobile-TestGPS-1.5.95-RG.apk'))) {
+                include 'assets/index.html', 'assets/rg-usb.js'
+                eachFile { path = name }
+                includeEmptyDirs = false
+            }
+            into layout.buildDirectory.dir('stableGpsAssets')
+        }
+        sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('stableGpsAssets').get().asFile]
+        tasks.named('preBuild').configure { dependsOn stableAssets }
+    }
     signingConfigs {
         stableRelease {
             def signingPath = System.getenv('SRG_KEYSTORE_PATH')

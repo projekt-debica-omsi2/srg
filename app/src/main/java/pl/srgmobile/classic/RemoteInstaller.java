@@ -115,7 +115,7 @@ public final class RemoteInstaller extends BroadcastReceiver {
                 session.fsync(out);
             }catch(IOException|RuntimeException e){abandon();throw e;}
         }
-        private void clear(){activity.getSharedPreferences("updates",0).edit().remove("deferredBuild").apply();}
+        private void clear(){activity.getSharedPreferences("updates",0).edit().remove("deferredBuild").remove("deferredTest").apply();}
         private void fail(Runnable done,String message){
             abandon();
             if(closed)return;
