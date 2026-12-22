@@ -183,7 +183,7 @@ final class ApkUpdates implements AutoCloseable {
             JSONObject selected=new JSONObject().put("name",version).put("testCommand",command)
                 .put("digest","sha256:"+target.getString("sha256"));
             beginDownload(selected,false,true);
-        }catch(JSONException e){status="Nieprawidłowe zlecenie testowe";}
+        }catch(JSONException e){status="Nieprawidłowe zlecenie testowe";UpdateTrace.log(activity,status,false);}
     }
     private HttpURLConnection testConnection(JSONObject command)throws Exception{
         android.content.SharedPreferences fleet=activity.getSharedPreferences("fleet",0);
@@ -233,6 +233,7 @@ final class ApkUpdates implements AutoCloseable {
             busy=false;
             boolean download=downloadAfterCheck;
             downloadAfterCheck=false;
+            if(remote&&!found)UpdateTrace.log(activity,status.startsWith("Nie sprawdzono")?"Błąd pobierania katalogu":status,status.startsWith("Nie sprawdzono"));
             if(found&&remote&&!worker.isShutdown()&&asset.optString("digest").matches("sha256:[a-fA-F0-9]{64}")){
                 beginDownload(asset,false,true);
             }else if(found&&download&&!worker.isShutdown())download();
@@ -296,6 +297,7 @@ final class ApkUpdates implements AutoCloseable {
         busy=true;
         ready=null;
         status="Pobieram APK…";
+        if(remote)UpdateTrace.log(activity,status,false);
         worker.execute(()->{
             try{
                 File file=fetchUpdate(selected);
@@ -314,13 +316,20 @@ final class ApkUpdates implements AutoCloseable {
                 if(remote){
                     activity.getSharedPreferences("updates",0).edit().putInt("deferredBuild",BuildConfig.VERSION_CODE).putString("deferredTest",test==null?"":test.toString()).apply();
                     status="Aktualizacja pobrana. Czekam na zakończenie kursówki.";
+                    UpdateTrace.log(activity,status,false);
                     queue.waitForIdle(file,version,worker,()->installFile(file),()->{
                         synchronized(this){busy=false;finishRemoteQueue();}
                     });
                     return;
                 }
                 status=rollback?"Wersja ratunkowa sprawdzona. Zainstaluj ją bez usuwania aplikacji.":"APK sprawdzony. Naciśnij Zainstaluj aktualizację.";
-            }catch(Exception e){status="Nie przygotowano instalacji: "+e.getMessage();}
+            }catch(Exception e){status="Nie przygotowano instalacji: "+e.getMessage();
+                if(remote){
+                    String detail=String.valueOf(e.getMessage());
+                    if(!detail.matches("Pobieranie HTTP [0-9]+|Suma SHA256 nie pasuje|Inna wersja niż zlecona|Ten pakiet ma inny podpis aplikacji|APK nie jest nowszy od zainstalowanego|Brak folderu aktualizacji"))
+                        detail=e.getClass().getSimpleName();
+                    UpdateTrace.log(activity,"Błąd przygotowania APK · "+detail,e instanceof IOException&&!detail.contains("podpis")&&!detail.contains("nowszy"));
+                }}
             finally{if(!remote||ready==null){busy=false;finishRemoteQueue();}}
         });
     }

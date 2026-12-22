@@ -118,6 +118,7 @@ function render(vehicles) {
       "SRGMobile · " + (app ? app.versionName + " · raport " + date(app.seen) : "—"),
       vehicle.update?.testCode && app?.versionCode===vehicle.update.testCode ? "Potwierdzono instalację testu" : installationStatus(app),
       (vehicle.update?.testName ? "Test "+vehicle.update.testName : "Zlecenie")+" · "+commandStatus(vehicle.update),
+      ...(vehicle.update?.events || []).map(event => date(event.seen)+" · "+event.message),
       "Zadanie: " + (data.duty ?? "—"), "Kierunek: " + (data.direction || "—"),
       "Przystanek: " + (data.currentStop || "—"), "Następny: " + (data.nextStop || "—"),
       "Odchyłka: " + (data.delay ?? "—"), "Ostatni sygnał: " + date(vehicle.last_seen),

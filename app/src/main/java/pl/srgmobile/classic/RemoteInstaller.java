@@ -29,10 +29,13 @@ public final class RemoteInstaller extends BroadcastReceiver {
             // Do not open the confirmation UI on Android 12+.
             try { c.getPackageManager().getPackageInstaller().abandonSession(id); }
             catch(RuntimeException ignored) {}
+            UpdateTrace.log(c,"Android wymaga ręcznego potwierdzenia",false);
             notice(c,"Android wymaga zgody. Dokończ ręcznie w ustawieniach aktualizacji SRGMobile.");
         } else if(result==PackageInstaller.STATUS_SUCCESS) {
+            UpdateTrace.log(c,"Zainstalowano",false);
             notice(c,"Zainstalowano "+intent.getStringExtra("release"));
         } else if(result!=PackageInstaller.STATUS_FAILURE_ABORTED) {
+            UpdateTrace.log(c,"Błąd instalatora Android · kod "+result,result==PackageInstaller.STATUS_FAILURE||result==PackageInstaller.STATUS_FAILURE_TIMEOUT);
             notice(c,"Instalacja nie powiodła się. Sprawdź aktualizacje w SRGMobile.");
         }
     }
@@ -68,6 +71,7 @@ public final class RemoteInstaller extends BroadcastReceiver {
                 }
                 if(!modern) {
                     clear();
+                    UpdateTrace.log(activity,"Potwierdź instalację w Androidzie.",false);
                     status.accept("Potwierdź instalację w Androidzie.");
                     done.run();
                     manual.run();
@@ -95,6 +99,7 @@ public final class RemoteInstaller extends BroadcastReceiver {
                     session.commit(callback.getIntentSender());
                     staged=-1;
                     clear();
+                    UpdateTrace.log(activity,"Przekazano pakiet do instalacji w Androidzie.",false);
                     status.accept("Przekazano pakiet do instalacji w Androidzie.");
                     done.run();
                 } catch(Exception e){fail(done,"Android nie przyjął aktualizacji. Dokończ ręcznie w SRGMobile.");}
@@ -120,6 +125,7 @@ public final class RemoteInstaller extends BroadcastReceiver {
             abandon();
             if(closed)return;
             clear();
+            UpdateTrace.log(activity,message,!message.contains("zgody"));
             status.accept(message);
             notice(activity,message);
             done.run();

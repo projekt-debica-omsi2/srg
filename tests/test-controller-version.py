@@ -23,6 +23,15 @@ with tempfile.TemporaryDirectory() as tmp:
  with f.connect() as c:
   a,b=status(c,root)
   assert not a and b['abc']['received']
+ f.transfer_event(1,'APK')
+ d['payload']={'ack':1,'updateLog':'Timeout'}
+ for _ in range(3): f.controller_commands(d)
+ d['payload']={'ack':2,'updateLog':'foreign'}
+ f.controller_commands(d)
+ with f.connect() as c:
+  a,b=status(c,root)
+  assert [e['message'] for e in b['abc']['events']]==['Sterownik · Timeout','APK']
+  assert not c.execute('SELECT 1 FROM update_events WHERE cmd=2').fetchone()
  d['payload']=v
  f.controller_commands(d)
  with f.connect() as c:

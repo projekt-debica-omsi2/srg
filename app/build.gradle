@@ -14,8 +14,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'pl.srgmobile.classic.StopModuleProbe'
-        versionCode (routePilot ? 1160000 : 1159700)
-        versionName (routePilot ? '1.6.0-pilot' : '1.5.97')
+        versionCode (routePilot ? 1160100 : 1159700)
+        versionName (routePilot ? '1.6.1-pilot' : '1.5.97')
         if (gpsTestEdition) versionNameSuffix '-testgps'
         else if (testEdition) versionNameSuffix '-test'
         buildConfigField 'boolean', 'SRG_PUBLIC', publicEdition.toString()

@@ -54,6 +54,9 @@ def fleet_status(conn, fleet):
             item = commands.get(record["device"])
             if item and item["id"] == record["id"]:
                 item.update(testCode=record["code"], testName=record["name"])
+    if "update_events" in tables:
+        for item in commands.values():
+            item["events"] = [dict(r) for r in conn.execute("SELECT seen,message FROM update_events WHERE cmd=? ORDER BY seen DESC LIMIT 8",(item["id"],))]
     return versions, commands
 
 

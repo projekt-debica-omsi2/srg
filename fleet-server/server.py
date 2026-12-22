@@ -16,6 +16,8 @@ class Fleet:
   self.directory=Path(directory);self.directory.mkdir(parents=True,exist_ok=True);self.db=self.directory/'fleet.sqlite';self.sessions={};self.lock=threading.Lock();self.attempts={}
   with self.connect() as c:
    c.execute('PRAGMA journal_mode=WAL')
+   c.execute('CREATE TABLE IF NOT EXISTS update_events(cmd INTEGER, seen REAL, message TEXT)')
+   c.execute('CREATE INDEX IF NOT EXISTS update_events_cmd ON update_events(cmd,seen)')
    c.execute('CREATE TABLE IF NOT EXISTS controller_tests(id INTEGER PRIMARY KEY, number TEXT, code INTEGER, name TEXT, sha TEXT)')
    c.execute('CREATE TABLE IF NOT EXISTS controller_versions(device TEXT PRIMARY KEY, package TEXT, versionCode INTEGER, versionName TEXT, seen REAL)')
   with self.connect() as c:c.executescript('CREATE TABLE IF NOT EXISTS vehicles(device TEXT PRIMARY KEY,secret_hash TEXT NOT NULL,number TEXT NOT NULL UNIQUE,display TEXT NOT NULL DEFAULT "",last_seen REAL,sharing INTEGER NOT NULL DEFAULT 0,payload TEXT);CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);')
@@ -99,6 +101,13 @@ class Fleet:
    import logging
    logging.getLogger('srg.record777').exception('Cannot record GPS sample')
   return {'ok':True}
+ def update_event(self,c,cmd,message):
+  prev=c.execute('SELECT message FROM update_events WHERE cmd=? ORDER BY seen DESC LIMIT 1',(cmd,)).fetchone()
+  if not prev or prev[0]!=message:
+   c.execute('INSERT INTO update_events VALUES(?,?,?)',(cmd,time.time(),message))
+   c.execute('DELETE FROM update_events WHERE cmd=? AND rowid NOT IN (SELECT rowid FROM update_events WHERE cmd=? ORDER BY seen DESC LIMIT 40)',(cmd,cmd))
+ def transfer_event(self,cmd,message):
+  with self.connect() as c:self.update_event(c,cmd,message)
  def controller_commands(self,d):
   payload=d.get('payload',{})
   ack=payload.get('ack',0) if isinstance(payload,dict) else 0
@@ -117,6 +126,9 @@ class Fleet:
     return {'ok':True}
    if type(ack) is int and ack>0:
     c.execute('UPDATE controller_updates SET received=? WHERE id=? AND device=? AND received IS NULL',(now,ack,vehicle['device']))
+    msg=payload.get('updateLog')
+    if isinstance(msg,str) and msg.strip() and c.execute('SELECT 1 FROM controller_updates WHERE device=? AND id=? AND expires>?',(vehicle['device'],ack,now)).fetchone():
+     self.update_event(c,ack,'Sterownik · '+' '.join(msg.split())[:220])
    row=c.execute('SELECT u.id,t.number,t.code,t.name,t.sha FROM controller_updates u LEFT JOIN controller_tests t ON t.id=u.id WHERE u.device=? AND u.received IS NULL AND u.expires>? ORDER BY u.id DESC LIMIT 1',(vehicle['device'],now)).fetchone()
    if row and row['sha']:
     if (row['number']!=vehicle['number'] or not isinstance(payload,dict) or payload.get('testChannel')!=1
@@ -331,13 +343,19 @@ class Handler(BaseHTTPRequestHandler):
      path=f.test_apk(d)
      if not path:return self.answer(404,{'error':'Brak aktywnego testu'})
      import shutil
+     f.transfer_event(d['updateId'],'Rozpoczęto wysyłanie APK')
      with path.open('rb') as apk:
       self.send_response(200)
       self.send_header('Content-Type','application/vnd.android.package-archive')
       self.send_header('Cache-Control','private, no-store')
       self.send_header('Content-Length',str(path.stat().st_size))
       self.end_headers()
-      shutil.copyfileobj(apk,self.wfile,65536)
+      try:
+       shutil.copyfileobj(apk,self.wfile,65536)
+      except OSError as error:
+       f.transfer_event(d['updateId'],'Przerwano wysyłanie APK · '+type(error).__name__)
+       raise
+      f.transfer_event(d['updateId'],'Serwer wysłał APK')
      return
     if self.path=='/api/camera/poll':return self.answer(200,f.camera_poll(d))
     return self.answer(200,f.camera_frame(d) if self.path=='/api/camera/frame' else f.controller_commands(d))
