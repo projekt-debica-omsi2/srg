@@ -103,7 +103,7 @@ public final class FleetBridge {
    long pollNow=android.os.SystemClock.elapsedRealtime();
    if(!secureFleetBase().isEmpty()&&(lastRemotePoll==0||pollNow-lastRemotePoll>=25000)){
     lastRemotePoll=pollNow;
-    JSONObject cmd=new JSONObject().put("ack",prefs.getLong("remoteUpdateId",0));
+    JSONObject cmd=new JSONObject().put("versionName",BuildConfig.VERSION_NAME).put("versionCode",BuildConfig.VERSION_CODE).put("package",BuildConfig.APPLICATION_ID).put("ack",prefs.getLong("remoteUpdateId",0));
     if(hardwareReport!=null&&pollNow-hardwareSeen<15000)try{cmd.put("hardware",new JSONObject(hardwareReport));}catch(Exception ignored){}
     send("/api/controller/commands",null,cmd.toString());
    }

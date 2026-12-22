@@ -4,7 +4,6 @@ let map, positions, firstFit = true, previous = new Map(), pending = 0, timer;
 let alarmSignature = "";
 let channelTimer, cameraEpoch=0;
 let cameraVehicle = "", cameraList = [], cameraTimer;
-const updateStates = new Map();
 function askUpdate(message) {
   return new Promise(resolve => {
     const box=document.createElement("dialog");
@@ -21,6 +20,18 @@ function askUpdate(message) {
     document.body.append(box);
     box.showModal();
   });
+}
+function installationStatus(app) {
+  if (!app) return "Brak raportu wersji";
+  if (!app.latest) return "Brak danych katalogu";
+  if (app.versionCode === app.latest.versionCode) return "Zainstalowano aktualną wersję";
+  if (app.versionCode > app.latest.versionCode) return "Wersja nowsza niż w katalogu";
+  return "Brak potwierdzenia instalacji " + app.latest.versionName;
+}
+function commandStatus(info) {
+  if (!info?.id) return "Brak zlecenia";
+  if (info.received) return "Odebrano " + date(info.received);
+  return info.expires * 1000 > Date.now() ? "Oczekuje do " + date(info.expires) : "Wygasło bez odbioru";
 }
 function updateCaption(info) {
   if (!info?.id) return "Zleć aktualizację";
@@ -66,11 +77,10 @@ function render(vehicles) {
     cameras.onclick = () => openCameras(vehicle.number);
     article.append(document.createElement("br"), cameras);
     const update = document.createElement("button");
-    update.textContent = updateCaption(updateStates.get(vehicle.number));
+    update.textContent = updateCaption(vehicle.update);
     update.onclick = async () => {
       try {
         const info = await request("/api/update/" + vehicle.number);
-        updateStates.set(vehicle.number, info);
         update.textContent = updateCaption(info);
         if (info.id && !info.received && info.expires * 1000 > Date.now()) {
           $("fleetUpdateStatus").textContent="Pojazd "+vehicle.number+" · oczekiwanie na odbiór do "+date(info.expires);
@@ -78,23 +88,17 @@ function render(vehicles) {
         }
         if (!await askUpdate("Zlecić sprawdzenie aktualizacji w pojeździe " + vehicle.number + "?")) return;
         const queued = await request("/api/update/" + vehicle.number,{});
-        updateStates.set(vehicle.number,queued);
         update.textContent = updateCaption(queued);
         $("fleetUpdateStatus").textContent="Pojazd "+vehicle.number+" · zlecono sprawdzenie wersji. Instalację potwierdza kierowca.";
       } catch(error) { $("status").textContent=error.message; }
     };
     article.append(document.createTextNode(" "), update);
-    const last=updateStates.get(vehicle.number);
-    if(last?.id && !last.received && last.expires*1000>Date.now()){
-      request("/api/update/"+vehicle.number).then(info=>{
-        if(updateStates.get(vehicle.number)!==last)return;
-        updateStates.set(vehicle.number,info);
-        update.textContent=updateCaption(info);
-        if(info.received)$("fleetUpdateStatus").textContent="Pojazd "+vehicle.number+" · odebrano polecenie sprawdzenia wersji.";
-      }).catch(error=>{$("status").textContent=error.message;});
-    }
+    const app = vehicle.appVersion;
     const state = vehicle.online ? "Online" : "Offline";
-    for (const text of [state, "Zadanie: " + (data.duty ?? "—"), "Kierunek: " + (data.direction || "—"),
+    for (const text of [state,
+      "SRGMobile · " + (app ? app.versionName + " · raport " + date(app.seen) : "—"),
+      installationStatus(app), "Zlecenie · " + commandStatus(vehicle.update),
+      "Zadanie: " + (data.duty ?? "—"), "Kierunek: " + (data.direction || "—"),
       "Przystanek: " + (data.currentStop || "—"), "Następny: " + (data.nextStop || "—"),
       "Odchyłka: " + (data.delay ?? "—"), "Ostatni sygnał: " + date(vehicle.last_seen),
       "GPS: " + date(vehicle.position_seen)]) {
@@ -257,8 +261,9 @@ async function refresh() {
     $("status").textContent = "";
     timer = setTimeout(refresh, 8000);
   } catch (error) {
-    showPanel(false);
-    if (error.status !== 401) $("status").textContent = error.message;
+    if (error.status === 401) { showPanel(false); return; }
+    $("status").textContent = "Odświeżanie nie powiodło się. Dane mogą być nieaktualne. Ponawiam za 8 s. " + error.message;
+    timer = setTimeout(refresh, 8000);
   }
 }
 
@@ -323,7 +328,6 @@ $("updateAll").onclick = async () => {
   button.disabled = true;
   try {
     const queued = await request("/api/update/all", {});
-    updateStates.clear();
     $("fleetUpdateStatus").textContent = "Zlecenia dla pojazdów: " + queued.count +
       ". Ważne do " + date(queued.expires) + ".";
   } catch (error) {

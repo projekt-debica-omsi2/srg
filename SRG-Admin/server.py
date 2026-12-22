@@ -22,6 +22,36 @@ def password_hash(password, salt):
     return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 600_000).hex()
 
 
+def release_catalog(fleet):
+    try:
+        entries = json.loads((fleet / "downloads/srg-controller-updates.js").read_bytes())["apps"]
+        latest = {}
+        for app in entries:
+            pkg = app["package"]
+            if app["versionCode"] > latest.get(pkg, {}).get("versionCode", 0):
+                latest[pkg] = {key: app[key] for key in ("versionName", "versionCode")}
+        return latest
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def fleet_status(conn, fleet):
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    releases = release_catalog(fleet)
+    versions, commands = {}, {}
+    if "controller_versions" in tables:
+        for record in conn.execute("SELECT * FROM controller_versions"):
+            item = dict(record)
+            device = item.pop("device")
+            item["latest"] = releases.get(item["package"])
+            versions[device] = item
+    if "controller_updates" in tables:
+        for record in conn.execute("SELECT id, device, received, expires FROM controller_updates WHERE id IN (SELECT MAX(id) FROM controller_updates GROUP BY device)"):
+            item = dict(record)
+            commands[item.pop("device")] = item
+    return versions, commands
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("fleet", type=Path)
@@ -134,12 +164,16 @@ def main(argv=None):
                 with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as conn:
                     conn.row_factory = sqlite3.Row
                     hw = conn.execute("SELECT 1 FROM sqlite_master WHERE name='controller_hw'").fetchone()
-                    extra = ",h.seen AS hw_seen,h.report AS hw FROM vehicles v LEFT JOIN controller_hw h ON h.device=v.device" if hw else ",NULL AS hw_seen,NULL AS hw FROM vehicles"
-                    rows = conn.execute("SELECT number,display,sharing,last_seen,position_seen,stop_mode,payload"+extra).fetchall()
+                    versions, commands = fleet_status(conn, fleet)
+                    extra = ",h.seen AS hw_seen,h.report AS hw FROM vehicles v LEFT JOIN controller_hw h ON h.device=v.device" if hw else ",NULL AS hw_seen,NULL AS hw FROM vehicles v"
+                    rows = conn.execute("SELECT v.device,number,display,sharing,last_seen,position_seen,stop_mode,payload"+extra).fetchall()
                 now = time.time()
                 vehicles = []
                 for row in rows:
                     vehicle = dict(row)
+                    device = vehicle.pop("device")
+                    vehicle["appVersion"] = versions.get(device)
+                    vehicle["update"] = commands.get(device, {})
                     vehicle["online"] = bool(row["sharing"] and row["last_seen"] and now - row["last_seen"] < 75)
                     vehicle["payload"] = json.loads(row["payload"]) if row["sharing"] and row["payload"] else {}
                     report = vehicle.pop('hw')

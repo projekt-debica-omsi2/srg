@@ -14,6 +14,9 @@ class Connection(sqlite3.Connection):
 class Fleet:
  def __init__(self,directory):
   self.directory=Path(directory);self.directory.mkdir(parents=True,exist_ok=True);self.db=self.directory/'fleet.sqlite';self.sessions={};self.lock=threading.Lock();self.attempts={}
+  with self.connect() as c:
+   c.execute('PRAGMA journal_mode=WAL')
+   c.execute('CREATE TABLE IF NOT EXISTS controller_versions(device TEXT PRIMARY KEY, package TEXT, versionCode INTEGER, versionName TEXT, seen REAL)')
   with self.connect() as c:c.executescript('CREATE TABLE IF NOT EXISTS vehicles(device TEXT PRIMARY KEY,secret_hash TEXT NOT NULL,number TEXT NOT NULL UNIQUE,display TEXT NOT NULL DEFAULT "",last_seen REAL,sharing INTEGER NOT NULL DEFAULT 0,payload TEXT);CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);')
   with self.connect() as c:
    if 'position_seen' not in {r[1] for r in c.execute('PRAGMA table_info(vehicles)')}:c.execute('ALTER TABLE vehicles ADD COLUMN position_seen REAL')
@@ -101,6 +104,14 @@ class Fleet:
   now=time.time()
   with self.connect() as c:
    vehicle=self.auth_device(c,d)
+   if isinstance(payload,dict):
+    code,name,pkg=(payload.get(k) for k in ('versionCode','versionName','package'))
+    if type(code) is int and 0<code<=2147483647 and isinstance(name,str) and 0<len(name)<=80 and isinstance(pkg,str) and pkg.startswith('pl.srgmobile.') and len(pkg)<=100:
+     c.execute('INSERT INTO controller_versions VALUES(?,?,?,?,?) ON CONFLICT(device) DO UPDATE SET package=excluded.package,versionCode=excluded.versionCode,versionName=excluded.versionName,seen=excluded.seen WHERE excluded.seen>controller_versions.seen',(vehicle['device'],pkg,code,name,now))
+   hw=payload.get('hardware') if isinstance(payload,dict) else None
+   if isinstance(hw,dict) and len(json.dumps(hw))<=2048:
+    c.execute('CREATE TABLE IF NOT EXISTS controller_hw(device TEXT PRIMARY KEY,seen REAL,report TEXT)')
+    c.execute('INSERT OR REPLACE INTO controller_hw VALUES(?,?,?)',(vehicle['device'],now,json.dumps(hw)))
    if not c.execute("SELECT 1 FROM sqlite_master WHERE name='controller_updates'").fetchone():
     return {'ok':True}
    if type(ack) is int and ack>0:
