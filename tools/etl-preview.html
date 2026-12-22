@@ -1,10 +1,16 @@
 <!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>998 · Podgląd ETL</title>
 <style>body{background:#10151d;color:#eef3ff;font:16px system-ui;margin:4% auto;width:min(92%,960px)}small,p{color:#acbdcf}button,select{background:#273548;color:white;border:0;border-radius:8px;padding:12px;font:inherit}button{cursor:pointer}canvas{width:100%;background:#090909;border:5px solid #29313a;border-radius:9px;box-sizing:border-box}header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}input{flex:1;accent-color:#ffc564}h1{font-size:clamp(20px,4vw,32px)}h3{margin:18px 0 7px}b{color:#ffc564}details{margin-top:5px;color:#b9c9de}</style>
 <small>998　 /　S-27　 /　ETL 7E</small><h1>Rzeszów → Dębica</h1>
+<p>S-27 / kurs 6 · 14:20–15:45 · 32 pozycje ze zdjęć</p>
+<p><label>Od przystanku <select id="start" style="max-width:100%"></select></label></p>
 <header><button id="pause">Pauza</button><button id="reset">Od początku</button><select id="speed"><option value="1">1×</option><option value="3">3×</option><option value="10">10×</option></select><input id="seek" type="range" min="0" max="120" step=".1" value="0"><b id="timer"></b></header>
-<main></main><p>Symulacja z ramek wygenerowanych przez APK dla wariantu z 34 przystankami, od Dworca Lokalnego. Bez numeru linii. Przyjęto matrycę 128 × 16 i przewijanie długich pól przez tablicę. Rzeczywista czcionka, szybkość i zachowanie sprzętu mogą się różnić.</p>
+<main></main><p>Podgląd według kursówki. Gwiazdką oznaczono oryginalne skróty bez pewnego przypisania do przystanku w rozkładzie.</p>
+<details open><summary>Przebieg kursu</summary><ol id="list"></ol></details>
+<details id="history"><summary>Porównanie APK · poprzednia symulacja od Dworca Lokalnego</summary>
+<p>Historyczne ramki dla wariantu z 34 przystankami. Mogą pokazywać błędne ulice.</p><div id="archive"></div></details>
+<p>Symulacja 128 × 16 bez numeru linii. Ruch tekstu i czcionka są przybliżone.</p>
 <script>
-const data=/*DATA*/;
+const {data,stops}=/*DATA*/;
 let ms=0,last=performance.now(),playing=true;
 const $=id=>document.getElementById(id);
 $('pause').onclick=()=>{playing=!playing;$('pause').textContent=playing?'Pauza':'Wznów'};
@@ -12,15 +18,30 @@ $('reset').onclick=()=>ms=0;
 $('seek').oninput=e=>ms=e.target.value*1000;
 const src=document.createElement('canvas');src.width=128;src.height=16;
 const pen=src.getContext('2d',{willReadFrequently:true});
-for(const d of data.reverse()){
+const reference={ver:'S-27/6',events:[]};
+for(const [i,s] of stops.entries()){
+ const label=s.time+'  '+s.name+(s.short?' *':'');
+ $('start').add(new Option(label,i));
+ const li=document.createElement('li');li.textContent=label;$('list').append(li);
+}
+function change(){
+ const rows=stops.slice(+$('start').value).map(s=>s.name.replace(/^RZESZÓW KRAKOWSKA .*/,'RZESZÓW KRAKOWSKA').replace(/^DĘBICA RZESZOWSKA .*/,'DĘBICA RZESZOWSKA').replace(/^D-CA (RZCPN|MECHA)$/,'DĘBICA RZESZOWSKA').replace(/^ŚWILCZA.*/,'ŚWILCZA').replace(/^DĄBROWA1$/,'DĄBROWA').replace(/^NAGAWCZYN1$/,'NAGAWCZYNA').replace(/^(TRZCIANA|SĘDZISZÓW MAŁOPOLSKI|ROPCZYCE|LUBZINA) .*/,'$1').replace(/^KLĘCZANSTA$/,'KLĘCZANY')).filter((v,i,a)=>v!==a[i-1]);
+ const b='TRASA: '+rows.join(' - ');
+ const duration=Math.max(10000,(b.length*6-128)*50+2000);
+ reference.events=[{t:0,a:'DĘBICA',b},{t:duration,a:'DĘBICA',b:''}];
+ $('seek').max=(duration+60000)/1000;ms=0;
+}
+$('start').onchange=change;change();
+for(const d of [reference,...data.reverse()]){
 const box=document.createElement('section');
 box.innerHTML='<h3>'+d.ver+'　<small></small></h3><canvas width="1024" height="128"></canvas><details><summary>Treść pól ETL</summary><p></p></details>';
-document.querySelector('main').append(box);d.box=box;d.ctx=box.querySelector('canvas').getContext('2d');
+(d===reference?document.querySelector('main'):$('archive')).append(box);d.box=box;d.ctx=box.querySelector('canvas').getContext('2d');
 }
 const glyph={};
 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-: '.split('').forEach((ch,i)=>glyph[ch]='0e11111f111111 1e11111e11111e 0f10101010100f 1e11111111111e 1f10101e10101f 1f10101e101010 0f10101311110f 1111111f111111 0e04040404040e 0702020212120c 11121418141211 1010101010101f 111b1515111111 11191513111111 0e11111111110e 1e11111e101010 0e11111115120d 1e11111e141211 0f10100e01011e 1f040404040404 1111111111110e 11111111110a04 1111111515150a 11110a040a1111 11110a04040404 1f01020408101f 0000001f000000 00040000000400 00000000000000'.split(' ')[i].match(/../g).map(x=>parseInt(x,16)));
 for(const ch of 'ÓŚĆŃŹŻ'){const base=ch.normalize('NFD')[0];glyph[ch]=[ch==='Ż'?4:2,0,...glyph[base].filter((_,i)=>i!==2)]}
 glyph.Ł=[16,16,20,24,16,16,31];glyph.Ę=[31,16,30,16,16,31,2,3];glyph.Ą=[14,17,31,17,17,17,2,3];
+Object.assign(glyph,{'1':[4,12,4,4,4,4,14],'2':[14,17,1,2,4,8,31],'5':[31,16,30,1,1,17,14],'7':[31,1,2,4,8,8,8],'.':[0,0,0,0,0,0,4],',':[0,0,0,0,0,4,8]});
 function paint(d){
 const i=d.events.findLastIndex(e=>e.t<=ms),e=d.events[i],t=ms-e.t;
 d.box.querySelector('small').textContent='ramka '+(i+1)+' · '+(e.b?'trasa':'kierunek');
@@ -40,6 +61,6 @@ for(let n=0;n<v.length;n++){
 const pix=pen.getImageData(0,0,128,16).data,c=d.ctx;c.clearRect(0,0,1024,128);
 for(let k=0;k<2048;k++){const a=pix[k*4+3];c.fillStyle=a>48?'#ffb439':'#251d15';c.beginPath();c.arc(k%128*8+4,Math.floor(k/128)*8+4,3,0,7);c.fill()}
 }
-function frame(now){if(now-last>=50){if(playing)ms=(ms+(now-last)*Number($('speed').value))%120000;last=now;$('seek').value=ms/1000;$('timer').textContent=(ms/1000).toFixed(1)+' s';data.forEach(paint)}requestAnimationFrame(frame)}
-data.forEach(paint);requestAnimationFrame(frame)
+function frame(now){if(now-last>=50){if(playing)ms=(ms+(now-last)*Number($('speed').value))%($("seek").max*1000);last=now;$('seek').value=ms/1000;$('timer').textContent=(ms/1000).toFixed(1)+' s';paint(reference);if($("history").open)data.forEach(paint)}requestAnimationFrame(frame)}
+paint(reference);requestAnimationFrame(frame)
 </script></html>

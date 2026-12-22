@@ -4,7 +4,15 @@ new Function('window',lib)(win);
 new Function('window',fs.readFileSync('app/src/main/assets/bundled-rj.js','utf8'))(win);
 const r=win.RJParser.parse(Uint8Array.from(Buffer.from(win.SRGBundledRJ.base64,'base64')));
 const cp=require("child_process"),assert=require("node:assert/strict");
-const variant=r.variants.find(v=>v.stops.length===34&&v.stops[1].name.includes('LOKALNY')&&v.stops.at(-1).name.startsWith('DĘBICA'));
+const trip=require('../app/src/main/assets/kursowki_godziny_z_fotografii.json').kursy['S-27:6'];
+const variant=r.variants[trip.wariant_RJ];
+const stops=trip.przystanki_z_ekranu.map((x,i)=>{
+ assert.equal(x.kolejnosc,i+1);
+ return {time:x.godzina,name:x.nazwa_w_RJ||x.skrot_oryginalny,short:!x.nazwa_w_RJ};
+});
+assert.equal(stops.length,32);
+assert.equal(stops[0].time,'14:20');
+assert.equal(stops.at(-1).time,'15:45');
 const course={},s={variant,course,routeIndex:1,rgArrival:{course,index:1,at:0}};
 const data=[];
 for(const ver of ['1.6.1','1.6.2','1.6.3']){
@@ -28,4 +36,4 @@ for(const ver of ['1.6.1','1.6.2','1.6.3']){
  data.push({ver,events});
 }
 const tpl=fs.readFileSync('tools/etl-preview.html','utf8');
-fs.writeFileSync('../wydania/998/Tablice-998.html',tpl.replace('/*DATA*/',JSON.stringify(data)));
+fs.writeFileSync('../wydania/998/Tablice-998.html',tpl.replace('/*DATA*/',JSON.stringify({data,stops})));
