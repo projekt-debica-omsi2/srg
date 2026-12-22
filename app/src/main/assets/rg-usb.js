@@ -430,7 +430,7 @@ const lastDisplay=new Map(),exteriorCycle={sync:syncDisplay};
 const STOP_MS=5000;
 let stopWanted=0,stopUntil=0;
 function resetDisplay(){
- lastDisplay.clear();interiorDepartureKey='';
+ lastDisplay.clear();interiorDepartureKey='';exteriorCycle.tx=null;
  clearTimeout(exteriorCycle.timer);clearTimeout(exteriorCycle.scrollTimer);
  exteriorCycle.next=null;exteriorCycle.course=null;
 }
@@ -641,9 +641,9 @@ function renderProfile(){
 $('Profile').addEventListener('change',renderProfile);
 renderProfile();
 if($('RouteTransport')){
- $('RouteTransport').value=saved.routeTransport==='etl'?'etl':'direct';
+ $('RouteTransport').value=saved.routeTransportV2==='direct'?'direct':'etl';
  $('RouteTransport').onchange=()=>{
-  saved={...saved,routeTransport:$('RouteTransport').value};
+  saved={...saved,routeTransportV2:$('RouteTransport').value};
   localStorage.setItem('srgRgUsb',JSON.stringify(saved));
   resetDisplay();syncDisplay();
  };
@@ -729,7 +729,7 @@ function syncDisplay(){
   const route=variant&&!countdown&&exteriorRoute(a.state,normal,now,{...c,line},clock);
   clearTimeout(exteriorCycle.scrollTimer);
   if(route||clock.wakeAt)exteriorCycle.scrollTimer=setTimeout(syncDisplay,Math.min(route?300:60000,clock.wakeAt?clock.wakeAt-now:Infinity));
-  targets.push(['exterior',{...c,line,routeOnly:!!route&&saved.routeTransport!=='etl',alsoInterior:false},countdown||route||normal]);
+  targets.push(['exterior',{...c,line,routeOnly:!!route&&saved.routeTransportV2==='direct',screen:countdown?'departure':route?'route':'direction',alsoInterior:false},countdown||route||normal]);
  }
  if(interior&&now<stopUntil)targets.push(['interior',c,interiorAddresses(c.address).map(stopFrame)]);
  else if(lcdState&&interior){
@@ -748,11 +748,17 @@ function syncDisplay(){
  }
  const packets=[];
  for(const [target,options,direction] of targets){
-  const key=JSON.stringify([options.profile,options.address,options.utf8,options.exteriorCodepage,options.line,options.routeOnly,direction]);
+  const key=JSON.stringify([options.profile,options.address,options.utf8,options.exteriorCodepage,options.line,options.routeOnly,options.screen,direction]);
   const last=lastDisplay.get(target);
   if(last?.key===key&&now-last.at<30000)continue;
-  try{packets.push(...(target==='interior'?direction:frames(options,direction)));}
-  catch(e){if(last?.key!==key)log('AUTO: '+e.message);}
+  try{
+   packets.push(...(target==='interior'?direction:frames(options,direction)));
+   if(target==='exterior'){
+    const tx=exteriorCycle.tx||(exteriorCycle.tx={route:0,direction:0,departure:0});
+    tx[options.screen]++;
+    tx.mode=options.screen;tx.address=options.routeOnly?'17/18':'7E';tx.at=now;
+   }
+  }catch(e){if(last?.key!==key||!last.error)log('AUTO: '+e.message);lastDisplay.set(target,{key,error:true,at:now-28000});continue;}
   lastDisplay.set(target,{key,at:now});
  }
  if(packets.length)sendDisplayPackets(c,packets);
@@ -974,7 +980,7 @@ for(const [button,action] of [['KrgRead','status'],['KrgLock','lock'],['KrgUnloc
 root.srgHardwareReport=()=>{
  const r=JSON.parse(bridge?.rxStats?.()||'{}');
  return {connected:r.connected,baud:r.baud,rx:r.bytes,errors:r.errors,lastRx:r.lastRxAt,auto:$('Auto').checked,
-  profile:config().profile,addresses:String(config().address||'').slice(0,60),monitor:$('KrgMonitor').checked,krg:krgPool.alive().join(', '),
+  exteriorTx:exteriorCycle.tx,profile:config().profile,addresses:String(config().address||'').slice(0,60),monitor:$('KrgMonitor').checked,krg:krgPool.alive().join(', '),
   locked:root.srgStatusSource?.read()?.validatorLocked};
 };
 root.srgRgModules=()=>[...($('Auto').checked?[connected]:[]),...($('KrgMonitor').checked&&krgPool.known().length?[krgPool.alive().length>0]:[])];
