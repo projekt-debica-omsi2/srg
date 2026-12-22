@@ -675,7 +675,7 @@ renderProfile();
 for(const id of ['ExteriorRoute','ExteriorCountdown']){
  const input=$(id);
  if(!input)continue;
- input.checked=saved[id]!==false;
+ input.checked=id==='ExteriorRoute'?saved[id]===true:saved[id]!==false;
  input.onchange=()=>{
   saved={...saved,[id]:input.checked};
   localStorage.setItem('srgRgUsb',JSON.stringify(saved));
@@ -768,7 +768,7 @@ function syncDisplay(){
    clock.departed=null;clock.motionSince=null;clock.origin=null;clock.lastCourse=course;
   }
   clock.wakeAt=0;
-  const route=saved.ExteriorRoute!==false&&variant&&!countdown&&exteriorRoute(a.state,normal,now,{...c,line},clock);
+  const route=saved.ExteriorRoute===true&&variant&&!countdown&&exteriorRoute(a.state,normal,now,{...c,line},clock);
   clearTimeout(exteriorCycle.scrollTimer);
   if(clock.wakeAt)exteriorCycle.scrollTimer=setTimeout(syncDisplay,Math.max(1,clock.wakeAt-now));
   targets.push(['exterior',{...c,line,routeOnly:!!route&&saved.routeTransportV2==='direct',screen:countdown?'departure':route?'route':'direction',alsoInterior:false},countdown||route||normal]);
