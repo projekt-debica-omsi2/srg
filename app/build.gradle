@@ -13,8 +13,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'pl.srgmobile.classic.StopModuleProbe'
-        versionCode 1159000
-        versionName '1.5.90'
+        versionCode 1159100
+        versionName '1.5.91'
         if (gpsTestEdition) versionNameSuffix '-testgps'
         else if (testEdition) versionNameSuffix '-test'
         buildConfigField 'boolean', 'SRG_PUBLIC', publicEdition.toString()
