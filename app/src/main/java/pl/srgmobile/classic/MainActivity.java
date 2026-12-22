@@ -164,7 +164,7 @@ public final class MainActivity extends Activity implements LocationListener {
         web.addJavascriptInterface(new LcdBridge(), "SRGLcd");
         ipixel=LedDisplayService.obtain(this);web.addJavascriptInterface(ipixel,"SRGIpixel");
         announcementOutput=new AnnouncementOutput(this);web.addJavascriptInterface(announcementOutput,"SRGAudioOutput");
-        apkUpdates=new ApkUpdates(this);web.addJavascriptInterface(apkUpdates,"SRGApkUpdates");
+        apkUpdates=new ApkUpdates(this, web);web.addJavascriptInterface(apkUpdates,"SRGApkUpdates");
         fleet.setRemoteUpdate(apkUpdates::checkRemotely);
         rgUsb = new RgUsbBridge(this, web);
         web.addJavascriptInterface(rgUsb, "SRGRgUsb");

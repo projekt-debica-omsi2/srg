@@ -24,13 +24,18 @@ final class ApkUpdates implements AutoCloseable {
     private static final String HOST="http://matixi.pl:8790/do-pobrania/";
     private static final String BACKUP="http://81.162.211.211:8790/do-pobrania/";
     private final Activity activity;private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private volatile String status="Sprawdzanie aktualizacji jest opcjonalne",version="";private volatile JSONObject asset,previous;private volatile boolean busy=false;private File ready;
+    private volatile String status="Sprawdzanie aktualizacji jest opcjonalne",version="";private volatile JSONObject asset,previous;private volatile boolean busy=false;private volatile File ready;
     private boolean downloadAfterCheck;
     private volatile JSONArray archive=new JSONArray();
     private volatile String archiveBase=HOST;
-    ApkUpdates(Activity a){
+    private final RemoteInstaller.Queue queue;
+    ApkUpdates(Activity a,android.webkit.WebView web){
+        queue=new RemoteInstaller.Queue(a,web,message->status=message);
         activity=a;
         android.content.SharedPreferences prefs=a.getSharedPreferences("updates",0);
+        if(prefs.getInt("deferredBuild",0)==BuildConfig.VERSION_CODE){
+            web.post(this::checkRemotely);
+        }
         if(prefs.getBoolean("automatic",false)){
             UpdateCheckJob.configure(a,true);
             if(Build.VERSION.SDK_INT>=33&&!prefs.getBoolean("askedNotifications",false)
@@ -161,7 +166,18 @@ final class ApkUpdates implements AutoCloseable {
         }
     }
     @JavascriptInterface public void check(){check(activity.getSharedPreferences("updates",0).getBoolean("automatic",false));}
-    void checkRemotely(){check(true,true);}
+    private boolean pendingRemoteCheck;
+    synchronized void checkRemotely(){
+        if(worker.isShutdown())return;
+        if(busy){pendingRemoteCheck=true;return;}
+        check(true,true);
+    }
+    private synchronized void finishRemoteQueue(){
+        if(pendingRemoteCheck&&!busy){
+            pendingRemoteCheck=false;
+            checkRemotely();
+        }
+    }
     private void check(boolean notify){check(notify,false);}
     private synchronized void check(boolean notify,boolean remote){if(busy)return;lastCheckAt=android.os.SystemClock.elapsedRealtime();busy=true;status="Sprawdzam aktualizację i poprzednią wersję…";worker.execute(()->{HttpURLConnection c=null;boolean found=false;try{
         JSONObject hosted=null;try{hosted=compatibleHostedUpdate(activity,this);}catch(Exception ignored){}
@@ -179,8 +195,11 @@ final class ApkUpdates implements AutoCloseable {
             busy=false;
             boolean download=downloadAfterCheck;
             downloadAfterCheck=false;
-            if(found&&download&&!worker.isShutdown())download();
+            if(found&&remote&&!worker.isShutdown()&&asset.optString("digest").matches("sha256:[a-fA-F0-9]{64}")){
+                beginDownload(asset,false,true);
+            }else if(found&&download&&!worker.isShutdown())download();
             else if(found&&notify&&(remote||activity.getSharedPreferences("updates",0).getBoolean("automatic",false)))UpdateNotification.show(activity,version);
+            finishRemoteQueue();
         }
     }});}
     @JavascriptInterface public synchronized void download(){beginDownload(asset,false);}
@@ -232,7 +251,8 @@ final class ApkUpdates implements AutoCloseable {
         throw failure;
     }
 
-    private synchronized void beginDownload(JSONObject selected,boolean rollback){
+    private void beginDownload(JSONObject selected,boolean rollback){beginDownload(selected,rollback,false);}
+    private synchronized void beginDownload(JSONObject selected,boolean rollback,boolean remote){
         if(busy||selected==null)return;
         busy=true;
         ready=null;
@@ -250,12 +270,21 @@ final class ApkUpdates implements AutoCloseable {
                 if(next<=old)throw new IOException("APK nie jest nowszy od zainstalowanego");
                 if(!sameSigners(archive,current))throw new IOException("Ten pakiet ma inny podpis aplikacji");
                 ready=file;
+                if(remote){
+                    activity.getSharedPreferences("updates",0).edit().putInt("deferredBuild",BuildConfig.VERSION_CODE).apply();
+                    status="Aktualizacja pobrana. Czekam na zakończenie kursówki.";
+                    queue.waitForIdle(file,version,worker,()->installFile(file),()->{
+                        synchronized(this){busy=false;finishRemoteQueue();}
+                    });
+                    return;
+                }
                 status=rollback?"Wersja ratunkowa sprawdzona. Zainstaluj ją bez usuwania aplikacji.":"APK sprawdzony. Naciśnij Zainstaluj aktualizację.";
             }catch(Exception e){status="Nie przygotowano instalacji: "+e.getMessage();}
-            finally{busy=false;}
+            finally{if(!remote||ready==null){busy=false;finishRemoteQueue();}}
         });
     }
     private boolean sameSigners(PackageInfo a,PackageInfo b){android.content.pm.Signature[] first,second;if(Build.VERSION.SDK_INT>=28){if(a.signingInfo==null||b.signingInfo==null)return false;first=a.signingInfo.hasMultipleSigners()?a.signingInfo.getApkContentsSigners():a.signingInfo.getSigningCertificateHistory();second=b.signingInfo.hasMultipleSigners()?b.signingInfo.getApkContentsSigners():b.signingInfo.getSigningCertificateHistory();}else{first=a.signatures;second=b.signatures;}if(first==null||second==null)return false;Set<String> x=new HashSet<>(),y=new HashSet<>();for(android.content.pm.Signature s:first)x.add(s.toCharsString());for(android.content.pm.Signature s:second)y.add(s.toCharsString());if(first.length>1||second.length>1)return x.equals(y);x.retainAll(y);return !x.isEmpty();}
-    @JavascriptInterface public void install(){File file=ready;if(file==null)return;activity.runOnUiThread(()->{try{if(Build.VERSION.SDK_INT>=26&&!activity.getPackageManager().canRequestPackageInstalls()){status="Zezwól Androidowi na instalację z SRGMobile, wróć i naciśnij Zainstaluj ponownie.";activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.getPackageName())));return;}Uri uri=FileProvider.getUriForFile(activity,activity.getPackageName()+".updates",file);activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}catch(Exception e){status="Nie otwarto instalatora: "+e.getMessage();}});}
-    public void close(){worker.shutdownNow();}
+    @JavascriptInterface public void install(){File file=ready;if(file==null||busy)return;installFile(file);}
+    private void installFile(File file){activity.runOnUiThread(()->{try{if(Build.VERSION.SDK_INT>=26&&!activity.getPackageManager().canRequestPackageInstalls()){status="Zezwól Androidowi na instalację z SRGMobile, wróć i naciśnij Zainstaluj ponownie.";activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.getPackageName())));return;}Uri uri=FileProvider.getUriForFile(activity,activity.getPackageName()+".updates",file);activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}catch(Exception e){status="Nie otwarto instalatora: "+e.getMessage();}});}
+    public void close(){queue.close();worker.shutdownNow();}
 }

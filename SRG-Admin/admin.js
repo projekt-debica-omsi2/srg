@@ -86,10 +86,10 @@ function render(vehicles) {
           $("fleetUpdateStatus").textContent="Pojazd "+vehicle.number+" · oczekiwanie na odbiór do "+date(info.expires);
           return;
         }
-        if (!await askUpdate("Zlecić sprawdzenie aktualizacji w pojeździe " + vehicle.number + "?")) return;
+        if (!await askUpdate("Zlecić aktualizację poza aktywną kursówką w pojeździe " + vehicle.number + "?")) return;
         const queued = await request("/api/update/" + vehicle.number,{});
         update.textContent = updateCaption(queued);
-        $("fleetUpdateStatus").textContent="Pojazd "+vehicle.number+" · zlecono sprawdzenie wersji. Instalację potwierdza kierowca.";
+        $("fleetUpdateStatus").textContent="Pojazd "+vehicle.number+" · zlecono aktualizację. Od SRGMobile 1.5.95 poza kursówką Android 12+ spróbuje zainstalować ją automatycznie. Starszy Android poprosi o zgodę.";
       } catch(error) { $("status").textContent=error.message; }
     };
     article.append(document.createTextNode(" "), update);
@@ -323,7 +323,7 @@ $("bell").onclick = () => {
 };
 $("refreshLogs").onclick = loadLogs;
 $("updateAll").onclick = async () => {
-  if (!await askUpdate("Zlecić sprawdzenie aktualizacji wszystkim zarejestrowanym sterownikom?")) return;
+  if (!await askUpdate("Zlecić aktualizację wszystkim sterownikom? Od SRGMobile 1.5.95 instalacja poczeka na zakończenie kursówki.")) return;
   const button = $("updateAll");
   button.disabled = true;
   try {
