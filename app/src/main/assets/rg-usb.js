@@ -254,18 +254,23 @@ function regionalCarrier(course,variant){
  return '';
 }
 // Address the text separately and latch both boards without blanking them between steps.
-function routeWindow(text,width,elapsed,duration,force=false){
- const chars=Array.from(text);
- if(chars.length<=width&&!force)return text;
- if(chars.length<=width){
-  const ring=[...chars,' ','-',' '];
-  const shift=Math.floor(elapsed*ring.length/duration)%ring.length;
-  return ring.concat(ring).slice(shift,shift+chars.length).join('').trim()||'-';
+// Leave scrolling to the ETL firmware. A new KierL2 restarts its animation.
+function routePages(names,utf8){
+ const pages=[];
+ const fits=text=>(utf8?utf8Encoder.encode(text).length:text.length)<=240;
+ let row='';
+ for(const name of names){
+  const next=row?row+' - '+name:name;
+  if(fits(next)){row=next;continue;}
+  if(row)pages.push(row);
+  row='';
+  for(const ch of name){
+   if(!fits(row+ch)){pages.push(row);row='';}
+   row+=ch;
+  }
  }
- const end=chars.length-width;
- const span=force?duration-1500:Math.min(duration-1500,end*300);
- const offset=Math.min(end,Math.floor(Math.max(0,elapsed-750)%duration*end/Math.max(1,span)));
- return chars.slice(offset,offset+width).join('').trim()||'-';
+ if(row)pages.push(row);
+ return pages;
 }
 function exteriorRoute(state,direction,now,options,clock={}){
  clock.wakeAt=0;
@@ -287,8 +292,9 @@ function exteriorRoute(state,direction,now,options,clock={}){
   if(clock.departed===course)return null;
  }
  if(pre){
-  if(at-now>60000)return null;
+  if(at-now>60000){clock.wakeAt=at-60000;return null;}
   const phase=60000-(at-now);
+  clock.wakeAt=now+10000-phase%10000;
   if(phase%20000>=10000)return null;
   // Resume the route after each ten-second countdown.
   elapsed=Math.floor(phase/20000)*10000+phase%20000;
@@ -301,21 +307,32 @@ function exteriorRoute(state,direction,now,options,clock={}){
   elapsed=now-arrival.at;
  }
  const clean=s=>passengerLedText(String(s||'').replace(/[\\/]+/g,' '),options.utf8).toLocaleUpperCase('pl-PL');
- const names=stops.slice(index===0?0:index+1).map(s=>clean(s?.name)).filter(Boolean);
+ const names=stops.slice(index).map(stop=>{
+  const street=root.RJParser?.correctedStopStreet?.(stop?.name,stop?.street)??stop?.street;
+  return clean(street||stop?.name);
+ }).filter((street,i,list)=>street&&street!==list[i-1]);
  const head=clean(direction);
  if(!head||!names.length)return null;
  const width=options.line?16:19;
- const route=names.join(' - ');
+ const pages=routePages(names,options.utf8);
+ const times=pages.map(page=>Math.max(10000,1500+Math.max(0,Array.from(page).length-width)*300));
+ duration=times.reduce((a,b)=>a+b,0);
  if(!pre){
-  // One complete pass, then exactly one minute with the usual destination.
-  duration=Math.max(10000,1500+(Array.from(route).length-width)*300);
   elapsed%=duration+60000;
   if(elapsed>=duration){clock.wakeAt=now+duration+60000-elapsed;return null;}
-  clock.wakeAt=now+duration-elapsed;
+ }else{
+  // Keep the entire route together whenever it fits a single ETL field.
+  const part=Math.floor(elapsed/10000);
+  const from=Math.floor(part*pages.length/3);
+  const count=Math.max(1,Math.floor((part+1)*pages.length/3)-from);
+  const pos=Math.floor(elapsed%10000*count/10000);
+  clock.wakeAt=now+Math.ceil((pos+1)*10000/count)-elapsed%10000;
+  return head+'/TRASA: '+pages[from+pos];
  }
- const top=routeWindow(head,width,elapsed%10000,10000,/[\\/]/.test(direction));
- const bottom=routeWindow(route,width,elapsed,duration);
- return top+'/'+bottom;
+ let page=0;
+ while(page<times.length-1&&elapsed>=times[page])elapsed-=times[page++];
+ clock.wakeAt=now+times[page]-elapsed;
+ return head+'/TRASA: '+pages[page];
 }
 
 function exteriorDeparture(state,now,cycle){
@@ -630,6 +647,7 @@ function renderProfile(){
  $('Address').parentElement.hidden=!(interior||etl&&$('AlsoInterior').checked);
  $('Utf8').parentElement.hidden=!isAutomatic(profile);
  $('ExteriorCodepage').parentElement.hidden=!etl;
+ for(const id of ['ExteriorRoute','ExteriorCountdown'])if($(id))$(id).parentElement.hidden=!etl;
  if($('RouteTransport'))$('RouteTransport').parentElement.hidden=!etl;
  $('InteriorCodepage').parentElement.hidden=!(interior||etl&&$('AlsoInterior').checked);
  $('Line').parentElement.hidden=!etl;
@@ -640,6 +658,16 @@ function renderProfile(){
 }
 $('Profile').addEventListener('change',renderProfile);
 renderProfile();
+for(const id of ['ExteriorRoute','ExteriorCountdown']){
+ const input=$(id);
+ if(!input)continue;
+ input.checked=saved[id]!==false;
+ input.onchange=()=>{
+  saved={...saved,[id]:input.checked};
+  localStorage.setItem('srgRgUsb',JSON.stringify(saved));
+  resetDisplay();syncDisplay();
+ };
+}
 if($('RouteTransport')){
  $('RouteTransport').value=saved.routeTransportV2==='direct'?'direct':'etl';
  $('RouteTransport').onchange=()=>{
@@ -719,16 +747,16 @@ function syncDisplay(){
  const targets=[];
  if(isEtl(c.profile)){
   const line=c.showLine&&variant&&!course?.noLine&&(!course?.extra||course.showLine)?(variant.line||course?.line||'1'):'';
-  const countdown=exteriorDeparture(a.state,now,exteriorCycle);
+  const countdown=saved.ExteriorCountdown!==false&&exteriorDeparture(a.state,now,exteriorCycle);
   const normal=variant?exteriorDirection((a.boardDirection||a.finalDirection)(variant),c.carrier):'';
   const clock=exteriorCycle.routeClock||(exteriorCycle.routeClock={});
   if(!course||course!==clock.lastCourse||a.state.routeIndex!==0){
    clock.departed=null;clock.motionSince=null;clock.origin=null;clock.lastCourse=course;
   }
   clock.wakeAt=0;
-  const route=variant&&!countdown&&exteriorRoute(a.state,normal,now,{...c,line},clock);
+  const route=saved.ExteriorRoute!==false&&variant&&!countdown&&exteriorRoute(a.state,normal,now,{...c,line},clock);
   clearTimeout(exteriorCycle.scrollTimer);
-  if(route||clock.wakeAt)exteriorCycle.scrollTimer=setTimeout(syncDisplay,Math.min(route?300:60000,clock.wakeAt?clock.wakeAt-now:Infinity));
+  if(clock.wakeAt)exteriorCycle.scrollTimer=setTimeout(syncDisplay,Math.max(1,clock.wakeAt-now));
   targets.push(['exterior',{...c,line,routeOnly:!!route&&saved.routeTransportV2==='direct',screen:countdown?'departure':route?'route':'direction',alsoInterior:false},countdown||route||normal]);
  }
  if(interior&&now<stopUntil)targets.push(['interior',c,interiorAddresses(c.address).map(stopFrame)]);
@@ -750,7 +778,7 @@ function syncDisplay(){
  for(const [target,options,direction] of targets){
   const key=JSON.stringify([options.profile,options.address,options.utf8,options.exteriorCodepage,options.line,options.routeOnly,options.screen,direction]);
   const last=lastDisplay.get(target);
-  if(last?.key===key&&now-last.at<30000)continue;
+  if(last?.key===key&&!last.error&&(options.screen==='route'||now-last.at<30000))continue;
   try{
    packets.push(...(target==='interior'?direction:frames(options,direction)));
    if(target==='exterior'){

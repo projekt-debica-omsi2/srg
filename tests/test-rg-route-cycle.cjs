@@ -5,13 +5,13 @@ const segment=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)+1));
 const body=segment('function syncDisplay(){','function finishKrg(');
 const send=segment('function sendDisplayPackets(','function sleep(');
 const defs=segment("const polish =", "if(typeof module!=='undefined')");
-for(const profile of ['etl-nul','etl-cr']){
+for(const showRoute of [true,false])for(const countdown of [true,false])for(const profile of ['etl-nul','etl-cr']){
  const at=1000000, sent=[],tasks=new Map();
  let time=at-80000,serial=0;
  const schedule=(fn,ms)=>{tasks.set(++serial,{fn,time:time+ms});return serial;};
  const root={__srg:{state:{course:{},routeIndex:0,courseDepartureAt:at,variant:{line:'11',stops:['Rynek','Most','Dworzec','Szpital','Koniec'].map(name=>({name}))}},boardDirection:()=> 'MIASTO/DWORZEC'}};
  const start=new Function('root','profile','bridge','setTimeout','clearTimeout','Date',defs+`
- const exteriorCycle={sync:syncDisplay},lastDisplay=new Map(),saved={routeTransport:'direct'};
+ const exteriorCycle={sync:syncDisplay},lastDisplay=new Map(),saved={ExteriorRoute:${showRoute},ExteriorCountdown:${countdown}};
  let lcdState=null,stopWanted=0,stopUntil=0,connected=true,busUntil=0,krgPending=null,krgScan=null,krgReadTimer=null,captureRunning=false,replayRunning=false,diagRunning=false;
  const config=()=>({profile,showLine:true,data:8,baud:9600,stop:1}),$=()=>({checked:true}),log=m=>{throw Error(m)};
  ${send}
@@ -30,8 +30,13 @@ for(const profile of ['etl-nul','etl-cr']){
   assert.ok(p.b.includes('7F020A')&&p.b.includes('7F0208'));
   assert.equal(p.b.split('ÿ\x027E').length,4);
  }
+ assert.equal(sent.some(p=>p.b.includes('ODJAZD ZA')),countdown);
+ assert.equal(sent.some(p=>p.b.includes('RYNEK')),showRoute);
+ if(!showRoute)continue;
+ assert.equal(sent.filter(p=>p.time>=0&&p.time<10000&&p.b.includes('RYNEK')).length,1);
+ assert.ok(screen(1000).includes('RYNEK - MOST - DWORZEC - SZPITAL - KONIEC'));
  for(const ms of [-59000,-39000,-19000,1000])assert.ok(screen(ms).includes('RYNEK')||screen(ms).includes('MOST')||screen(ms).includes('SZPITAL'),ms);
- for(const ms of [-49000,-29000,-9000])assert.ok(screen(ms).includes('ODJAZD ZA'),ms);
+ if(countdown)for(const ms of [-49000,-29000,-9000])assert.ok(screen(ms).includes('ODJAZD ZA'),ms);
  assert.ok(!screen(25000).includes('RYNEK'));
  assert.ok(screen(71000).includes('RYNEK'));
  console.log(profile,'PASS',sent.length,'ETL batches');

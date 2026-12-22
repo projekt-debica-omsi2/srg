@@ -11,11 +11,11 @@ for(let i=0;i<6;i++){
  assert.equal(!!exteriorDeparture(s,at+ms,timer),i%2===1);
 }
 clearTimeout(timer.timer);
-assert.ok(route(-60000).endsWith('/DĘBICA - PILZNO'));
+assert.ok(route(-60000).includes('/TRASA: DĘBICA - PILZNO'));
 assert.ok(route(-11000).endsWith('LOKALNY'));
-assert.notEqual(route(-60000).split('/')[0],route(-51000).split('/')[0]);
+assert.equal(route(-60000).split('/')[0],route(-51000).split('/')[0]);
 const origin={};
-assert.ok(route(0,origin).includes('/DĘBICA'));
+assert.ok(route(0,origin).includes('/TRASA: DĘBICA'));
 const finish=origin.wakeAt-at;
 assert.ok(route(finish-1,origin).endsWith('LOKALNY'));
 assert.equal(route(finish,origin),null);
@@ -31,7 +31,7 @@ s.routeIndex=1;
 assert.equal(route(1000),null);
 s.rgArrival={course,index:1,at};
 const clock={},first=route(0,clock),end=clock.wakeAt-at;
-assert.ok(first.includes('/RYNEK - MOST'));
+assert.ok(first.includes('/TRASA: PILZNO - RYNEK - MOST'));
 assert.ok(route(end-1).endsWith('LOKALNY'));
 assert.equal(route(end),null);
 assert.equal(route(end+59999),null);
@@ -48,6 +48,10 @@ for(const profile of ['etl-nul','etl-cr']){
   assert.equal(parseInt(p.subarray(-4,-2).toString(),16),p.subarray(2,-4).reduce((a,b)=>a+b,0)&255);
  }
 }
+const city={course,routeIndex:0,courseDepartureAt:at,variant:{stops:[
+ {name:'Dębica 01',street:'Krakowska'},{name:'Dębica 02',street:'Krakowska'},
+ {name:'Dębica 03',street:'Rynek'},{name:'Pilzno'}]}};
+assert.equal(exteriorRoute(city,'Pilzno',at,{}),'PILZNO/TRASA: KRAKOWSKA - RYNEK - PILZNO');
 s.pendingStop=2;assert.equal(route(1),null);
 s.pendingStop=null;s.routeIndex=2;assert.equal(route(1),null);
 s.course={extra:true};assert.equal(route(1),null);
