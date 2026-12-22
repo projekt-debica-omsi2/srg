@@ -11224,16 +11224,43 @@ const operationalLines=[
  {id:'operational-depot',direction:'ZJAZD DO ZAJEZDNI'},
  {id:'operational-loop',direction:'DOJAZD NA PĘTLĘ'}
 ];
-function availableExtraLines(){return [...operationalLines,...extraEntries()];}
+let presetFeed,presetMks=[];
+function availableExtraLines(){
+ const saved=extraEntries(),existing=[...operationalLines,...saved];
+ const key=value=>value.trim().toLocaleUpperCase('pl-PL').replace(/[\\/]/g,' ').replace(/\s*-\s*/g,'-').replace(/\s+/g,' ').replace(/\.$/,'');
+ const seen=new Set(existing.filter(e=>!e.showLine).map(e=>key(e.direction)));
+ const defaults=[];
+ function add(raw){
+  const direction=String(raw||'').replace(/[\\/]/g,' ').replace(/\s+/g,' ').trim().toLocaleUpperCase('pl-PL');
+  const k=key(direction);
+  if(!k||seen.has(k)||['TAM','POWRÓT','Z POWROTEM','BEZ KIERUNKU','—','-'].includes(k))return;
+  seen.add(k);
+  defaults.push({id:'destination:'+k,direction,line:'',showLine:false,extra:true});
+ }
+ for(const name of ['Rzeszów','Rzeszów Dworzec Lokalny','Dębica','Brzostek','Grudna','Pilzno','Bączałka','Ropczyce','Brzeziny','Jodłowa','Korzeniów','Klecie'])add(name);
+ const trip=t=>{add(t.routeStops?.at(-1)?.name);add(t.direction);};
+ for(const d of MANUAL_DUTIES)for(const t of d.trips)trip(t);
+ for(const t of MANUAL_STANDALONE_COURSES)trip(t);
+ for(const v of state.rj?.variants||[])if(!v.srgDutyCourse&&!v.extra)add(finalDirection(v));
+ const feed=window.SRGMKSNetwork;
+ if(feed&&feed!==presetFeed){
+  const names=new Set();
+  for(const stop of Object.values(feed.stops||{}))for(const rows of Object.values(stop.profiles||{}))
+   for(const row of rows)if(row.direction)names.add(row.direction);
+  presetFeed=feed;presetMks=[...names];
+ }
+ presetMks.forEach(add);
+ return [...existing,...defaults.sort((a,b)=>a.direction.localeCompare(b.direction,'pl'))];
+}
 function extraLabel(e){return (e.showLine?e.line+' → ':'')+e.direction}
 let extraGateTarget='extraLines';
 function openExtraGate(target='extraLines'){extraGateTarget=target;$('#extraGate .top').textContent=(target==='settings'?'USTAWIENIA':'LINIE DODATKOWE')+' • DOSTĘP';extraGateVisit++;extraUnlocked=false;$('#extraGatePassword').value='';$('#extraGateStatus').textContent='';go('extraGate');$('#extraGatePassword').focus()}
 async function passwordHash(value){if(!crypto.subtle)throw Error('Weryfikacja hasła wymaga aplikacji lub bezpiecznego połączenia.');const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('')}
 async function checkExtraPassword(value){return await passwordHash(value)===(localStorage.getItem('srgExtraPasswordHash')||'d17f25ecfbcc7857f7bebea469308be0b2580943e96d13a3ad98a13675c4bfc2')}
-function renderExtraEditor(){const list=$('#extraSaved');list.replaceChildren();const blank=document.createElement('option');blank.value='';blank.textContent='Nowa linia';list.append(blank);for(const e of extraEntries()){const o=document.createElement('option');o.value=e.id;o.textContent=extraLabel(e);list.append(o)}extraEditingId='';$('#extraDirection').value='';$('#extraLine').value='';$('#extraShowLine').checked=false;$('#extraLine').disabled=true;$('#extraStatus').textContent=''}
+function renderExtraEditor(){const list=$('#extraSaved');list.replaceChildren();const blank=document.createElement('option');blank.value='';blank.textContent='Nowa linia';list.append(blank);for(const e of availableExtraLines()){const o=document.createElement('option');o.value=e.id;o.textContent=extraLabel(e);list.append(o)}extraEditingId='';$('#extraDirection').value='';$('#extraLine').value='';$('#extraShowLine').checked=false;$('#extraLine').disabled=true;$('#extraStatus').textContent=''}
 function readExtraDraft(){const direction=$('#extraDirection').value.trim(),showLine=$('#extraShowLine').checked,line=$('#extraLine').value.trim();if(!direction)throw Error('Wpisz kierunek.');if(showLine&&!line)throw Error('Wpisz numer linii.');return {id:extraEditingId||('extra-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),direction,line,showLine,extra:true}}
-function activateExtra(e){closeCourseStarted();state.course={id:e.id,direction:e.direction,line:e.line||'',showLine:e.showLine===true,extra:true};state.variant={index:-1,extra:true,direction:e.direction,line:e.showLine?e.line:'',stops:[]};state.routeIndex=0;state.pendingStop=null;state.courseDepartureAt=null;state.courseStartedNotified=true;lcdManualScreen=null;lcdPhase='NORMAL';lcdPhaseUntil=0;resetAutoGpsCandidate();refreshCourse();go('course');window.dispatchEvent(new CustomEvent('srg-course-selected',{detail:{direction:e.direction,line:e.line,showLine:e.showLine===true,additional:true}}))}
-function renderExtraChoices(){for(const b of $$('[data-task-tab]'))b.classList.toggle('active',b.dataset.taskTab==='extra');const es=availableExtraLines();if(!es.some(e=>e.id===state.selectedExtra))state.selectedExtra=es[0]?.id;const list=$('#taskItems');list.replaceChildren();for(const e of es){const b=document.createElement('button');b.className='taskItem'+(e.id===state.selectedExtra?' active':'');b.textContent=extraLabel(e);b.onclick=()=>{state.selectedExtra=e.id;renderExtraChoices()};list.append(b)}$('#dutyConfirm').disabled=!es.length;$('#dutyLine').textContent='—';}
+function activateExtra(e){closeCourseStarted();state.course={id:e.id,direction:e.direction,line:e.line||'',showLine:e.showLine===true,extra:true};state.variant={index:-1,extra:true,direction:e.direction,headsign:e.direction.replace(/^(RZESZÓW|DĘBICA|ROPCZYCE) (DWORZEC |GŁOWACKIEGO )/,'$1'+String.fromCharCode(92)+'$2'),line:e.showLine?e.line:'',stops:[]};state.routeIndex=0;state.pendingStop=null;state.courseDepartureAt=null;state.courseStartedNotified=true;lcdManualScreen=null;lcdPhase='NORMAL';lcdPhaseUntil=0;resetAutoGpsCandidate();refreshCourse();go('course');window.dispatchEvent(new CustomEvent('srg-course-selected',{detail:{direction:e.direction,line:e.line,showLine:e.showLine===true,additional:true}}))}
+function renderExtraChoices(){for(const b of $$('[data-task-tab]'))b.classList.toggle('active',b.dataset.taskTab==='extra');const es=availableExtraLines();if(!es.some(e=>e.id===state.selectedExtra))state.selectedExtra=es[0]?.id;const list=$('#taskItems');list.replaceChildren();for(const e of es){const b=document.createElement('button');b.className='taskItem'+(e.id===state.selectedExtra?' active':'');b.textContent=extraLabel(e);b.onclick=()=>{state.selectedExtra=e.id;renderExtraChoices()};list.append(b)}list.querySelector('.active')?.scrollIntoView?.({block:'nearest'});$('#dutyConfirm').disabled=!es.length;$('#dutyLine').textContent='—';}
 function extraAction(save,display){if(!extraUnlocked)return;try{const e=readExtraDraft();if(save){const es=extraEntries(),i=es.findIndex(x=>x.id===e.id);if(i<0)es.push(e);else es[i]=e;localStorage.setItem('srgExtraLinesV1',JSON.stringify(es));renderExtraEditor();$('#extraSaved').value=e.id;$('#extraSaved').onchange();$('#extraStatus').textContent='Zapisano.'}if(display)activateExtra(e)}catch(e){$('#extraStatus').textContent=e.message}}
 const extraMarkup=`<section id="extraGate" class="view subView"><div class="top">LINIE DODATKOWE • DOSTĘP</div><div class="extraForm"><label>Podaj hasło:<input type="password" id="extraGatePassword" autocomplete="off" maxlength="128"></label><div class="extraGateButtons"><button id="extraGateBack" type="button" aria-label="Wróć"><span class="round">✕</span></button><button id="extraGateConfirm" type="button" aria-label="Zatwierdź"><span class="round">✓</span></button></div><p id="extraGateStatus" role="status"></p></div></section>
 <section id="extraLines" class="view subView"><div class="top">LINIE DODATKOWE</div><div class="extraForm"><label>Zapisane linie <select id="extraSaved"></select></label><label>Kierunek <input id="extraDirection" maxlength="160"></label><label><input type="checkbox" id="extraShowLine"> Pokaż numer linii</label><label>Numer linii <input id="extraLine" maxlength="8" disabled></label><button id="extraDisplay">Tylko wyświetl</button><button id="extraSaveDisplay">Wyświetl i zapisz</button><button id="extraSave">Zapisz</button><details id="extraPasswordDetails"><summary>Zmień hasło linii dodatkowych</summary>
@@ -11384,7 +11411,7 @@ function srgNotice(text){
 $('#srgNotice').onclick=()=>{$('#srgNotice').classList.remove('open');$('#srgNotice').setAttribute('aria-hidden','true');};
 $('#srgNotice').onkeydown=e=>{if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();$('#srgNotice').click();}};
 $('#extraShowLine').onchange=()=>$('#extraLine').disabled=!$('#extraShowLine').checked;
-$('#extraSaved').onchange=()=>{const e=extraEntries().find(e=>e.id===$('#extraSaved').value);extraEditingId=e?.id||'';$('#extraDirection').value=e?.direction||'';$('#extraLine').value=e?.line||'';$('#extraShowLine').checked=e?.showLine===true;$('#extraShowLine').onchange()};
+$('#extraSaved').onchange=()=>{const e=availableExtraLines().find(e=>e.id===$('#extraSaved').value);extraEditingId=extraEntries().some(x=>x.id===e?.id)?e.id:'';$('#extraDirection').value=e?.direction||'';$('#extraLine').value=e?.line||'';$('#extraShowLine').checked=e?.showLine===true;$('#extraShowLine').onchange()};
 $('#extraDisplay').onclick=()=>extraAction(false,true);$('#extraSaveDisplay').onclick=()=>extraAction(true,true);$('#extraSave').onclick=()=>extraAction(true,false);
 $('#extraPasswordSave').onclick=async()=>{if(!extraUnlocked)return;try{const p=$('#extraNewPassword').value;if(p.length<4)throw Error('Nowe hasło musi mieć co najmniej 4 znaki.');if(p!==$('#extraConfirmPassword').value)throw Error('Hasła nie są jednakowe.');const hash=await passwordHash(p);if(!extraUnlocked||state.view!=='extraLines')return;localStorage.setItem('srgExtraPasswordHash',hash);$('#extraNewPassword').value='';$('#extraConfirmPassword').value='';$('#extraPasswordStatus').textContent='Zapisano nowe hasło.';toast('Hasło zmienione')}catch(e){$('#extraPasswordStatus').textContent=e.message}};
 try{const v=window.SRGApp?.version();if(v){$('#appVersion').textContent='v'+v+' LCD';document.title='SRG Mobile v'+v;generic.info[2]='SRG Mobile v'+v+' · profil REVVL Tab 2.'}}catch(e){}
