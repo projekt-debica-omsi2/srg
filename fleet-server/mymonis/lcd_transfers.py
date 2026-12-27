@@ -63,16 +63,22 @@ def _read(app, sid, mks):
             continue
         departure = int(d.get('t'))
         arrival = None
+        arrival_seconds = None
         realtime = d.get('m') in ('1','2') and d.get('n') not in ('','0',None)
         if not mks:
             # m=2 denotes an online bus. Only report an actual prediction when
             # we have a measured shift. Never infer arrival from departure.
             realtime = d.get('rt') == '1'
             if d.get('arr'):
-                arrival = _time(int(d.get('arr')))
-        rows.append((departure, {'line': line, 'direction': direction,
-                                'departure': _time(departure), 'arrival': arrival,
-                                'realtime': realtime}))
+                arrival_seconds = int(d.get('arr'))
+                arrival = _time(arrival_seconds)
+        row = {'line': line, 'direction': direction, 'departure': _time(departure),
+               'arrival': arrival, 'realtime': realtime}
+        if departure >= 86400:
+            row['dayOffset'] = departure // 86400
+        if arrival_seconds is not None and arrival_seconds >= 86400:
+            row['arrivalDayOffset'] = arrival_seconds // 86400
+        rows.append((departure, row))
     return rows
 
 

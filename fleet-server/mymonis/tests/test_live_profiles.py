@@ -71,3 +71,14 @@ class LiveProfiles(unittest.TestCase):
                 self.assertEqual(lcd.lookup(app, dict(stop='Dębica', line='11'))['departures'], [])
                 with self.assertRaises(ValueError):
                     lcd.lookup(app, dict(lat='nan', lon='21'))
+
+    def test_arrival_and_departure_cross_midnight_independently(self):
+        xml = '<Departures><D r="11" d="Kępa" t="86460" arr="86340"/><D r="11" d="Kępa" t="90120" arr="90060"/></Departures>'
+        with patch.object(lcd, 'Compat') as compat:
+            compat.return_value.departures.return_value = xml
+            rows = lcd._read(None, 1, False)
+        self.assertEqual(rows[0][1]['dayOffset'], 1)
+        self.assertNotIn('arrivalDayOffset', rows[0][1])
+        self.assertEqual(rows[0][1]['arrival'], '23:59')
+        self.assertEqual(rows[0][1]['departure'], '00:01')
+        self.assertEqual(rows[1][1]['arrivalDayOffset'], 1)
