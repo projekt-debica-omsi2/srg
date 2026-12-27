@@ -1,7 +1,7 @@
 :root{--blue:#0556bf;--paper:#eaf0f3;--purple:#9b289b;--ink:#344457}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#000;font-family:Arial,Helvetica,sans-serif}
 #lcd{width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#000}
-#info{height:22.5%;min-height:95px;flex:none;overflow:hidden}
+#info{position:relative;height:22.5%;min-height:95px;flex:none;overflow:hidden}
 .panel{height:100%;width:100%;position:relative;overflow:hidden}.panel[hidden]{display:none!important}
 .clock-panel{background:var(--blue);color:#fff;display:flex;align-items:stretch;gap:2.1vw;padding:1.0vh 2.3vw;white-space:nowrap}
 .clock-value{font-size:clamp(64px,9.3vw,183px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.055em;flex:none;min-width:0;align-self:center}
@@ -20,14 +20,9 @@
 .stop-name{position:absolute;right:1.1%;bottom:9%;color:var(--purple);font-size:clamp(29px,4.3vw,80px);font-weight:800;line-height:1.05;white-space:nowrap;text-align:right;max-width:97%;overflow:hidden}
 .stop-name.small{font-size:clamp(24px,3.45vw,64px)}.stop-name.tiny{font-size:clamp(20px,2.9vw,54px)}
 .stop-note{position:absolute;bottom:5%;left:1.1%;font-size:clamp(12px,1.4vw,27px);font-weight:700;color:var(--purple)}
-/* Zgłoszenie pasażera zajmuje miejsce zegara, bez zmiany wysokości ekranu przesiadek. */
-#info{display:flex}
-#info>.panel{min-width:0;flex:1}
-#stopRequest{flex:0 0 29%;display:flex;align-items:center;justify-content:center;background:#cc1018;color:#fff;font-size:min(8.2vw,16vh);font-weight:900;line-height:1;letter-spacing:-.03em}
-#stopRequest:not([hidden])~#clockPanel .clock-value{display:none}
-#stopRequest:not([hidden])~#routePanel .route-line{font-size:clamp(24px,5vw,100px)}
-#stopRequest:not([hidden])~#routePanel #routeDirection{font-size:clamp(17px,2.7vw,54px)}
-#stopRequest:not([hidden])~#stopPanel .stop-name{font-size:clamp(21px,3.4vw,70px)}
+/* STOP zastępuje cały nagłówek. Panele zachowują wymiary, a reklamy i przesiadki działają dalej. */
+#stopRequest{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#cc1018;color:#fff;font-size:min(26vw,15.5vh);font-weight:900;letter-spacing:.08em;text-indent:.08em;line-height:1}
+#stopRequest:not([hidden])~.panel{visibility:hidden}
 #stopRequest[hidden]{display:none}
 .ads{flex:1;min-height:0;position:relative;background:#000;overflow:hidden}
 #adMedia,.aditem{width:100%;height:100%;position:absolute;inset:0}.aditem{object-fit:fill;background:#000}

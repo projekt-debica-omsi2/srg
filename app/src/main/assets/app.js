@@ -75,11 +75,7 @@ let lastStopIndex=-1, stopVisibleUntil=0, lastCourse='';
 function paint(){
  const d=currentState;
  // Tylko aktualny, potwierdzony stan z ESP32; przy braku danych pas znika.
- const hideRequest=!(d?.stopRequest?.fresh===true&&d.stopRequest.requested===true);
- if(el('stopRequest').hidden!==hideRequest){
-  el('stopRequest').hidden=hideRequest;
-  routeSignature='';stopSignature='';
- }
+ el('stopRequest').hidden=!(d?.stopRequest?.fresh===true&&d.stopRequest.requested===true);
  const scrollKey=JSON.stringify([d?.lcdConfig?.scrollEnabled,d?.lcdConfig?.scrollSpeed]);if(window.srgScrollKey!==scrollKey){window.srgScrollKey=scrollKey;routeSignature='';stopSignature='';transferSignature='';}window.srgScrollConfig=d?.lcdConfig;
  if(!isActive(d)){configuredCycle.reset();configuredMode='';manualScreenSignature='';lastStopIndex=-1;lastCourse='';show('clock');paintLower();return}
  if(d.additional){show('route');setRoute(d);paintLower();return;}
@@ -179,9 +175,12 @@ function paintLower(){
 }
 async function pollState(){
  if(pollInFlight)return;pollInFlight=true;
- try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error(String(r.status));currentState=await r.json()}
+ // Zawieszone połączenie z panelem nie może zatrzymać odpytywania ani zostawić starego STOP.
+ const controller=typeof AbortController==='function'?new AbortController():null;
+ const timeout=controller&&setTimeout(()=>controller.abort(),2000);
+ try{const r=await fetch('/api/state',{cache:'no-store',signal:controller?.signal});if(!r.ok)throw Error(String(r.status));currentState=await r.json()}
  catch(e){currentState={kursAktywny:false}}
- finally{pollInFlight=false;paint()}
+ finally{if(controller)clearTimeout(timeout);pollInFlight=false;paint()}
 }
 function chooseAd(){if(ads.length<2)return 0;let k=Math.floor(Math.random()*(ads.length-1));if(k>=adNumber)k++;return k}
 function nextAd(){
