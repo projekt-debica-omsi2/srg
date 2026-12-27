@@ -27,14 +27,49 @@ public final class NativeSections {
  private static String text(Object row,String method)throws Exception{return ((String)row.getClass().getMethod(method).invoke(row)).trim();}
  private static int id(Context c,String type,String name){return c.getResources().getIdentifier(name,type,c.getPackageName());}
  private static int dp(Context c,int value){return Math.round(value*c.getResources().getDisplayMetrics().density);}
+ // UI only. Keep the raw route number for storage, variant lookup and favourites.
+ private static final java.util.regex.Pattern PREFIX=java.util.regex.Pattern.compile(
+     "^(?:MKS|MPK|PKS|ZTM|MONIS|B[ĄA]K)[\\s\\u00a0:-]+(?=[A-Z]*[0-9])",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.UNICODE_CASE);
+ public static String display(String value){
+  if(value==null)return null;
+  return PREFIX.matcher(value.trim()).replaceFirst("");
+ }
+ private static boolean filtering(){return prefs().getBoolean("manualFilter21",false)&&prefs().getBoolean("active",false);}
+ private static boolean cityTable;
  private static synchronized void metadata()throws Exception {
-  SQLiteDatabase d=db();if(d==cachedDb)return;
+  SQLiteDatabase d=db();if(d!=null&&d==cachedDb)return;
+  // Older .011 files do not include our optional city or train extensions.
+  variants.clear();cityTable=false;cities=Collections.emptyMap();
+  Cursor schema=null;
+  try{schema=d.rawQuery("SELECT line,variant,city FROM SRG_CITY_ROUTES LIMIT 0",null);
+  schema.moveToFirst();}catch(android.database.SQLException e){cachedDb=d;return;}finally{if(schema!=null)schema.close();}
   Map<String,Set<String>> loaded=new HashMap<String,Set<String>>();
-  Cursor c=d.rawQuery("SELECT DISTINCT rtrim(r.line),k.transport,r.city FROM SRG_CITY_ROUTES r JOIN kierunki k ON k.numer=r.line AND k.war_trasy=r.variant",null);
-  try{while(c.moveToNext()) {String key=c.getString(0)+"|"+c.getString(1);Set<String> names=loaded.get(key);if(names==null){names=new TreeSet<String>();loaded.put(key,names);}names.add(c.getString(2));}}finally{c.close();}
-  cities=loaded;cachedDb=d;variants.clear();
+  Map<String,String> modes=new HashMap<>();
+  Cursor c=d.rawQuery("SELECT numer,war_trasy,transport FROM kierunki",null);
+  try{while(c.moveToNext())modes.put(c.getString(0).trim()+"|"+c.getString(1),c.getString(2));}finally{c.close();}
+  Set<String> trains=new HashSet<>();
+  try{c=d.rawQuery("SELECT linieT FROM przystanki WHERE nazwa=? AND transport='T'",new String[]{"Dębica"});
+  try{while(c.moveToNext())if(!c.isNull(0))for(String t:c.getString(0).split(","))trains.add(t.trim());}finally{c.close();}
+  }catch(android.database.SQLException missing){}
+  Set<String> defaults=new HashSet<>();
+  c=d.rawQuery("SELECT line,variant,city FROM SRG_CITY_ROUTES",null);
+  try{while(c.moveToNext()){
+   String line=c.getString(0).trim(),mode=modes.get(line+"|"+c.getString(1)),city=c.getString(2);
+   if(mode==null)continue;
+   String k=line+"|"+mode;
+   Set<String> names=loaded.get(k);
+   if(names==null){names=new TreeSet<String>();loaded.put(k,names);}names.add(city);
+   if("Dębica".equals(city)||("Rzeszów".equals(city)&&(line.startsWith("MPK ")||line.startsWith("PKS ")))||("Kolej".equals(city)&&trains.contains(line)))
+    defaults.add(key(city,mode,line));
+  }}finally{c.close();}
+  if(!defaults.isEmpty()&&!trains.isEmpty()&&!prefs().getBoolean("debica20",false)){
+   defaults.addAll(selected());
+   prefs().edit().putStringSet("selected",defaults).putBoolean("active",true).putBoolean("debica20",true).apply();
+  }
+  cities=loaded;cityTable=true;cachedDb=d;variants.clear();
  }
  private static String title(String city,String mode){
+  if(city.isEmpty())return "A".equals(mode)?"Autobusy":"Pozostałe linie";
   if("Kolej".equals(city)||"Małopolska".equals(city)&&!"A".equals(mode))return "Pociągi"+("Kolej".equals(city)?"":" — "+city);
   return ("A".equals(mode)?"Autobusy":"Tramwaje")+" — "+city;
  }
@@ -50,8 +85,8 @@ public final class NativeSections {
  }
  private static SharedPreferences prefs(){return app.getSharedPreferences(PREF,0);}
  private static Set<String> selected(){return new HashSet<String>(prefs().getStringSet("selected",Collections.<String>emptySet()));}
- private static void choose(String key,boolean checked){Set<String> values=selected();if(checked)values.add(key);else values.remove(key);prefs().edit().putStringSet("selected",values).putBoolean("active",true).apply();}
- public static String where(String sql){String city=directionCity.get();if(city==null)return sql;String mode=directionMode.get();return "("+sql+") AND war_trasy IN (SELECT variant FROM SRG_CITY_ROUTES WHERE city='"+city.replace("'","''")+"')"+(mode==null?"":" AND transport='"+mode.replace("'","''")+"'");}
+ private static void choose(String key,boolean checked){Set<String> values=selected();if(checked)values.add(key);else values.remove(key);prefs().edit().putStringSet("selected",values).putBoolean("manualFilter21",true).putBoolean("active",true).apply();}
+ public static String where(String sql){String city=directionCity.get();if(city==null||city.isEmpty()||!cityTable)return sql;String mode=directionMode.get();return "("+sql+") AND EXISTS (SELECT 1 FROM SRG_CITY_ROUTES r WHERE r.variant=kierunki.war_trasy AND r.line=kierunki.numer AND r.city='"+city.replace("'","''")+"')"+(mode==null?"":" AND transport='"+mode.replace("'","''")+"'");}
  private static void open(Activity a,Object item,String city){
   try {
    // f4.c.x loads the native direction list synchronously during Activity creation.
@@ -78,12 +113,12 @@ public final class NativeSections {
    Class<?> adapter=Class.forName("com.taran.mybus.RouteListActivity$e");Constructor<?> constructor=adapter.getConstructors()[0];
    for(String name:new String[]{"n","o","p"})for(Object item:(List<?>)get(a,name)) {
     String line=text(item,"d"),mode=text(item,"e");if(!line.toLowerCase(Locale.ROOT).contains(search))continue;
-    Set<String> names=cities.get(line+"|"+mode);if(names==null)names=Collections.singleton("Dębica");
+    Set<String> names=cities.get(line+"|"+mode);if(names==null)names=Collections.singleton("");
     for(String city:names){String k=("Dębica".equals(city)?"0":"1")+city+"|"+mode;Group g=groups.get(k);if(g==null){g=new Group(city,mode);groups.put(k,g);}if(g.numbers.add(line))g.items.add(item);}
    }
    rows.add(new Row(null,-2));
    for(Group g:groups.values()){
-    Collections.sort(g.items,new Comparator<Object>(){public int compare(Object a,Object b){try{return natural(text(a,"d"),text(b,"d"));}catch(Exception e){return 0;}}});
+    Collections.sort(g.items,new Comparator<Object>(){public int compare(Object a,Object b){try{return natural(display(text(a,"d")),display(text(b,"d")));}catch(Exception e){return 0;}}});
     int layout=id(a,"layout","A".equals(g.mode)?"route_item_a_fav":"route_item_t_fav");
     g.nativeAdapter=(ArrayAdapter)constructor.newInstance(a,a,layout,g.items);
     rows.add(new Row(g,-1));for(int i=0;i<g.items.size();i+=columns)rows.add(new Row(g,i));
@@ -95,21 +130,21 @@ public final class NativeSections {
   public View getView(int position,View convert,ViewGroup parent){
    final Row row=rows.get(position);
    if(row.start==-2){
-    CheckBox all=convert instanceof CheckBox?(CheckBox)convert:new CheckBox(activity);all.setText("Wszystkie linie");all.setTextColor(Color.WHITE);all.setPadding(dp(activity,10),dp(activity,6),dp(activity,10),dp(activity,6));all.setOnCheckedChangeListener(null);all.setChecked(!prefs().getBoolean("active",false));all.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){public void onCheckedChanged(CompoundButton v,boolean b){prefs().edit().putBoolean("active",!b).apply();notifyDataSetChanged();}});return all;
+    CheckBox all=convert instanceof CheckBox?(CheckBox)convert:new CheckBox(activity);all.setText("Wszystkie linie");all.setTextColor(Color.WHITE);all.setPadding(dp(activity,10),dp(activity,6),dp(activity,10),dp(activity,6));all.setOnCheckedChangeListener(null);all.setChecked(!filtering());all.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){public void onCheckedChanged(CompoundButton v,boolean b){prefs().edit().putBoolean("manualFilter21",true).putBoolean("active",!b).apply();notifyDataSetChanged();}});return all;
    }
    if(row.start==-1){
     TextView header=convert instanceof TextView?(TextView)convert:new TextView(activity);header.setText(row.group.title);header.setTextSize(18);header.setTextColor(Color.WHITE);header.setPadding(dp(activity,10),dp(activity,10),dp(activity,10),dp(activity,10));header.setBackgroundResource(id(activity,"drawable","gradient_tab"));
     int icon=id(activity,"drawable","A".equals(row.group.mode)?"bus_simple_white":"tram_simple_white");header.setCompoundDrawablesWithIntrinsicBounds(icon,0,0,0);header.setCompoundDrawablePadding(dp(activity,10));header.setTag("section:"+row.group.title);return header;
    }
    LinearLayout line=convert instanceof LinearLayout?(LinearLayout)convert:new LinearLayout(activity);line.setOrientation(0);line.removeAllViews();
-   final Set<String> chosen=selected();final boolean active=prefs().getBoolean("active",false);
+   final Set<String> chosen=selected();
    for(int col=0;col<columns;col++){
     final int index=row.start+col;LinearLayout cell=new LinearLayout(activity);cell.setGravity(Gravity.CENTER_VERTICAL);cell.setPadding(0,dp(activity,5),0,dp(activity,5));line.addView(cell,new LinearLayout.LayoutParams(0,-2,1));if(index>=row.group.items.size())continue;
     try{
      final Object item=row.group.items.get(index);final String number=text(item,"d");final String selection=key(row.group.city,row.group.mode,number);
-     CheckBox check=new CheckBox(activity);if(android.os.Build.VERSION.SDK_INT>=21)check.setButtonTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0xffa4e42b,Color.WHITE}));check.setContentDescription("Pokaż na mapie: "+row.group.title+", "+number);check.setChecked(active&&chosen.contains(selection));check.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){public void onCheckedChanged(CompoundButton b,boolean checked){choose(selection,checked);notifyDataSetChanged();}});cell.addView(check,new LinearLayout.LayoutParams(dp(activity,36),dp(activity,48)));
+     CheckBox check=new CheckBox(activity);if(android.os.Build.VERSION.SDK_INT>=21)check.setButtonTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0xffa4e42b,Color.WHITE}));check.setContentDescription("Pokaż na mapie: "+row.group.title+", "+display(number));check.setChecked(chosen.contains(selection));check.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){public void onCheckedChanged(CompoundButton b,boolean checked){choose(selection,checked);notifyDataSetChanged();}});cell.addView(check,new LinearLayout.LayoutParams(dp(activity,36),dp(activity,48)));
      View nativeCell=row.group.nativeAdapter.getView(index,null,cell);cell.addView(nativeCell,new LinearLayout.LayoutParams(0,-2,1));
-     View numberView=nativeCell.findViewById(id(activity,"id","tvRoute"));ViewGroup.LayoutParams numberParams=numberView.getLayoutParams();numberParams.width=Math.max(dp(activity,50),activity.getResources().getDisplayMetrics().widthPixels/columns-dp(activity,80));numberView.setLayoutParams(numberParams);numberView.setContentDescription(row.group.title+", linia "+number);numberView.setOnClickListener(new View.OnClickListener(){public void onClick(View v){open(activity,item,row.group.city);}});
+     View numberView=nativeCell.findViewById(id(activity,"id","tvRoute"));ViewGroup.LayoutParams numberParams=numberView.getLayoutParams();numberParams.width=Math.max(dp(activity,50),activity.getResources().getDisplayMetrics().widthPixels/columns-dp(activity,80));numberView.setLayoutParams(numberParams);if(numberView instanceof TextView)((TextView)numberView).setText(display(number));numberView.setContentDescription(row.group.title+", linia "+display(number));numberView.setOnClickListener(new View.OnClickListener(){public void onClick(View v){open(activity,item,row.group.city);}});
     }catch(Exception e){android.util.Log.w("NativeSections","cell",e);}
    }
    return line;
@@ -143,11 +178,15 @@ public final class NativeSections {
   try{
    app=context.getApplicationContext();
    if(vehicles==null)return null;
-   if(app==null||!prefs().getBoolean("active",false))return vehicles;
+   if(app==null)return vehicles;
+   if(!filtering())return vehicles;
+   metadata();
    Set<String> allowed=selected();List<Object> result=new ArrayList<Object>();
    for(Object vehicle:vehicles){
     String line=String.valueOf(get(vehicle,"c")).trim(),variant=String.valueOf(get(vehicle,"d")).trim();
     boolean match=false;
+     if(!cityTable){for(String k:allowed)if(k.endsWith("\t"+line)){match=true;break;}}
+     else
     if(mksSource(vehicle))match=allowed.contains(key("Dębica","A",line));
     else for(String candidate:vehicleKeys(line,variant,String.valueOf(get(vehicle,"u")).trim()))if(allowed.contains(candidate)){match=true;break;}
     if(match)result.add(vehicle);

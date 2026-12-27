@@ -9,6 +9,19 @@
  const dateFmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'});
  const timeFmt=new Intl.DateTimeFormat('pl-PL',{timeZone:'Europe/Warsaw',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  function forStop(stop,feed=root.SRGTransferData,now=Date.now()){
+  const plan=planned(stop,feed,now);
+  // Only a stop from the timetable can become an LCD query. No current GPS fix.
+  if(!root.SRGFleetNative||!stop?.name)return plan;
+  const lookup={};
+  if(Number.isFinite(stop.lat)&&Number.isFinite(stop.lon)&&Math.abs(stop.lat)>1&&Math.abs(stop.lat)<=90&&Math.abs(stop.lon)<=180){
+   lookup.lat=stop.lat;lookup.lon=stop.lon;
+  }
+  if(!plan){
+   try{if(!JSON.parse(root.SRGFleetNative.config()).enabled)return null}catch(_){return null}
+  }
+  return {...(plan||{onlineOnly:true,stop:stop.name,przystanek:stop.name}),lookup};
+ }
+ function planned(stop,feed,now){
   const monis=root.SRGMonisTransfers?.forStop(stop,now);if(monis)return monis;
   const station=stations.find(s=>s.ids.includes(stop?.id)&&s.name===String(stop?.name||'').trim().toUpperCase());
   if(station?.key==='ropczyce-da'&&root.SRGRopczyce)return root.SRGRopczyce.forStop(stop,now);

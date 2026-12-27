@@ -1,0 +1,872 @@
+myBus TEST20 -> TEST21, viewport and route labels only (18 smali files).
+Input: apktool 3.0.3 decoded myBus-20.apk. From the decoded root:
+  git apply --ignore-space-change --check /path/to/native_viewport_test21.patch
+  git apply --ignore-space-change /path/to/native_viewport_test21.patch
+Before building, also install the separately compiled test21 NativeSections
+helper with public static String display(String) in smali/pl/matixi/mymonis.
+This patch does not change resources, versions, helper code or the backend.
+
+--- a/smali/d4/f$d.smali
++++ b/smali/d4/f$d.smali
+@@ -158,6 +158,8 @@
+
+     .line 49
+     .line 50
++    invoke-static {p1}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object p1
+     invoke-virtual {p3, p1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 51
+--- a/smali/d4/g0.smali
++++ b/smali/d4/g0.smali
+@@ -217,6 +217,8 @@
+     move-result-object v2
+
+     .line 51
++    invoke-static {v2}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v2
+     invoke-virtual {p3, v2}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 52
+--- a/smali/com/taran/mybus/MapRouteActivity.smali
++++ b/smali/com/taran/mybus/MapRouteActivity.smali
+@@ -32,7 +32,7 @@
+
+ .field E0:Lcom/taran/mybus/GPSTracker$a;
+
+-.field F:Ljava/lang/Object;
++.field markerBearing:F
+
+ .field G:Lq1/c;
+
+@@ -141,19 +141,6 @@
+
+     .line 5
+     iput v0, p0, Lcom/taran/mybus/MapRouteActivity;->E:I
+-
+-    .line 6
+-    .line 7
+-    new-instance v1, Ljava/lang/Object;
+-
+-    .line 8
+-    .line 9
+-    invoke-direct {v1}, Ljava/lang/Object;-><init>()V
+-
+-    .line 10
+-    .line 11
+-    .line 12
+-    iput-object v1, p0, Lcom/taran/mybus/MapRouteActivity;->F:Ljava/lang/Object;
+
+     .line 13
+     .line 14
+@@ -832,6 +819,8 @@
+     move-result-object v0
+
+     .line 220
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p1, v0}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 221
+@@ -1110,7 +1099,7 @@
+     move-result v1
+
+     .line 358
+-    if-eqz v1, :cond_f
++    if-eqz v1, :vehicles_ready
+
+     .line 359
+     .line 360
+@@ -1356,16 +1345,12 @@
+     .line 478
+     :cond_5
+     :goto_3
+-    iget-object v1, p0, Lcom/taran/mybus/MapRouteActivity;->G:Lq1/c;
+-
+-    .line 479
+-    .line 480
+-    invoke-virtual {v2, v1}, Lcom/taran/mybus/j$n;->f(Lq1/c;)V
+-
+-    .line 481
+-    .line 482
+-    .line 483
+     goto/16 :goto_1
++
++    :vehicles_ready
++    # Keep every position for selection and fit-to-route, attach only visible markers.
++    invoke-static {p0}, Lcom/taran/mybus/MapRouteActivity$o;->syncVehicles(Lcom/taran/mybus/MapRouteActivity;)V
++    return-void
+
+     .line 484
+     .line 485
+@@ -1879,14 +1864,7 @@
+
+     .line 735
+     :cond_c
+-    iget-object v0, p0, Lcom/taran/mybus/MapRouteActivity;->F:Ljava/lang/Object;
+-
+-    .line 736
+-    .line 737
+-    monitor-enter v0
+-
+-    .line 738
+-    :try_start_4
++    # X and U are now owned exclusively by the UI thread.
+     iget-object v3, p0, Lcom/taran/mybus/MapRouteActivity;->X:Ljava/util/List;
+
+     .line 739
+@@ -1971,19 +1949,8 @@
+     .line 779
+     goto :goto_6
+
+-    .line 780
+-    :catchall_0
+-    move-exception p1
+-
+-    .line 781
+-    goto :goto_8
+-
+     .line 782
+     :cond_d
+-    monitor-exit v0
+-    :try_end_4
+-    .catchall {:try_start_4 .. :try_end_4} :catchall_0
+-
+     .line 783
+     if-nez v2, :cond_e
+
+@@ -2138,24 +2105,6 @@
+     :cond_f
+     :goto_7
+     return-void
+-
+-    .line 857
+-    :goto_8
+-    :try_start_6
+-    monitor-exit v0
+-    :try_end_6
+-    .catchall {:try_start_6 .. :try_end_6} :catchall_0
+-
+-    .line 858
+-    goto :goto_a
+-
+-    .line 859
+-    :goto_9
+-    throw p1
+-
+-    .line 860
+-    :goto_a
+-    goto :goto_9
+
+     .line 861
+     :pswitch_data_0
+@@ -4671,6 +4620,7 @@
+     .line 28
+     .line 29
+     move-result-object v5
++    if-eqz v5, :cond_0
+
+     .line 30
+     invoke-virtual {p1, v5}, Ls1/h;->equals(Ljava/lang/Object;)Z
+@@ -4752,6 +4702,9 @@
+
+     .line 66
+     .line 67
++    invoke-virtual {v5}, Lcom/taran/mybus/j$k;->d()Ls1/h;
++    move-result-object v6
++    if-eqz v6, :cond_2
+     invoke-virtual {v2, v5}, Lcom/taran/mybus/j$n;->C(Lcom/taran/mybus/j$n;)Z
+
+     .line 68
+@@ -5238,6 +5191,9 @@
+
+     .line 296
+     .line 297
++    invoke-virtual {v2}, Lcom/taran/mybus/j$k;->d()Ls1/h;
++    move-result-object v5
++    if-eqz v5, :cond_e
+     invoke-virtual {v2, p1}, Lcom/taran/mybus/j$n;->B(Lcom/taran/mybus/j$a;)Z
+
+     .line 298
+--- a/smali/com/taran/mybus/MapRouteActivity$o.smali
++++ b/smali/com/taran/mybus/MapRouteActivity$o.smali
+@@ -41,218 +41,140 @@
+
+ # virtual methods
+ .method public a(Lcom/google/android/gms/maps/model/CameraPosition;)V
+-    .locals 10
++    .locals 1
+
+-    .line 1
+-    iget-object p1, p0, Lcom/taran/mybus/MapRouteActivity$o;->a:Lcom/taran/mybus/MapRouteActivity;
++    iget-object v0, p0, Lcom/taran/mybus/MapRouteActivity$o;->a:Lcom/taran/mybus/MapRouteActivity;
++    invoke-static {v0}, Lcom/taran/mybus/MapRouteActivity$o;->syncVehicles(Lcom/taran/mybus/MapRouteActivity;)V
++    return-void
++.end method
+
+-    .line 2
+-    .line 3
+-    iget-object p1, p1, Lcom/taran/mybus/MapRouteActivity;->G:Lq1/c;
++# Inclusive SW/NE test in memory. Longitudes also wrap across the date line.
++.method private static contains(Lcom/google/android/gms/maps/model/LatLngBounds;Lcom/google/android/gms/maps/model/LatLng;)Z
++    .locals 9
+
+-    .line 4
+-    .line 5
+-    invoke-virtual {p1}, Lq1/c;->d()Lq1/g;
++    if-eqz p1, :outside
++    iget-object v0, p0, Lcom/google/android/gms/maps/model/LatLngBounds;->n:Lcom/google/android/gms/maps/model/LatLng;
++    iget-object v1, p0, Lcom/google/android/gms/maps/model/LatLngBounds;->o:Lcom/google/android/gms/maps/model/LatLng;
++    iget-wide v2, p1, Lcom/google/android/gms/maps/model/LatLng;->n:D
++    iget-wide v4, v0, Lcom/google/android/gms/maps/model/LatLng;->n:D
++    cmpl-double v8, v2, v4
++    if-ltz v8, :outside
++    iget-wide v6, v1, Lcom/google/android/gms/maps/model/LatLng;->n:D
++    cmpg-double v8, v2, v6
++    if-gtz v8, :outside
+
+-    .line 6
+-    .line 7
+-    .line 8
+-    move-result-object p1
++    iget-wide v2, p1, Lcom/google/android/gms/maps/model/LatLng;->o:D
++    iget-wide v4, v0, Lcom/google/android/gms/maps/model/LatLng;->o:D
++    iget-wide v6, v1, Lcom/google/android/gms/maps/model/LatLng;->o:D
++    cmpl-double v8, v4, v6
++    if-gtz v8, :wrap
++    cmpl-double v8, v2, v4
++    if-ltz v8, :outside
++    goto :east
++    :wrap
++    cmpl-double v8, v2, v4
++    if-gez v8, :inside
++    :east
++    cmpg-double v8, v2, v6
++    if-gtz v8, :outside
++    :inside
++    const/4 v8, 0x1
++    return v8
++    :outside
++    const/4 v8, 0x0
++    return v8
++.end method
+
+-    .line 9
+-    invoke-virtual {p1}, Lq1/g;->a()Ls1/s;
++# Called on the UI thread after a GPS snapshot or camera change. Marker graphics
++# depend on bearing, not on camera centre or zoom. Never fetch GPS here.
++.method static syncVehicles(Lcom/taran/mybus/MapRouteActivity;)V
++    .locals 12
+
+-    .line 10
+-    .line 11
+-    .line 12
+-    move-result-object p1
++    iget-object v0, p0, Lcom/taran/mybus/MapRouteActivity;->G:Lq1/c;
++    if-eqz v0, :done
++    iget-object v1, p0, Lcom/taran/mybus/MapRouteActivity;->X:Ljava/util/List;
++    if-eqz v1, :done
++    invoke-interface {v1}, Ljava/util/List;->isEmpty()Z
++    move-result v2
++    if-nez v2, :done
++    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
++    move-result-object v1
+
+-    .line 13
+-    iget-object p1, p1, Ls1/s;->r:Lcom/google/android/gms/maps/model/LatLngBounds;
++    invoke-virtual {v0}, Lq1/c;->d()Lq1/g;
++    move-result-object v2
++    if-eqz v2, :done
++    invoke-virtual {v2}, Lq1/g;->a()Ls1/s;
++    move-result-object v3
++    if-eqz v3, :done
++    iget-object v3, v3, Ls1/s;->r:Lcom/google/android/gms/maps/model/LatLngBounds;
++    if-eqz v3, :done
++    invoke-virtual {v0}, Lq1/c;->c()Lcom/google/android/gms/maps/model/CameraPosition;
++    move-result-object v7
++    if-eqz v7, :done
++    iget v8, v7, Lcom/google/android/gms/maps/model/CameraPosition;->q:F
++    iget v9, p0, Lcom/taran/mybus/MapRouteActivity;->markerBearing:F
++    cmpl-float v4, v8, v9
++    iput v8, p0, Lcom/taran/mybus/MapRouteActivity;->markerBearing:F
+
+-    .line 14
+-    .line 15
+-    iget-object v0, p0, Lcom/taran/mybus/MapRouteActivity$o;->a:Lcom/taran/mybus/MapRouteActivity;
++    # Rotated or tilted maps have corners outside the actual viewport.
++    # Ask the projection for a screen point only for candidates in that case.
++    const/4 v5, 0x0
++    const/4 v6, 0x0
++    cmpl-float v10, v8, v5
++    if-nez v10, :dimensions
++    iget v9, v7, Lcom/google/android/gms/maps/model/CameraPosition;->p:F
++    cmpl-float v10, v9, v5
++    if-eqz v10, :next
++    :dimensions
++    iget-object v7, p0, Lcom/taran/mybus/MapRouteActivity;->H:Lcom/google/android/gms/maps/MapFragment;
++    if-eqz v7, :next
++    invoke-virtual {v7}, Landroid/app/Fragment;->getView()Landroid/view/View;
++    move-result-object v7
++    if-eqz v7, :next
++    invoke-virtual {v7}, Landroid/view/View;->getWidth()I
++    move-result v5
++    invoke-virtual {v7}, Landroid/view/View;->getHeight()I
++    move-result v6
+
+-    .line 16
+-    .line 17
+-    iget-object v0, v0, Lcom/taran/mybus/MapRouteActivity;->F:Ljava/lang/Object;
++    :next
++    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
++    move-result v7
++    if-eqz v7, :done
++    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
++    move-result-object v7
++    check-cast v7, Lcom/taran/mybus/j$n;
++    invoke-virtual {v7}, Lcom/taran/mybus/j$k;->d()Ls1/h;
++    move-result-object v9
++    invoke-virtual {v7}, Lcom/taran/mybus/j$k;->c()Lcom/google/android/gms/maps/model/LatLng;
++    move-result-object v8
++    invoke-static {v3, v8}, Lcom/taran/mybus/MapRouteActivity$o;->contains(Lcom/google/android/gms/maps/model/LatLngBounds;Lcom/google/android/gms/maps/model/LatLng;)Z
++    move-result v10
++    if-eqz v10, :detach
++    if-lez v5, :visible
++    if-lez v6, :visible
++    invoke-virtual {v2, v8}, Lq1/g;->b(Lcom/google/android/gms/maps/model/LatLng;)Landroid/graphics/Point;
++    move-result-object v10
++    if-eqz v10, :detach
++    iget v11, v10, Landroid/graphics/Point;->x:I
++    if-ltz v11, :detach
++    if-ge v11, v5, :detach
++    iget v11, v10, Landroid/graphics/Point;->y:I
++    if-ltz v11, :detach
++    if-ge v11, v6, :detach
+
+-    .line 18
+-    .line 19
+-    monitor-enter v0
+-
+-    .line 20
+-    :try_start_0
+-    iget-object v1, p1, Lcom/google/android/gms/maps/model/LatLngBounds;->o:Lcom/google/android/gms/maps/model/LatLng;
+-
+-    .line 21
+-    .line 22
+-    iget-object p1, p1, Lcom/google/android/gms/maps/model/LatLngBounds;->n:Lcom/google/android/gms/maps/model/LatLng;
+-
+-    .line 23
+-    .line 24
+-    iget-object v2, p0, Lcom/taran/mybus/MapRouteActivity$o;->a:Lcom/taran/mybus/MapRouteActivity;
+-
+-    .line 25
+-    .line 26
+-    iget-object v2, v2, Lcom/taran/mybus/MapRouteActivity;->X:Ljava/util/List;
+-
+-    .line 27
+-    .line 28
+-    invoke-interface {v2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+-
+-    .line 29
+-    .line 30
+-    .line 31
+-    move-result-object v2
+-
+-    .line 32
+-    :cond_0
+-    :goto_0
+-    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+-
+-    .line 33
+-    .line 34
+-    .line 35
+-    move-result v3
+-
+-    .line 36
+-    if-eqz v3, :cond_1
+-
+-    .line 37
+-    .line 38
+-    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+-
+-    .line 39
+-    .line 40
+-    .line 41
+-    move-result-object v3
+-
+-    .line 42
+-    check-cast v3, Lcom/taran/mybus/j$n;
+-
+-    .line 43
+-    .line 44
+-    invoke-virtual {v3}, Lcom/taran/mybus/j$k;->d()Ls1/h;
+-
+-    .line 45
+-    .line 46
+-    .line 47
+-    move-result-object v4
+-
+-    .line 48
+-    if-eqz v4, :cond_0
+-
+-    .line 49
+-    .line 50
+-    invoke-virtual {v3}, Lcom/taran/mybus/j$k;->d()Ls1/h;
+-
+-    .line 51
+-    .line 52
+-    .line 53
+-    move-result-object v4
+-
+-    .line 54
+-    invoke-virtual {v4}, Ls1/h;->a()Lcom/google/android/gms/maps/model/LatLng;
+-
+-    .line 55
+-    .line 56
+-    .line 57
+-    move-result-object v4
+-
+-    .line 58
+-    iget-wide v5, v4, Lcom/google/android/gms/maps/model/LatLng;->o:D
+-
+-    .line 59
+-    .line 60
+-    iget-wide v7, p1, Lcom/google/android/gms/maps/model/LatLng;->o:D
+-
+-    .line 61
+-    .line 62
+-    cmpl-double v9, v5, v7
+-
+-    .line 63
+-    .line 64
+-    if-lez v9, :cond_0
+-
+-    .line 65
+-    .line 66
+-    iget-wide v7, v1, Lcom/google/android/gms/maps/model/LatLng;->o:D
+-
+-    .line 67
+-    .line 68
+-    cmpg-double v9, v5, v7
+-
+-    .line 69
+-    .line 70
+-    if-gez v9, :cond_0
+-
+-    .line 71
+-    .line 72
+-    iget-wide v4, v4, Lcom/google/android/gms/maps/model/LatLng;->n:D
+-
+-    .line 73
+-    .line 74
+-    iget-wide v6, p1, Lcom/google/android/gms/maps/model/LatLng;->n:D
+-
+-    .line 75
+-    .line 76
+-    cmpl-double v8, v4, v6
+-
+-    .line 77
+-    .line 78
+-    if-lez v8, :cond_0
+-
+-    .line 79
+-    .line 80
+-    iget-wide v6, v1, Lcom/google/android/gms/maps/model/LatLng;->n:D
+-
+-    .line 81
+-    .line 82
+-    cmpg-double v8, v4, v6
+-
+-    .line 83
+-    .line 84
+-    if-gez v8, :cond_0
+-
+-    .line 85
+-    .line 86
+-    invoke-virtual {v3}, Lcom/taran/mybus/j$n;->h()V
+-
+-    .line 87
+-    .line 88
+-    .line 89
+-    goto :goto_0
+-
+-    .line 90
+-    :catchall_0
+-    move-exception p1
+-
+-    .line 91
+-    goto :goto_1
+-
+-    .line 92
+-    :cond_1
+-    monitor-exit v0
+-
+-    .line 93
++    :visible
++    if-nez v9, :attached
++    invoke-virtual {v7, v0}, Lcom/taran/mybus/j$n;->f(Lq1/c;)V
++    goto :next
++    :attached
++    if-eqz v4, :next
++    invoke-virtual {v7}, Lcom/taran/mybus/j$n;->h()V
++    goto :next
++    :detach
++    if-eqz v9, :next
++    const/4 v10, 0x0
++    invoke-virtual {v7, v10}, Lcom/taran/mybus/j$n;->f(Lq1/c;)V
++    goto :next
++    :done
+     return-void
+-
+-    .line 94
+-    :goto_1
+-    monitor-exit v0
+-    :try_end_0
+-    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+-
+-    .line 95
+-    goto :goto_3
+-
+-    .line 96
+-    :goto_2
+-    throw p1
+-
+-    .line 97
+-    :goto_3
+-    goto :goto_2
+ .end method
+--- a/smali/com/taran/mybus/MapRouteActivity$t.smali
++++ b/smali/com/taran/mybus/MapRouteActivity$t.smali
+@@ -17,15 +17,20 @@
+ # instance fields
+ .field final synthetic a:Lcom/taran/mybus/MapRouteActivity;
+
++.field private volatile vehicles:Ljava/util/List;
++
+
+ # direct methods
+ .method private constructor <init>(Lcom/taran/mybus/MapRouteActivity;)V
+-    .locals 0
++    .locals 1
+
+     .line 1
+     iput-object p1, p0, Lcom/taran/mybus/MapRouteActivity$t;->a:Lcom/taran/mybus/MapRouteActivity;
+
+     invoke-direct {p0}, Landroid/os/AsyncTask;-><init>()V
++
++    iget-object v0, p1, Lcom/taran/mybus/MapRouteActivity;->U:Ljava/util/List;
++    iput-object v0, p0, Lcom/taran/mybus/MapRouteActivity$t;->vehicles:Ljava/util/List;
+
+     return-void
+ .end method
+@@ -83,6 +88,9 @@
+
+     .line 19
+     :try_start_0
++    invoke-virtual {p0}, Landroid/os/AsyncTask;->isCancelled()Z
++    move-result v0
++    if-nez v0, :cond_4
+     iget-object v0, p0, Lcom/taran/mybus/MapRouteActivity$t;->a:Lcom/taran/mybus/MapRouteActivity;
+
+     .line 20
+@@ -418,18 +426,8 @@
+
+     .line 172
+     :cond_2
++    # A slow GetVehicles must never hold a monitor used by the map camera.
+     :try_start_4
+-    iget-object v3, v0, Lcom/taran/mybus/MapRouteActivity;->F:Ljava/lang/Object;
+-
+-    .line 173
+-    .line 174
+-    monitor-enter v3
+-    :try_end_4
+-    .catch Ljava/lang/Exception; {:try_start_4 .. :try_end_4} :catch_2
+-    .catchall {:try_start_4 .. :try_end_4} :catchall_0
+-
+-    .line 175
+-    :try_start_5
+     iget-object v0, p0, Lcom/taran/mybus/MapRouteActivity$t;->a:Lcom/taran/mybus/MapRouteActivity;
+
+     .line 176
+@@ -486,30 +484,13 @@
+     move-result-object v4
+
+     .line 203
+-    iput-object v4, v0, Lcom/taran/mybus/MapRouteActivity;->U:Ljava/util/List;
+-
+-    .line 204
+-    .line 205
+-    monitor-exit v3
++    iput-object v4, p0, Lcom/taran/mybus/MapRouteActivity$t;->vehicles:Ljava/util/List;
++    :try_end_4
++    .catch Ljava/lang/Exception; {:try_start_4 .. :try_end_4} :catch_2
++    .catchall {:try_start_4 .. :try_end_4} :catchall_0
+
+     .line 206
+     goto :goto_4
+-
+-    .line 207
+-    :catchall_1
+-    move-exception v0
+-
+-    .line 208
+-    monitor-exit v3
+-    :try_end_5
+-    .catchall {:try_start_5 .. :try_end_5} :catchall_1
+-
+-    .line 209
+-    :try_start_6
+-    throw v0
+-    :try_end_6
+-    .catch Ljava/lang/Exception; {:try_start_6 .. :try_end_6} :catch_2
+-    .catchall {:try_start_6 .. :try_end_6} :catchall_0
+
+     .line 210
+     :catch_2
+@@ -523,6 +504,9 @@
+     .line 213
+     .line 214
+     :goto_4
++    invoke-virtual {p0}, Landroid/os/AsyncTask;->isCancelled()Z
++    move-result v0
++    if-nez v0, :cond_4
+     const/4 v0, 0x6
+
+     .line 215
+@@ -736,6 +720,10 @@
+ .method protected varargs c([Ljava/lang/Integer;)V
+     .locals 2
+
++    invoke-virtual {p0}, Landroid/os/AsyncTask;->isCancelled()Z
++    move-result v0
++    if-nez v0, :stale
++
+     .line 1
+     const/4 v0, 0x0
+
+@@ -765,11 +753,19 @@
+     move-result p1
+
+     .line 15
++    iget-object v0, v1, Lcom/taran/mybus/MapRouteActivity;->S:Lcom/taran/mybus/MapRouteActivity$t;
++    if-ne v0, p0, :stale
++    const/4 v0, 0x6
++    if-ne p1, v0, :notify
++    iget-object v0, p0, Lcom/taran/mybus/MapRouteActivity$t;->vehicles:Ljava/util/List;
++    iput-object v0, v1, Lcom/taran/mybus/MapRouteActivity;->U:Ljava/util/List;
++    :notify
+     invoke-static {v1, p1}, Lcom/taran/mybus/MapRouteActivity;->A(Lcom/taran/mybus/MapRouteActivity;I)V
+
+     .line 16
+     .line 17
+     .line 18
++    :stale
+     return-void
+ .end method
+
+--- a/smali/com/taran/mybus/RouteListActivity$e.smali
++++ b/smali/com/taran/mybus/RouteListActivity$e.smali
+@@ -194,6 +194,8 @@
+     move-result-object p1
+
+     .line 64
++    invoke-static {p1}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object p1
+     invoke-virtual {v0, p1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 65
+--- a/smali/com/taran/mybus/SelectRouteActivity.smali
++++ b/smali/com/taran/mybus/SelectRouteActivity.smali
+@@ -423,6 +423,8 @@
+     move-result-object v6
+
+     .line 115
++    invoke-static {v6}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v6
+     invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+     .line 116
+--- a/smali/com/taran/mybus/TimeTableRealWidget3x1Provider$UpdateService.smali
++++ b/smali/com/taran/mybus/TimeTableRealWidget3x1Provider$UpdateService.smali
+@@ -1715,6 +1715,8 @@
+     .line 6
+     .line 7
+     .line 8
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p2, v1, v0}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+     .line 9
+@@ -1794,6 +1796,8 @@
+     .line 6
+     .line 7
+     .line 8
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p2, v1, v0}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+     .line 9
+@@ -1873,6 +1877,8 @@
+     .line 6
+     .line 7
+     .line 8
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p2, v1, v0}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+     .line 9
+@@ -1952,6 +1958,8 @@
+     .line 6
+     .line 7
+     .line 8
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p2, v1, v0}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+     .line 9
+--- a/smali/com/taran/mybus/TimeTableRealWidget4x3Provider.smali
++++ b/smali/com/taran/mybus/TimeTableRealWidget4x3Provider.smali
+@@ -2959,6 +2959,8 @@
+     .line 6
+     .line 7
+     .line 8
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p2, v1, v0}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+     .line 9
+@@ -3069,6 +3071,8 @@
+     .line 6
+     .line 7
+     .line 8
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p2, v1, v0}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+     .line 9
+@@ -3179,6 +3183,8 @@
+     .line 6
+     .line 7
+     .line 8
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p2, v1, v0}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+     .line 9
+@@ -3289,6 +3295,8 @@
+     .line 6
+     .line 7
+     .line 8
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p2, v1, v0}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+     .line 9
+--- a/smali/com/taran/mybus/TracksListActivity.smali
++++ b/smali/com/taran/mybus/TracksListActivity.smali
+@@ -232,6 +232,8 @@
+     move-result-object v1
+
+     .line 66
++    invoke-static {v1}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v1
+     invoke-virtual {p1, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 67
+--- a/smali/com/taran/mybus/TracksListActivity$c.smali
++++ b/smali/com/taran/mybus/TracksListActivity$c.smali
+@@ -473,6 +473,8 @@
+     move-result-object v1
+
+     .line 46
++    invoke-static {v1}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v1
+     invoke-virtual {p3, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 47
+--- a/smali/com/taran/mybus/b$a.smali
++++ b/smali/com/taran/mybus/b$a.smali
+@@ -158,6 +158,8 @@
+
+     .line 49
+     .line 50
++    invoke-static {p1}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object p1
+     invoke-virtual {p3, p1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 51
+--- a/smali/com/taran/mybus/i.smali
++++ b/smali/com/taran/mybus/i.smali
+@@ -675,6 +675,8 @@
+     move-result-object v3
+
+     .line 281
++    invoke-static {v3}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v3
+     invoke-virtual {p3, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+     .line 282
+@@ -764,6 +766,8 @@
+     move-result-object v3
+
+     .line 327
++    invoke-static {v3}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v3
+     invoke-virtual {p3, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+     .line 328
+--- a/smali/com/taran/mybus/j$n.smali
++++ b/smali/com/taran/mybus/j$n.smali
+@@ -5204,6 +5204,8 @@
+
+     .line 606
+     :cond_b
++    invoke-static {v2}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v2
+     invoke-virtual {v4, v6}, Landroid/graphics/Paint;->setColor(I)V
+
+     .line 607
+--- a/smali/com/taran/mybus/k.smali
++++ b/smali/com/taran/mybus/k.smali
+@@ -569,6 +569,8 @@
+
+     .line 35
+     .line 36
++    invoke-static {v1}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v1
+     invoke-virtual {p3, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 37
+--- a/smali/com/taran/mybus/l.smali
++++ b/smali/com/taran/mybus/l.smali
+@@ -167,6 +167,8 @@
+
+     .line 40
+     .line 41
++    invoke-static {v1}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v1
+     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 42
+--- a/smali/com/taran/mybus/q.smali
++++ b/smali/com/taran/mybus/q.smali
+@@ -342,6 +342,8 @@
+
+     .line 31
+     .line 32
++    invoke-static {p4}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object p4
+     invoke-virtual {p3, p4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 33
+--- a/smali/com/taran/mybus/r$a.smali
++++ b/smali/com/taran/mybus/r$a.smali
+@@ -140,6 +140,8 @@
+
+     .line 40
+     .line 41
++    invoke-static {v0}, Lpl/matixi/mymonis/NativeSections;->display(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     invoke-virtual {p3, v0}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+     .line 42

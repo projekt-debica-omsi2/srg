@@ -174,6 +174,28 @@ public final class MainActivity extends Activity implements LocationListener {
         web.addJavascriptInterface(stopUsb.new Bridge(), "SRGStopUsb");
         web.addJavascriptInterface(new Object(){
             @JavascriptInterface public boolean isPhone(){return getResources().getConfiguration().smallestScreenWidthDp < 600;}
+            /** Bity dla paska ikon: 1 = sieć komórkowa, 2 = Wi-Fi. */
+            @JavascriptInterface public int network(){
+                android.net.ConnectivityManager manager=getSystemService(android.net.ConnectivityManager.class);int found=0;
+                for(android.net.Network network:manager.getAllNetworks()){
+                    android.net.NetworkCapabilities capabilities=manager.getNetworkCapabilities(network);if(capabilities==null)continue;
+                    if(capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)&&capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET))found|=1;
+                    if(capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))found|=2;
+                }
+                return found;
+            }
+            /** Otwiera Google Maps; pusty wynik oznacza sukces, inaczej komunikat dla kierowcy. */
+            @JavascriptInterface public String navigate(String points){
+                String[] uris=GoogleNavigation.uris(points);
+                if(uris.length==0)return "Brak współrzędnych przystanku";
+                if(getSystemService(android.app.ActivityManager.class).getLockTaskModeState()!=android.app.ActivityManager.LOCK_TASK_MODE_NONE)
+                    return "Wyłącz przypięcie ekranu w trybie sterownika, aby otworzyć Google Maps";
+                try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(uris[0])).setPackage("com.google.android.apps.maps"));return "";}
+                catch(RuntimeException missing){
+                    try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(uris[uris.length-1])));return "";}
+                    catch(RuntimeException e){return "Zainstaluj Google Maps na tym urządzeniu";}
+                }
+            }
             @JavascriptInterface public String version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "";}}
         }, "SRGApp");
         battery = new BatteryBridge(this, web);

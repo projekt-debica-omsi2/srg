@@ -26,6 +26,7 @@ import java.util.concurrent.Executors;
 final class LocalPanelServer {
     private final Context context;
     private volatile String state = "{\"active\":false}";
+    private final TransferLookup transfers = new TransferLookup();
     private volatile long lastPublish = 0;
     private volatile boolean running = false;
     private ServerSocket server;
@@ -53,7 +54,7 @@ final class LocalPanelServer {
     }
 
     void publish(String raw) {
-        if (raw == null || raw.length() > 16000) return;
+        if (raw == null || raw.length() > 65536) return;
         try {
             JSONObject input = new JSONObject(raw), safe = new JSONObject();
             for (String field : ALLOWED) {
@@ -129,9 +130,19 @@ final class LocalPanelServer {
                 String extension = file.substring(file.lastIndexOf('.')+1).toLowerCase(java.util.Locale.ROOT);
                 String mime = extension.equals("mp4")?"video/mp4":extension.equals("png")?"image/png":extension.equals("gif")?"image/gif":extension.equals("webp")?"image/webp":"image/jpeg";
                 sendAssetStream(socket,"reklama/"+file,mime);
+            } else if (route.equals("/api/transfers")) {
+                // No query parameters from the LAN are forwarded to the fleet.
+                byte[] result = transfers.read(context, new JSONObject(state));
+                send(socket, 200, "application/json; charset=utf-8", result);
             } else if (route.equals("/api/state")) {
                 android.content.SharedPreferences led = context.getSharedPreferences("ipixel", Context.MODE_PRIVATE);
                 JSONObject payload = new JSONObject(state);
+                JSONObject transfer = payload.optJSONObject("przesiadka");
+                if (transfer != null) {
+                    boolean online = transfer.remove("lookup") != null && TransferLookup.enabled(context);
+                    transfer.put("online", online);
+                    if (!online && transfer.optBoolean("onlineOnly")) payload.remove("przesiadka");
+                }
                 payload.put("updatedAt", lastPublish);
                 payload.put("stopRequest", StopUsbLink.get(context).passengerState());
                 payload.put("ledAds", new JSONObject().put("enabled", led.getBoolean("adsEnabled", false))

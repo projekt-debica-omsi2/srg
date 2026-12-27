@@ -14,8 +14,8 @@ for(let i=1;i<=4;i++)assert(fs.statSync(`app/src/main/assets/audio/chimes/${i}.m
 const panel=fs.readFileSync('app/src/main/assets/lcd.html','utf8');
 assert(panel.includes('/app.js'));assert(fs.readFileSync('app/src/main/assets/app.js','utf8').includes('/api/state'));
 const html=fs.readFileSync('app/src/main/assets/index.html','utf8');
-assert(html.includes("if(state.validatorOn)playInspectionAudio()"));
-assert(html.includes('window.SRGLcd.publish(JSON.stringify(payload))'));
+assert(html.includes("if(locked&&!wasLocked)playInspectionAudio()"));
+assert(html.includes('window.SRGLcd?.publish?.(JSON.stringify(payload))'));
 assert(html.includes("const ss=state.variant?.stops||[]"),'LCD uses stops from the active RJ variant');
 assert(html.includes("ulica:window.RJParser.correctedStopStreet(x.name,x.street)"),'LCD receives street names from the RJ stop records');
 const parserScript=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('root.RJParser='));

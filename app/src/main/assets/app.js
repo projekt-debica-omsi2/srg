@@ -111,7 +111,48 @@ function setTransfer(data){
  }
 }
 function paintLower(){
- const live=currentState?.przesiadka;
+// Ask only while the LCD transfer step is on screen. Discard replies for
+// another stop, even if they arrive after a manual move or a course change.
+let lookupState=null, lastTransferKey='', transferVisit=0;
+function transferRows(reply,d){
+ if(reply?.stop!==d.aktualny?.nazwa||reply.course!==d.kursId||reply.index!==d.aktualnyIndeks||!Array.isArray(reply.departures))return [];
+ const clock=t=>typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+ return reply.departures.slice(0,24).filter(r=>r&&clock(r.departure)&&typeof r.direction==='string'&&r.direction.trim()).map(r=>({
+  carrier:String(r.line||'').trim().slice(0,32),direction:r.direction.trim().slice(0,160),
+  arrival:clock(r.arrival)?r.arrival:'—',time:r.departure,realtime:r.realtime===true,
+  tomorrow:r.dayOffset===1,arrivalTomorrow:r.arrivalDayOffset===1
+ }));
+}
+function transferData(d){
+ const plan=d?.przesiadka;
+ const visible=plan?.online&&isActive(d)&&!d.additional&&!forcedPreview&&!document.hidden&&
+    (d.lcdConfig?configuredMode==='transfers':d.reklamyPoZapowiedzi!==true);
+ if(!visible){lookupState=null;return plan?.onlineOnly?null:plan}
+ const now=Date.now(),key=JSON.stringify([d.kursId,d.aktualnyIndeks,d.aktualny?.nazwa]);
+ if(key!==lastTransferKey){lastTransferKey=key;transferVisit=0}
+ if(!lookupState||key!==lookupState.key){
+  lookupState={key,visit:transferVisit++,retry:0,expires:0,rows:[],pending:false};
+ }
+ const entry=lookupState;
+ if(!entry.pending&&now>=entry.retry){
+  entry.pending=true;entry.retry=now+20000;
+  fetch('/api/transfers',{cache:'no-store'}).then(response=>{
+   if(!response.ok)throw Error('offline');
+   return response.json();
+  }).then(reply=>{
+   if(entry!==lookupState)return;
+   if(reply.pending){entry.retry=Date.now()+1000;return}
+   entry.rows=transferRows(reply,d);
+   entry.expires=Date.now()+20000;
+   entry.partial=reply.partial===true;
+  }).catch(()=>{entry.rows=[]}).finally(()=>{entry.pending=false});
+ }
+ if(!entry.rows.length||now>=entry.expires)return plan.onlineOnly?null:plan;
+ const size=8,offset=entry.visit%Math.ceil(entry.rows.length/size)*size;
+ return {rows:entry.rows.slice(offset,offset+size),rowsPerPage:size,stop:d.aktualny.nazwa,
+  time:el('time').textContent,onlineTable:true,partial:entry.partial};
+}
+ const live=transferData(currentState);
  if(window.SRGTransferDraft&&(!currentState?.lcdConfig||window.SRGLcdCycle.duration(currentState.lcdConfig,'transfers')>0)&&isActive(currentState)&&(Array.isArray(live?.pages)&&live.pages.length||Array.isArray(live?.rows)&&live.rows.length)){
   const now=Date.now(),key=JSON.stringify([currentState.kursId,currentState.aktualnyIndeks]);
   if(key!==transferPageKey||now<transferPageStarted){transferPageKey=key;transferPageStarted=now;}
@@ -122,7 +163,7 @@ function paintLower(){
  transferPageKey='';
  window.SRGTransferDraft?.hide();
  const d=currentState, useCycle=!!d?.lcdConfig&&!forcedPreview;
- const data=isActive(d)&&(useCycle?configuredMode==='transfers':d.reklamyPoZapowiedzi!==true)?d.przesiadka:null;
+ const data=isActive(d)&&(useCycle?configuredMode==='transfers':d.reklamyPoZapowiedzi!==true)?live:null;
  const sig=data?JSON.stringify([d.kursId,d.aktualnyIndeks,data]):'';
  if(sig!==transferSignature){transferSignature=sig;if(data)setTransfer(data)}
  // Przesiadki az do rzeczywistej zapowiedzi nastepnego przystanku po odjezdzie.
