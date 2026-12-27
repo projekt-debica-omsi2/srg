@@ -75,7 +75,11 @@ let lastStopIndex=-1, stopVisibleUntil=0, lastCourse='';
 function paint(){
  const d=currentState;
  // Tylko aktualny, potwierdzony stan z ESP32; przy braku danych pas znika.
- el('stopRequest').hidden=!(d?.stopRequest?.fresh===true&&d.stopRequest.requested===true);
+ const hideRequest=!(d?.stopRequest?.fresh===true&&d.stopRequest.requested===true);
+ if(el('stopRequest').hidden!==hideRequest){
+  el('stopRequest').hidden=hideRequest;
+  routeSignature='';stopSignature='';
+ }
  const scrollKey=JSON.stringify([d?.lcdConfig?.scrollEnabled,d?.lcdConfig?.scrollSpeed]);if(window.srgScrollKey!==scrollKey){window.srgScrollKey=scrollKey;routeSignature='';stopSignature='';transferSignature='';}window.srgScrollConfig=d?.lcdConfig;
  if(!isActive(d)){configuredCycle.reset();configuredMode='';manualScreenSignature='';lastStopIndex=-1;lastCourse='';show('clock');paintLower();return}
  if(d.additional){show('route');setRoute(d);paintLower();return;}
@@ -110,7 +114,6 @@ function setTransfer(data){
   const chip=document.createElement('span');chip.className='transfer-carrier';chip.textContent=name;box.append(chip);
  }
 }
-function paintLower(){
 // Ask only while the LCD transfer step is on screen. Discard replies for
 // another stop, even if they arrive after a manual move or a course change.
 let lookupState=null, lastTransferKey='', transferVisit=0;
@@ -152,6 +155,7 @@ function transferData(d){
  return {rows:entry.rows.slice(offset,offset+size),rowsPerPage:size,stop:d.aktualny.nazwa,
   time:el('time').textContent,onlineTable:true,partial:entry.partial};
 }
+function paintLower(){
  const live=transferData(currentState);
  if(window.SRGTransferDraft&&(!currentState?.lcdConfig||window.SRGLcdCycle.duration(currentState.lcdConfig,'transfers')>0)&&isActive(currentState)&&(Array.isArray(live?.pages)&&live.pages.length||Array.isArray(live?.rows)&&live.rows.length)){
   const now=Date.now(),key=JSON.stringify([currentState.kursId,currentState.aktualnyIndeks]);

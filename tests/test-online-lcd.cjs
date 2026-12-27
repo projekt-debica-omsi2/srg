@@ -16,6 +16,10 @@ const reply={stop:'A',index:0,course:'s27',departures:[{line:'1',direction:'Kęp
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
  preview.setState(state);assert.equal(requests.length,0);
+ assert.equal(els.stopRequest.hidden,true);
+ preview.setState({...state,stopRequest:{fresh:true,requested:true}});assert.equal(els.stopRequest.hidden,false);
+ preview.setState({...state,stopRequest:{fresh:false,requested:true}});assert.equal(els.stopRequest.hidden,true);
+ preview.setState({...state,stopRequest:{fresh:true,requested:false}});assert.equal(els.stopRequest.hidden,true);
  now+=2500;preview.paint();preview.paint();assert.equal(requests.length,1);
  requests.shift()(reply);await tick();preview.paint();
  const page=panels.at(-1);assert.equal(page.onlineTable,true);assert.equal(page.rows.length,2);

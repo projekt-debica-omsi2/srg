@@ -41,4 +41,3 @@ for(const trip of variants){
 }
 console.log({total,matches,bends,missing:Array.from(missing).slice(0,20)});
 assert(total>300&&matches>.90*total&&bends>total*.85);
-

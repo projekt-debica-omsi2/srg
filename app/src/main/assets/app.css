@@ -20,8 +20,14 @@
 .stop-name{position:absolute;right:1.1%;bottom:9%;color:var(--purple);font-size:clamp(29px,4.3vw,80px);font-weight:800;line-height:1.05;white-space:nowrap;text-align:right;max-width:97%;overflow:hidden}
 .stop-name.small{font-size:clamp(24px,3.45vw,64px)}.stop-name.tiny{font-size:clamp(20px,2.9vw,54px)}
 .stop-note{position:absolute;bottom:5%;left:1.1%;font-size:clamp(12px,1.4vw,27px);font-weight:700;color:var(--purple)}
-/* Osobny pas między nagłówkiem a reklamami: niczego nie zasłania. */
-#stopRequest{flex:none;height:7vh;display:flex;align-items:center;justify-content:center;background:#d01818;color:#fff;font-size:5.4vh;font-weight:900;line-height:1;letter-spacing:.3em;text-indent:.3em}
+/* Zgłoszenie pasażera zajmuje miejsce zegara, bez zmiany wysokości ekranu przesiadek. */
+#info{display:flex}
+#info>.panel{min-width:0;flex:1}
+#stopRequest{flex:0 0 29%;display:flex;align-items:center;justify-content:center;background:#cc1018;color:#fff;font-size:min(8.2vw,16vh);font-weight:900;line-height:1;letter-spacing:-.03em}
+#stopRequest:not([hidden])~#clockPanel .clock-value{display:none}
+#stopRequest:not([hidden])~#routePanel .route-line{font-size:clamp(24px,5vw,100px)}
+#stopRequest:not([hidden])~#routePanel #routeDirection{font-size:clamp(17px,2.7vw,54px)}
+#stopRequest:not([hidden])~#stopPanel .stop-name{font-size:clamp(21px,3.4vw,70px)}
 #stopRequest[hidden]{display:none}
 .ads{flex:1;min-height:0;position:relative;background:#000;overflow:hidden}
 #adMedia,.aditem{width:100%;height:100%;position:absolute;inset:0}.aditem{object-fit:fill;background:#000}
@@ -60,7 +66,6 @@
 .greeting-ad{background:#fff;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh;padding:3vw;font:800 clamp(24px,6.2vw,120px)/1.15 'Courier New',monospace;text-align:center;white-space:nowrap}
 
 .td-eight .td-row{min-height:7vh;font-size:2vw}
-#stopRequest:not([hidden])~.ads .td-eight .td-row{min-height:6vh}
 
 /* Center one or two characters in three slots; expand to four only when needed. */
 .route-line{position:absolute;left:2%;top:0;bottom:0;width:18%;display:flex;align-items:center;justify-content:center;font-size:clamp(38px,7vw,140px);font-weight:900;line-height:1;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
