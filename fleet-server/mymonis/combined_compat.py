@@ -14,7 +14,7 @@ class MksService:
   key=(method,tuple(sorted(q.items())));now=time.monotonic()
   with self.lock:
    saved=self.cache.get(key)
-   if saved and now-saved[0]<30:return saved[1]
+   if saved and now-saved[0]<(5 if method=='GetVehicles' else 30):return saved[1]
   base='http://rj.mks.debica.pl/AndroidService/SchedulesService.svc/'
   def fetch(name,args,token):
    url=base+name+('?' + urllib.parse.urlencode(args) if args else '')
@@ -198,7 +198,7 @@ class Combined:
   return sorted(out,key=lambda d:int(d.get('t')))
  def handle(self,method,q):
   if method=='PingService':return 'application/xml','<int>30</int>'
-  if method=='CompareScheduleFile':return 'application/xml','<int>'+('1' if q.get('nIdWersja')==str(self.info['version']) and q.get('nGeneracja')=='1' else '0')+'</int>'
+  if method=='CompareScheduleFile':return 'application/xml','<int>'+('1' if q.get('nIdWersja')==str(self.info['version']) and q.get('nGeneracja','1')=='1' else '0')+'</int>'
   if method=='GetScheduleFile':return 'application/octet-stream',(self.app.root/'data/mybus-combined.gz').read_bytes()
   if method=='GetConnections':return 'application/xml; charset=utf-8',self.connections(q)
   if not hasattr(self.app,'_combinedStops'):self.app._combinedStops={}
@@ -264,6 +264,11 @@ class Combined:
     if q.get('nBusStopId'):
      sid=int(q['nBusStopId']);args['nBusStopId']=str(sid-OFFSET if sid>=OFFSET else next((own for own,mks in self.platforms.items() if mks==sid),sid))
   elif method=='GetVehicles':
+   fields=('cRouteLst','cDirLst','cTrackLst','cIdLst','cNbLst','cKrsLst')
+   if all(str(args.get(k,'')).strip().lower()=='%none%' for k in ('cRouteLst','cDirLst')) and not any(args.get(k) for k in ('cNbLst','cIdLst','cKrsLst')):
+    return 'application/xml; charset=utf-8','<VL/>'
+   args={k:('' if k in fields and str(v).strip().lower() in ('%none%','null') else v) for k,v in args.items()}
+   q=args
    # Each source receives only the selected lines/variants belonging to it.
    mine={k:v for k,v in args.items()};theirs={k:v for k,v in args.items()}
    mks_lines=getattr(self.app,'_mksVehicleLines',None)
@@ -273,7 +278,7 @@ class Combined:
    for field in ('cRouteLst','cDirLst','cTrackLst'):
     # Profil „Wszystko”: linie pociągów, FlixBusa i autobusów KMŁ też należą do tej strony (nie do MKS).
     extra=getattr(self.app,'_extraLineNames',None)
-    if extra is None:extra=self.app._extraLineNames={self.monis.line(t) for t in self.app.network.trips if t.get('source')}
+    if extra is None:extra=self.app._extraLineNames={self.monis.line(t) for t in self.app.network.trips}
     values=selected(q.get(field));own={x for x in values if x.startswith(('MONIS:','MPK ','PKS ')) or x in {'Dęb.–Gr.','Dęb.–Rz.','Rop.–Brz.','MONIS'} or (field=='cRouteLst' and x in extra)}
     mine[field]=','.join(x.removeprefix('MONIS:') for x in own);theirs[field]=','.join((values-own)|({x for x in values if x in mks_lines} if field=='cRouteLst' else set()))
    for field in ('cKrsLst','cIdLst'):

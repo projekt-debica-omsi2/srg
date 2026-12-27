@@ -33,7 +33,7 @@ class CompatTests(unittest.TestCase):
   self.assertEqual(bool(rows),bool(expected))
  def test_selected_line_and_online_required(self):
   t=self.app.network.trips[0];alias=t['aliases'][0];v={'number':'777','online':True,'gpsFresh':True,'payload':{'direction':t['direction'],'duty':alias['duty'],'tripNo':alias['tripNo'],'departure':t['departure'],'lat':50.0,'lon':21.4,'delay':'+02:00'}};self.app.vehicle_provider=lambda:[v]
-  self.assertEqual(len(ET.fromstring(self.api.vehicles({}))),0)
+  self.assertEqual(len(ET.fromstring(self.api.vehicles({}))),1)
   rows=ET.fromstring(self.api.vehicles({'cRouteLst':self.api.line(t)}));self.assertEqual(len(rows),1);self.assertEqual(rows[0].get('nb'),'777')
   table=ET.fromstring(self.api.handle('GetVehicleTimeTable',{'nIdKursu':rows[0].get('ik'),'nNb':'777'})[1]);self.assertEqual(table.tag,'Schedules');self.assertEqual(len(table),len(t['route']));self.assertGreater(int(table[0].get('s')),60);self.assertEqual(table[0].get('id'),str(t['route'][0]['id']))
   self.assertEqual(len(ET.fromstring(self.api.vehicles({'cDirLst':t['_pattern']}))),1)
@@ -41,7 +41,8 @@ class CompatTests(unittest.TestCase):
   second=dict(v,number='998');self.app.vehicle_provider=lambda:[v,second]
   self.assertEqual(len(ET.fromstring(self.api.vehicles({'cRouteLst':self.api.line(t)}))),2)
   self.app.vehicle_provider=lambda:[v]
-  self.assertEqual(len(ET.fromstring(self.api.vehicles({'cRouteLst':self.api.line(t),'cDirLst':'inne'}))),0)
+  self.assertEqual(len(ET.fromstring(self.api.vehicles({'cRouteLst':self.api.line(t),'cDirLst':'inne'}))),1)
+  self.assertEqual(len(ET.fromstring(self.api.vehicles({'cRouteLst':'INNA','cDirLst':'inne'}))),0)
   v['gpsFresh']=False;self.assertEqual(len(ET.fromstring(self.api.vehicles({'cRouteLst':self.api.line(t)}))),1)
   v['online']=False;self.assertEqual(len(ET.fromstring(self.api.vehicles({'cRouteLst':self.api.line(t)}))),0)
   v['online']=True;v['estimated']=True;self.assertEqual(len(ET.fromstring(self.api.vehicles({'cRouteLst':self.api.line(t)}))),0)

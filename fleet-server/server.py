@@ -235,9 +235,13 @@ class Handler(BaseHTTPRequestHandler):
   if not file.is_relative_to(base):return self.answer(404,{'error':'Nie znaleziono'})
   if file.is_dir():file=file/'index.html'
   if not file.is_file() or file.suffix.lower() not in ('.html','.css','.js','.png','.jpg','.jpeg','.gif','.svg','.ico','.woff','.woff2','.ttf','.pdf','.apk','.zip'):return self.answer(404,{'error':'Nie znaleziono'})
-  raw=file.read_bytes();mime=mimetypes.guess_type(str(file))[0] or 'application/octet-stream'
+  import os,shutil
+  mime=mimetypes.guess_type(str(file))[0] or 'application/octet-stream'
   if file.suffix in ('.html','.css','.js'):mime+='; charset=utf-8'
-  self.send_response(200);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(raw)
+  with file.open('rb') as src:
+   self.send_response(200);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(os.fstat(src.fileno()).st_size));self.send_header('X-Content-Type-Options','nosniff');self.end_headers()
+   try:shutil.copyfileobj(src,self.wfile,65536)
+   except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
  def static_large(self,folder,prefix):
   # Projekt Debica (OMSI 2): duze pliki strumieniowo, z obsluga Range (wznawianie pobierania)
   from urllib.parse import urlsplit,unquote
@@ -275,7 +279,17 @@ class Handler(BaseHTTPRequestHandler):
  def do_HEAD(self):
   if self.path.startswith('/do-pobrania/omsi-debica/'):return self.static_large('downloads/omsi-debica','/do-pobrania/omsi-debica/')
   self.send_response(405);self.end_headers()
+ def do_OPTIONS(self):
+  if self.path.split('?',1)[0]!='/api/transfers':return self.send_error(405)
+  from mymonis.lcd_transfers import CORS
+  self.send_response(204)
+  for k,v in CORS.items():self.send_header(k,v)
+  self.end_headers()
  def do_GET(self):
+  if self.path.split('?',1)[0]=='/api/transfers':
+   from mymonis.lcd_transfers import serve as serve_transfers
+   return serve_transfers(self)
+  if self.path=='/healthz':return self.answer(200,{'ok':True})
   if handle_admin(self):return
   if self.path.split('?',1)[0]=='/do-pobrania/omsi-debica':
    self.send_response(302);self.send_header('Location','/do-pobrania/omsi-debica/');self.end_headers();return
@@ -301,12 +315,13 @@ class Handler(BaseHTTPRequestHandler):
   # Read-only fleet map is public by owner request.
   file=self.server.assets/files[self.path]
   if not file.is_file():return self.answer(404,{'error':'Brak zasobu mapy'})
-  raw=file.read_bytes();compressed=False
+  compressed=False
   if self.path=='/offline-roads.js' and 'gzip' in self.headers.get('Accept-Encoding',''):
    with self.server.map_lock:
     stamp=file.stat().st_mtime_ns
-    if self.server.map_cache is None or self.server.map_cache[0]!=stamp:self.server.map_cache=(stamp,gzip.compress(raw,compresslevel=5))
+    if self.server.map_cache is None or self.server.map_cache[0]!=stamp:self.server.map_cache=(stamp,gzip.compress(file.read_bytes(),compresslevel=5))
     raw=self.server.map_cache[1];compressed=True
+  else:raw=file.read_bytes()
   self.send_response(200)
   if compressed:self.send_header('Content-Encoding','gzip');self.send_header('Vary','Accept-Encoding')
   self.send_header('Content-Length',str(len(raw)));self.send_header('Content-Type','text/html; charset=utf-8' if self.path=='/' else 'text/css' if self.path.endswith('.css') else 'application/javascript');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(raw)

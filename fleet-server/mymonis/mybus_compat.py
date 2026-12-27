@@ -1,5 +1,5 @@
 """MONIS adapter for the supplied test APK's read-only timetable protocol."""
-import math,re,sqlite3,hashlib
+import math,re,sqlite3,hashlib,threading
 from datetime import datetime,date,timedelta
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -15,8 +15,9 @@ class Compat:
   self.app=app
   if not hasattr(app,'_compatInfo'):app._compatInfo={}
   if not hasattr(app,'_patternTrips'):
-   app._patternTrips={}
-   for trip in app.network.trips:app._patternTrips.setdefault(trip['_pattern'],[]).append(trip)
+   patterns={}
+   for trip in app.network.trips:patterns.setdefault(trip['_pattern'],[]).append(trip)
+   app._patternTrips=patterns
   if not hasattr(app,'_compatVehicleTrips'):app._compatVehicleTrips={}
  def days(self):
   d=self.app.now().date();return (d,d+timedelta(days=1))
@@ -120,6 +121,13 @@ class Compat:
       identity='|'.join(map(str,(day,sid,row['numer_lini'],pattern,at,vehicle)))
       uid=str(int.from_bytes(hashlib.sha256(identity.encode()).digest()[:4],'big')&0x3fffffff)
       attrs={'i':uid,'t':str(predicted),'d':direction,'dd':pattern,'n':vehicle,'r':row['numer_lini'],'m':str(mode),'v':hhmm,'p':'T' if any(on_tracks(t) for t in matching) else 'A','vn':('Sterownik online '+vehicle) if mode else 'wg rozkładu','vr':'-1','iks':day.strftime('%Y%m%d')}
+      if q.get('_lcd') is True:
+       attrs['rt']='1' if delay is not None or (v and state['shift'] is not None) else '0'
+       active=matched if v else rt_trip or train or (matching[0] if len(matching)==1 else None)
+       if active:
+        point=next((s for s in active['route'] if s['id']==sid and s.get('departureMinutes') is not None and round(s['departureMinutes']*60)==at),None)
+        if point and point.get('arrivalMinutes') is not None:
+         attrs['arr']=str(round(point['arrivalMinutes']*60)+predicted-at)
       if row['numer_lini']=='MONIS':
        origins=origins_by_pattern.get(pattern,[])
        if origins:attrs['vn']+=' · Początek kursu: '+' / '.join(origins)
@@ -141,6 +149,11 @@ class Compat:
   root=ET.Element('VL');routes=selected(q.get('cRouteLst'));numbers=selected(q.get('cNbLst'))|selected(q.get('cIdLst'));variants=selected(q.get('cDirLst'))|selected(q.get('cTrackLst'));ids=selected(q.get('cKrsLst'));courses=[self.app._compatInfo[i] for i in ids if i in self.app._compatInfo and self.app._compatInfo[i][0] in self.days()]
   # Match the user's selected route. Never turn absent GPS into a measured position.
   filtered=bool(routes or numbers or variants or courses)
+  if routes=={'%none%'}:return xml(root)
+  if routes and routes.intersection(('Dęb.–Gr.','Dęb.–Rz.','Rop.–Brz.')):routes.add('MONIS')
+  known=self.app.network.patterns
+  def accepts_variant(variant):
+   return not variants or variant in variants or (bool(routes) and not any(v in known and self.app.network.lines[known[v]['line']]['name'] in routes for v in variants))
   for v in self.rows():
    p=v.get('payload') or {}
    if not v.get('online') or v.get('simulation') or v.get('estimated'):continue
@@ -152,16 +165,23 @@ class Compat:
     attrs.update(id=str(v['number']),nb=str(v['number']),nr='',wt='',kr='',op='Bez kursu',ik='0',lp='0',dp='0',dw='0',x=str(p['lon']),y=str(p['lat']),px=str(p['lon']),py=str(p['lat']),o='0',s='0',p='A',nk='0',vt='A',c='',nap='0',kwi='')
     attrs['is']='0'
     ET.SubElement(root,'V',attrs);continue
-   if not filtered:continue
    trip=next((t for t in self.app.network.trips if self.matches(v,t)),None)
-   if not trip:continue
+   if not trip:
+    # A controller on an older duty still has a measured position. Keep its
+    # advertised line or match the local operator; do not attach a made-up trip.
+    reported=str(p.get('lineNumber') or p.get('line') or '').strip()
+    if courses or (numbers and str(v['number']) not in numbers):continue
+    if routes and reported not in routes and not (not reported and 'MONIS' in routes):continue
+    if variants and not routes and not numbers:continue
+    ET.SubElement(root,'V',dict(id=str(v['number']),nb=str(v['number']),nr=reported,wt='',kr='',op=str(p.get('direction') or 'Brak dopasowania RJ'),ik='0',lp='0',dp='0',dw='0',x=str(p['lon']),y=str(p['lat']),px=str(p['lon']),py=str(p['lat']),o='0',s='0',p='A',nk='0',vt='A',kwi=str(p.get('duty') or ''),**{'is':'0'}))
+    continue
    try:from .engine import vehicle_state,minute
    except ImportError:from engine import vehicle_state,minute
    meta=vehicle_state(p,trip)
    line=self.line(trip)
    if routes and line not in routes:continue
    if numbers and str(v['number']) not in numbers:continue
-   if variants and trip['_pattern'] not in variants:continue
+   if not accepts_variant(trip['_pattern']):continue
    if courses and not any(info[2]['dd']==trip['_pattern'] and any(s['id']==info[1] and (self.app.network.timed(trip)[i] or 0)*60==info[3] for i,s in enumerate(trip['route'])) for info in courses):continue
    attrs={k:'' for k in ['id','nb','nr','wt','kr','op','ik','lp','dp','dw','x','y','px','py','o','s','p','nk','is','vt','c','nnr','nwt','nop','nkr','nap','kwi']}
    description='Odchyłka: '+meta['delay']+' · Aktualny: '+meta['currentStop']+' · Następny: '+meta['nextStop']
@@ -175,9 +195,16 @@ class Compat:
    if start is None:start=minute(trip.get('departure'))
    waiting=p.get('coursePhase') in ('waiting','paused') or p.get('paused') is True or (meta['index']==0 and start is not None and 0<start-minute_now<18*60)
    root[-1].set('ik','0' if waiting else course)
-  if filtered:
+  sources=getattr(self.app,'_gpsLines',None)
+  if sources is None:
+   sources={self.line(t) for t in self.app.network.trips if t.get('source')}
+   self.app._gpsLines=sources
+  # The small base profile contains an optional MPK/PKS transfer network.
+  # Local-only requests should never force its construction.
+  if (filtered or sources) and (not routes or routes.intersection(sources) or any(x.startswith(('MPK ','PKS ')) for x in routes)):
    for attrs in self.rzeszow_vehicles(routes,numbers,variants,courses):ET.SubElement(root,'V',attrs)
-   for attrs in self.train_vehicles(routes,numbers,variants,courses):ET.SubElement(root,'V',attrs)
+   if filtered:
+    for attrs in self.train_vehicles(routes,numbers,variants,courses):ET.SubElement(root,'V',attrs)
   return xml(root)
  def train_vehicles(self,routes,numbers,variants,courses):
   # Użytkownik 2026-12-08 06:06: pociągi na mapie wg opóźnień. PKP PLK nie podaje GPS, więc pozycja jest
@@ -257,7 +284,7 @@ class Compat:
    line=self.line(trip,n);variant=variants_map.get(trip['id'],trip['_pattern'])
    if routes and line not in routes:continue
    if numbers and str(v['number']) not in numbers and str(v['id']) not in numbers:continue
-   if variants and variant not in variants:continue
+   if variants and not routes and variant not in variants:continue
    if courses and not any(info[2]['r']==line for info in courses):continue
    course=str(0x50000000+(v['id']%0x0fffffff))
    self.app._compatVehicleTrips[course]=dict(trip,_rtLine=line,_rtVariant=variant,_rtDelay=v['delay'] or 0,_rtNumber=v['label'])
@@ -308,6 +335,9 @@ class Compat:
    last=p['stops'][-1];ET.SubElement(root,'S',i1=str(last),i2=str(last))
   return xml(root)
  def transfer_network(self):
+  with self.app.__dict__.setdefault('_transferBuildLock',threading.RLock()):
+   return self._build_transfer_network()
+ def _build_transfer_network(self):
   # Profil MONIS: linie MPK/PKS Rzeszów stające na przystankach MONIS (data/rzeszow-transfer.json z build_mybus_compat)
   # dołączone tylko do wyszukiwarki połączeń, żeby działały przesiadki. Bez pliku — sama sieć MONIS.
   path=self.app.root/'data/rzeszow-transfer.json';base=self.app.network
@@ -500,7 +530,7 @@ class Compat:
   return xml(root)
  def handle(self,method,q):
   if method=='PingService':return 'application/xml','<int>30</int>'
-  if method=='CompareScheduleFile':return 'application/xml','<int>'+('1' if q.get('nIdWersja')==str(VERSION) and q.get('nGeneracja')=='1' else '0')+'</int>'
+  if method=='CompareScheduleFile':return 'application/xml','<int>'+('1' if q.get('nIdWersja')==str(VERSION) and q.get('nGeneracja','1')=='1' else '0')+'</int>'
   if method=='GetScheduleFile':return 'application/octet-stream',(self.app.root/'data/mybus-monis.gz').read_bytes()
   if method=='GetTimeTableReal':return 'application/xml; charset=utf-8',self.departures(q)
   if method=='GetDepartureInfo':

@@ -8,7 +8,9 @@ try:
 except ImportError:
  from engine import Network,distance
  from combined_compat import Combined
-LOCK=threading.Lock()
+try:from .lazy_catalog import compact_trips,shape
+except ImportError:from lazy_catalog import compact_trips,shape
+LOCKS={profile:threading.Lock() for profile in ('regional','wszystko')}
 
 def get_app(parent,profile='regional'):
  canonical=Path(getattr(parent,'regional_source_root',parent.root))
@@ -18,19 +20,20 @@ def get_app(parent,profile='regional'):
   name=json.loads(pointer.read_text(encoding='utf-8'))['directory'];root=canonical/name
   if root.resolve().parent!=canonical.resolve():raise ValueError('Invalid regional root')
  key=str(root.resolve())
- with LOCK:
+ with LOCKS[profile]:
   attr='_regionalApp' if profile=='regional' else '_'+profile+'App';old=getattr(parent,attr,None)
   if old is not None and old._key==key:return old
-  data=json.loads((root/'data/schedules.json').read_text(encoding='utf-8'));n=Network(data,share_routes=True);n.import_departures(json.loads((root/'data/original-departures.json').read_text(encoding='utf-8')))
+  n=Network({'trips':compact_trips(root/'data/schedules.json')},share_routes=True);n.import_departures(json.loads((root/'data/original-departures.json').read_text(encoding='utf-8')))
   app=SimpleNamespace(root=root,network=n,now=parent.now,vehicle_provider=parent.vehicle_provider,controller_provider=getattr(parent,'controller_provider',None),_key=key)
   n.live_provider=lambda:app.vehicle_provider() if app.vehicle_provider else [];n.current_day=lambda:app.now().date()
-  app.shapes=json.loads((root/'data/gtfs-shapes.json').read_text(encoding='utf-8'));app.shape_cache={}
+  shapes=root/'data/gtfs-shapes.json';app.shape_cache={}
   app.pattern_trip={}
   for t in n.trips:app.pattern_trip.setdefault(t['_pattern'],t)
   def geometry(pattern,first,last):
    t=app.pattern_trip.get(pattern)
    if not t or not t.get('shapeId'):return None
-   points=app.shapes.get(t['shapeId'],[])
+   if not shapes.is_file():return None
+   points=shape(shapes,shapes.stat().st_mtime_ns,t['shapeId'])
    if len(points)<2:return None
    if pattern not in app.shape_cache:
     indexes=[];cursor=0
@@ -47,7 +50,26 @@ def get_app(parent,profile='regional'):
   app.plan_timeout=20 if profile=='wszystko' else 3.5
   app.route_geometry=geometry;setattr(parent,attr,app);return app
 
-def handle(parent,method,q):return Combined(get_app(parent)).handle(method,q)
+_jobs_lock=threading.Lock()
+
+def live_app(parent,profile='regional'):
+ # An initial GPS request must not wait behind parsing a country-wide schedule.
+ # Keep serving the last loaded data during an atomic profile switch.
+ import logging,time
+ attr='_regionalApp' if profile=='regional' else '_'+profile+'App'
+ with _jobs_lock:
+  jobs=parent.__dict__.setdefault('_profile_jobs',{})
+  last,thread=jobs.get(profile,(-float('inf'),None))
+  if (not thread or not thread.is_alive()) and time.monotonic()-last>30:
+   def load():
+    try:get_app(parent,profile)
+    except Exception:logging.exception('Cannot refresh %s map profile',profile)
+   thread=threading.Thread(target=load,name='mybus-'+profile,daemon=True)
+   jobs[profile]=(time.monotonic(),thread)
+   thread.start()
+ return getattr(parent,attr,None) or parent
+
+def handle(parent,method,q):return Combined(live_app(parent) if method=='GetVehicles' else get_app(parent)).handle(method,q)
 
 # Piąty profil (użytkownik 2026-12-07): MONIS + MPK Rzeszów + PKS Rzeszów, bez MKS.
 # To ta sama baza MONIS zbudowana w katalogu regionalnym (z kursami GTFS); wersja z samej bazy,
@@ -56,12 +78,18 @@ def handle_rzeszow(parent,method,q):
  try:from .mybus_compat import Compat
  except ImportError:from mybus_compat import Compat
  import sqlite3
- app=get_app(parent);compat=Compat(app)
+ app=live_app(parent) if method=='GetVehicles' else get_app(parent);compat=Compat(app)
  if method=='CompareScheduleFile':
   with sqlite3.connect('file:'+str(app.root/'data/mybus-monis.sqlite')+'?mode=ro',uri=True) as c:version=c.execute('SELECT id_wersja FROM wersje').fetchone()[0]
-  return 'application/xml','<int>'+('1' if q.get('nIdWersja')==str(version) and q.get('nGeneracja')=='1' else '0')+'</int>'
+  return 'application/xml','<int>'+('1' if q.get('nIdWersja')==str(version) and q.get('nGeneracja','1')=='1' else '0')+'</int>'
  return compat.handle(method,q)
 
 # Szósty profil (użytkownik 2026-12-07 23:34): wszystko razem — MKS, MONIS, MPK i PKS Rzeszów, pociągi
 # (PolRegio, Intercity, Koleje Małopolskie…) i FlixBus, z przesiadkami. Katalog wg wszystko-active.json.
-def handle_all(parent,method,q):return Combined(get_app(parent,'wszystko')).handle(method,q)
+def handle_all(parent,method,q):
+ if method=='GetVehicles':
+  app=live_app(parent,'wszystko')
+  # Regional vehicle IDs stay stable while the national profile is loading.
+  if app is parent:app=live_app(parent,'regional')
+ else:app=get_app(parent,'wszystko')
+ return Combined(app).handle(method,q)

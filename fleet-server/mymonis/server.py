@@ -27,33 +27,8 @@ class PassengerApp:
   self.vehicle_provider=None
   self.network.live_provider=lambda:self.vehicle_provider() if self.vehicle_provider else []
   self.network.current_day=lambda:self.now().date()
-  # tylko w żywym serwerze (base=/mymonis), nie w skryptach budujących bazy
-  if self.base:import threading;threading.Thread(target=self._warm_planner,daemon=True,name='planner-warmup').start()
- def _warm_planner(self):
-  # 2026-12-08: myBus czeka na planer max 5 s, a pierwsze zapytanie po starcie budowało sieć przesiadek 7–13 s
-  # („brak wyników”). Po starcie serwera budujemy sieci wszystkich profili zawczasu.
-  import time
-  time.sleep(20)
-  try:
-   from .regional_compat import handle,handle_all,handle_rzeszow,get_app
-   from .combined_compat import Combined
-  except ImportError:
-   from regional_compat import handle,handle_all,handle_rzeszow,get_app
-   from combined_compat import Combined
-  now=self.now();q=dict(nMaxMinutesChangeInterval='0',nMaxTrans='4',cDate=now.date().isoformat(),nLat1='50.05387',nLng1='21.40663',nLat2='50.05254',nLng2='21.60425',cSkipRoutes='',nSearchMode='0',cPrefVehicleFlags='',cStartHour=now.strftime('%H:%M'))
-  # Load the national catalogue, but do not build a duplicate whole-country
-  # journey graph just to warm a Dębica query. Map requests use this network.
-  try:
-   all_app=get_app(self,'wszystko')
-   try:from .mybus_compat import Compat
-   except ImportError:from mybus_compat import Compat
-   planner=Compat(all_app);planner.include_mks=True
-   graph=planner.transfer_network()
-   for offset in (0,1):graph._occurrences(self.now().date()+timedelta(days=offset),(-1,0,1))
-  except Exception:pass
-  for call in (lambda:handle(self,'GetConnections',q),lambda:handle_rzeszow(self,'GetConnections',q),lambda:Combined(self).handle('GetConnections',q)):
-   try:call();time.sleep(6)
-   except Exception:pass
+  # No planner warm-up here. Automatic data updates may replace this
+  # instance on boot. Build a profile once, when an actual query needs it.
  def response(self,h,status,body,content='text/html; charset=utf-8',headers=None):
   try:h._mybusStatus=(status,len(body) if body is not None else 0)
   except Exception:pass
@@ -81,9 +56,22 @@ class PassengerApp:
   url=urlparse(h.path)
   if self.base and not (url.path==self.base or url.path.startswith(self.base+'/')):return False
   path=url.path[len(self.base):] or '/';q={k:v[-1] for k,v in parse_qs(url.query).items()};lite=path.startswith('/lite');home=self.base+('/lite' if lite else '/')
-  try:from .schedule_download import handle as download_schedule
-  except ImportError:from schedule_download import handle as download_schedule
+  try:from .schedule_download import handle as download_schedule, metadata as schedule_metadata
+  except ImportError:from schedule_download import handle as download_schedule, metadata as schedule_metadata
   if download_schedule(self,h,path):return True
+  try:answer=schedule_metadata(self,path,q)
+  except (OSError,ValueError,KeyError):return self.response(h,503,'Rozkład chwilowo niedostępny') or True
+  if answer is not None:return self.response(h,200,answer,'application/xml; charset=utf-8') or True
+  # Legacy clients poll dispatcher messages even with the map closed.
+  # This method only proxies MKS and needs no timetable or planner graph.
+  if path in ('/combined/SchedulesService.svc/GetDispatcherMessages','/regional/SchedulesService.svc/GetDispatcherMessages','/wszystko/SchedulesService.svc/GetDispatcherMessages','/rzeszow/SchedulesService.svc/GetDispatcherMessages','/compat/SchedulesService.svc/GetDispatcherMessages'):
+   messages='<R/>'
+   if not path.startswith(('/rzeszow/','/compat/')):
+    try:from .combined_compat import MKS
+    except ImportError:from combined_compat import MKS
+    try:messages=MKS.get('GetDispatcherMessages',q)
+    except Exception:pass
+   return self.response(h,200,messages,'application/xml; charset=utf-8') or True
   if path=='/regional/sources':
    try:
     try:from .regional_compat import get_app

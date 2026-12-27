@@ -195,7 +195,7 @@ class Network:
   finally:
    if own:self.live_provider=old
    elif 'live_provider' in self.__dict__:del self.live_provider
-  if len(cache)>=6:cache.pop(next(iter(cache)))
+  if len(cache)>=(1 if len(self.trips)>5000 else 6):cache.pop(next(iter(cache)),None)
   cache[key]=value;return value
 
  def plan(self,origin,destination,day,start,max_transfers=1,walking=True):
