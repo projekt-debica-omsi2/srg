@@ -68,7 +68,10 @@ def _trips(stream):
 
 def compact_trips(path):
     platforms, clocks, calendars = {}, {}, {}
-    with path.open(encoding='utf-8-sig') as stream:
+    import gzip
+    source = path.open(encoding='utf-8-sig') if path.is_file() else gzip.open(
+        path.with_suffix('.json.gz'), 'rt', encoding='utf-8-sig')
+    with source as stream:
         for trip in _trips(stream):
             if 'serviceDates' in trip:
                 dates = tuple(trip['serviceDates'])

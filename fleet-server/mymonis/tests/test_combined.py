@@ -41,10 +41,10 @@ class CombinedTests(unittest.TestCase):
   r=monis_xml('<R><S i1="1" i2="111"/></R>');self.assertEqual(r[0].get('i1'),str(OFFSET+1));self.assertEqual(r[0].get('i2'),str(OFFSET+111))
  def test_old_mks_variant_is_not_hidden_by_new_phone_timetable(self):
   api=Combined(PassengerApp());api.app.vehicle_provider=lambda:[]
-  with patch('combined_compat.MKS.get',return_value=b'<VL><V nb="58" nr="14" wt="OLD"/></VL>') as fetch,patch.object(api.monis,'vehicles',return_value='<VL/>') as own:
+  with patch('combined_compat.MKS.get',return_value=b'<VL><V nb="58" nr="14" wt="OLD"/><V nb="68" nr="22" wt="OLD"/></VL>') as fetch,patch.object(api.monis,'vehicles',return_value='<VL/>') as own:
    reply=ET.fromstring(api.handle('GetVehicles',{'cRouteLst':'14,MONIS','cDirLst':'NEW,MONIS:own-pattern','cTrackLst':'new-track'})[1])
-   args=fetch.call_args.args[1];self.assertEqual(args['cRouteLst'],'14');self.assertEqual(args['cDirLst'],'');self.assertEqual(args['cTrackLst'],'')
-   self.assertEqual(own.call_args.args[0]['cDirLst'],'own-pattern');self.assertEqual(reply[0].get('wt'),'OLD')
+   args=fetch.call_args.args[1];self.assertEqual(args['cRouteLst'],'');self.assertEqual(args['cDirLst'],'');self.assertEqual(args['cTrackLst'],'')
+   self.assertEqual(own.call_args.args[0]['cDirLst'],'own-pattern');self.assertEqual([v.get('wt') for v in reply],['OLD'])
  def test_live_mks_course_wins_over_new_phone_variant(self):
   api=Combined(PassengerApp())
   raw=b'<R r="14" t="old"><T i1="465" i2="693"/><T i1="693" i2="693"/></R>'
@@ -58,8 +58,9 @@ class CombinedTests(unittest.TestCase):
  def test_shared_city_line_is_requested_from_both_sources(self):
   api=Combined(PassengerApp());api.app._extraLineNames={'1','102'}
   with patch('combined_compat.MKS.get',return_value=b'<VL><V nb="55" nr="1" wt="old-rj"/></VL>') as fetch,patch.object(api.monis,'vehicles',return_value='<VL/>') as own:
-   api.handle('GetVehicles',{'cRouteLst':'1','cDirLst':'2','cTrackLst':'new-track'})
-   self.assertEqual(fetch.call_args.args[1]['cRouteLst'],'1');self.assertEqual(fetch.call_args.args[1]['cDirLst'],'');self.assertEqual(own.call_args.args[0]['cRouteLst'],'1');self.assertEqual(own.call_args.args[0]['cDirLst'],'')
+   rows=ET.fromstring(api.handle('GetVehicles',{'cRouteLst':'1','cDirLst':'2','cTrackLst':'new-track'})[1])
+   self.assertEqual([v.get('nr') for v in rows],['1'])
+   self.assertEqual(fetch.call_args.args[1]['cRouteLst'],'');self.assertEqual(fetch.call_args.args[1]['cDirLst'],'');self.assertEqual(own.call_args.args[0]['cRouteLst'],'1');self.assertEqual(own.call_args.args[0]['cDirLst'],'')
  def test_own_only_route_does_not_fetch_all_mks(self):
   api=Combined(PassengerApp());api.app._extraLineNames={'102'}
   with patch('combined_compat.MKS.get') as fetch,patch.object(api.monis,'vehicles',return_value='<VL/>'):

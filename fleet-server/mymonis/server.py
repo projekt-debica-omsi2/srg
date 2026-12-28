@@ -39,6 +39,14 @@ class PassengerApp:
   for k,v in (headers or {}).items():h.send_header(k,v)
   h.end_headers();h.wfile.write(body)
  def handle(self,h):
+  if h.path.startswith('/mymonis/node-data/'):
+   if __package__:from .node_snapshot import serve
+   else:from node_snapshot import serve
+   return serve(self,h)
+  if '/SchedulesService.svc/' in h.path:
+   if __package__:from . import passenger_bridge as bridge
+   else:import passenger_bridge as bridge
+   if bridge.forward(self,h):return True
   # Dziennik zapytań myBusa (2026-12-08: „nie działa wszystko” — bez logów nie widać, co telefon wysyła).
   # Bez adresów IP; plik ograniczony do ok. 5 MB.
   if '/SchedulesService.svc/' not in h.path:return self._handle(h)

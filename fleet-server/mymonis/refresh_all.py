@@ -59,22 +59,24 @@ def refresh(updater):
   if not feed.get('trips'):raise ValueError('Empty '+name+' feed; previous Everything retained')
   feeds.append(feed)
  stamp=datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]
- prep=updater.storage/('everything-input-'+stamp);(prep/'references').mkdir(parents=True)
- shutil.copytree(base/'data',prep/'data')
- for path in updater.source.glob('*.py'):shutil.copy2(path,prep/path.name)
- for name in ('mks-current.sqlite','mks-current.gz'):shutil.copy2(base/'references'/name,prep/'references'/name)
- # Regional schedules include MONIS. Copy only MPK/PKS feeds to avoid duplicates.
- regional_data=json.loads((region/'data/schedules.json').read_text(encoding='utf-8'))
- shapes=json.loads((region/'data/gtfs-shapes.json').read_text(encoding='utf-8'))
- metadata={s['source']:s for s in json.loads((region/'data/sources.json').read_text(encoding='utf-8'))}
- atomic_json(prep/'data/rzeszow-gtfs.json',{'feeds':[dict(metadata.get(source,{}),source=source,trips=[t for t in regional_data['trips'] if t.get('source')==source],shapes=shapes) for source in ('MPK','PKS')]})
- atomic_json(prep/'data/everything-extra.json',{'feeds':feeds})
- del feeds,regional_data,shapes
- import gc;gc.collect()
- output=updater.source/('wszystko-'+stamp)
- build(prep,output,extra=[prep/'data/everything-extra.json'],version_base=700000000,profile='Wszystko')
- validate(output)
- previous=json.loads(pointer.read_text(encoding='utf-8'))
+
+ with updater.workspace('everything-input-') as tmp:
+  prep=Path(tmp);(prep/'references').mkdir(parents=True)
+  shutil.copytree(base/'data',prep/'data')
+  for path in updater.source.glob('*.py'):shutil.copy2(path,prep/path.name)
+  for name in ('mks-current.sqlite','mks-current.gz'):shutil.copy2(base/'references'/name,prep/'references'/name)
+  # Regional schedules include MONIS. Copy only MPK/PKS feeds to avoid duplicates.
+  regional_data=json.loads((region/'data/schedules.json').read_text(encoding='utf-8'))
+  shapes=json.loads((region/'data/gtfs-shapes.json').read_text(encoding='utf-8'))
+  metadata={s['source']:s for s in json.loads((region/'data/sources.json').read_text(encoding='utf-8'))}
+  atomic_json(prep/'data/rzeszow-gtfs.json',{'feeds':[dict(metadata.get(source,{}),source=source,trips=[t for t in regional_data['trips'] if t.get('source')==source],shapes=shapes) for source in ('MPK','PKS')]})
+  atomic_json(prep/'data/everything-extra.json',{'feeds':feeds})
+  del feeds,regional_data,shapes
+  import gc;gc.collect()
+  output=updater.source/('wszystko-'+stamp)
+  build(prep,output,extra=[prep/'data/everything-extra.json'],version_base=700000000,profile='Wszystko')
+  validate(output)
+ previous=json.loads(pointer.read_text(encoding='utf-8')) if pointer.exists() else None
  atomic_json(pointer,{'directory':output.name,'previous':previous})
  state.update(signature=signature,validators=validators,directory=output.name,integration='live Everything profile')
  return True

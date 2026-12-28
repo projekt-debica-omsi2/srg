@@ -12,13 +12,17 @@ try:from .lazy_catalog import compact_trips,shape
 except ImportError:from lazy_catalog import compact_trips,shape
 LOCKS={profile:threading.Lock() for profile in ('regional','wszystko')}
 
-def get_app(parent,profile='regional'):
+def _profile_root(parent,profile):
  canonical=Path(getattr(parent,'regional_source_root',parent.root))
  root=canonical/profile
  pointer=canonical/(profile+'-active.json')
  if pointer.exists():
   name=json.loads(pointer.read_text(encoding='utf-8'))['directory'];root=canonical/name
   if root.resolve().parent!=canonical.resolve():raise ValueError('Invalid regional root')
+ return root
+
+def get_app(parent,profile='regional'):
+ root=_profile_root(parent,profile)
  key=str(root.resolve())
  with LOCKS[profile]:
   attr='_regionalApp' if profile=='regional' else '_'+profile+'App';old=getattr(parent,attr,None)
@@ -48,7 +52,19 @@ def get_app(parent,profile='regional'):
   # National APKs allow a longer request so a rail + city transfer search
   # can finish. Existing local profiles keep their short response budget.
   app.plan_timeout=20 if profile=='wszystko' else 3.5
-  app.route_geometry=geometry;setattr(parent,attr,app);return app
+  app.route_geometry=geometry
+  # Build the expensive GPS indexes in the loader thread, before exposing
+  # this generation to concurrent requests.
+  try:from .regional_live import bus_index,rail_index
+  except ImportError:from regional_live import bus_index,rail_index
+  bus_index(n);rail_index(n)
+  with _jobs_lock:
+   board=parent.__dict__.get('_loadingBoards',{}).pop(profile,None)
+   if board and board._key==key:
+    for field in ('_compatInfo','_compatVehicleTrips','_combinedStops'):
+     setattr(app,field,getattr(board,field))
+   setattr(parent,attr,app)
+  return app
 
 _jobs_lock=threading.Lock()
 
@@ -69,7 +85,28 @@ def live_app(parent,profile='regional'):
    thread.start()
  return getattr(parent,attr,None) or parent
 
-def handle(parent,method,q):return Combined(live_app(parent) if method=='GetVehicles' else get_app(parent)).handle(method,q)
+def request_app(parent,method,profile='regional'):
+ if method not in ('GetVehicles','GetTimeTableReal','GetDepartureInfo'):
+  return get_app(parent,profile)
+ app=live_app(parent,profile)
+ if app is not parent or method=='GetVehicles':return app
+ # The phone's stop IDs refer to the requested generation. Read its
+ # indexed timetable immediately, even while the GTFS graph is loading.
+ # Only local controller matches are available until the graph is ready.
+ root=_profile_root(parent,profile)
+ key=str(root.resolve())
+ with _jobs_lock:
+  app=getattr(parent,'_'+profile+'App',None)
+  if app is not None:return app
+  boards=parent.__dict__.setdefault('_loadingBoards',{})
+  board=boards.get(profile)
+  if board is None or board._key!=key:
+   board=boards[profile]=SimpleNamespace(root=root,network=parent.network,now=parent.now,
+    vehicle_provider=parent.vehicle_provider,controller_provider=getattr(parent,'controller_provider',None),
+    _key=key,_boardOnly=True,_compatInfo={},_compatVehicleTrips={},_combinedStops={})
+  return board
+
+def handle(parent,method,q):return Combined(request_app(parent,method)).handle(method,q)
 
 # Piąty profil (użytkownik 2026-12-07): MONIS + MPK Rzeszów + PKS Rzeszów, bez MKS.
 # To ta sama baza MONIS zbudowana w katalogu regionalnym (z kursami GTFS); wersja z samej bazy,
@@ -78,7 +115,7 @@ def handle_rzeszow(parent,method,q):
  try:from .mybus_compat import Compat
  except ImportError:from mybus_compat import Compat
  import sqlite3
- app=live_app(parent) if method=='GetVehicles' else get_app(parent);compat=Compat(app)
+ app=request_app(parent,method);compat=Compat(app)
  if method=='CompareScheduleFile':
   with sqlite3.connect('file:'+str(app.root/'data/mybus-monis.sqlite')+'?mode=ro',uri=True) as c:version=c.execute('SELECT id_wersja FROM wersje').fetchone()[0]
   return 'application/xml','<int>'+('1' if q.get('nIdWersja')==str(version) and q.get('nGeneracja','1')=='1' else '0')+'</int>'
@@ -91,5 +128,5 @@ def handle_all(parent,method,q):
   app=live_app(parent,'wszystko')
   # Regional vehicle IDs stay stable while the national profile is loading.
   if app is parent:app=live_app(parent,'regional')
- else:app=get_app(parent,'wszystko')
+ else:app=request_app(parent,method,'wszystko')
  return Combined(app).handle(method,q)

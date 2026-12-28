@@ -8,9 +8,29 @@ try:from .mybus_compat import Compat,xml,selected
 except ImportError:from mybus_compat import Compat,xml,selected
 OFFSET=10000000
 POOL=ThreadPoolExecutor(max_workers=8,thread_name_prefix='mks-read')
+_LIVE_POOL=ThreadPoolExecutor(max_workers=6,thread_name_prefix='mks-live')
 class MksService:
- def __init__(self):self.cache={};self.lock=threading.Lock();self.token=60;self.ping_at=0;self.last_error=''
+ def __init__(self):
+  self.cache={};self.lock=threading.Lock();self.token=60;self.ping_at=-float('inf');self.last_error=''
+  self.pending={};self.ping_lock=threading.Lock();self.retry_at=0
+ def start(self,method,q):
+  # Never queue an unbounded number of requests if MKS is unreachable.
+  # Let a slow read finish and populate the cache after a caller times out.
+  key=(method,tuple(sorted(q.items())))
+  with self.lock:
+   self.pending={k:v for k,v in self.pending.items() if not v.done()}
+   if key in self.pending:return self.pending[key]
+   if len(self.pending)>=6:return None
+   worker=self._read if method=='GetDispatcherMessages' else self.get
+   job=self.pending[key]=_LIVE_POOL.submit(worker,method,q)
+   return job
  def get(self,method,q):
+  if method=='GetDispatcherMessages':
+   job=self.start(method,q)
+   if job is None:raise TimeoutError()
+   return job.result(timeout=.35)
+  return self._read(method,q)
+ def _read(self,method,q):
   key=(method,tuple(sorted(q.items())));now=time.monotonic()
   with self.lock:
    saved=self.cache.get(key)
@@ -21,12 +41,19 @@ class MksService:
    request=urllib.request.Request(url,headers={'User-Agent':'myBusOnline','Age':str(token+sum(map(ord,'DEBIC')))})
    with urllib.request.urlopen(request,timeout=2.2) as r:return r.read(6000000)
   try:
-   if now-self.ping_at>60:
-    self.token=int(ET.fromstring(fetch('PingService',{},60)).text);self.ping_at=now
-   raw=fetch(method,q,self.token);ET.fromstring(raw);self.last_error=''
+   with self.ping_lock:
+    if time.monotonic()<self.retry_at:raise OSError('PingService unavailable')
+    if time.monotonic()-self.ping_at>60:
+     try:self.token=int(ET.fromstring(fetch('PingService',{},60)).text)
+     except Exception:
+      self.retry_at=time.monotonic()+3
+      raise
+     self.ping_at=time.monotonic()
+    token=self.token
+   raw=fetch(method,q,token);ET.fromstring(raw);self.last_error=''
    with self.lock:
     if len(self.cache)>512:self.cache.clear()
-    self.cache[key]=(now,raw)
+    self.cache[key]=(time.monotonic(),raw)
    return raw
   except Exception as e:self.last_error=type(e).__name__;raise
 MKS=MksService()
@@ -48,10 +75,28 @@ def monis_xml(raw):
    if node.get('ik'):node.set('ik',str(-int(node.get('ik'))-1))
  return root
 
+def map_mks(snapshot,lines):
+ for vehicle in snapshot:
+  line=vehicle.get('nr','').strip()
+  upcoming=vehicle.get('nnr','').strip()
+  if not line and upcoming and vehicle.get('ik','0') in ('','0'):
+   # Native myBus filters on nr even for waiting vehicles. Keep ik=0,
+   # preserve live coordinates and leave the future trip ID in nk.
+   line=upcoming
+   vehicle.set('nr',line)
+   vehicle.set('wt',vehicle.get('nwt',''))
+   vehicle.set('kr',vehicle.get('nkr',''))
+   vehicle.set('op','Następny kurs: '+(vehicle.get('nop','').strip() or line))
+   vehicle.set('ik','0')
+  if not lines or line in lines:yield vehicle
+
 class Combined:
  def __init__(self,app):
   self.app=app;self.monis=Compat(app);self.monis.include_mks=(app.root/'references/mks-current.sqlite').exists();self.info=json.loads((app.root/'data/mybus-combined-info.json').read_text(encoding='utf-8'))
-  with sqlite3.connect(app.root/'data/mybus-combined.sqlite') as db:self.platforms=dict(db.execute('SELECT monis_id,mks_id FROM SRG_STOP_LINKS'))
+  if not hasattr(app,'_sharedPlatforms'):
+   with closing(sqlite3.connect((app.root/'data/mybus-combined.sqlite').resolve().as_uri()+'?mode=ro',uri=True)) as db:
+    app._sharedPlatforms=dict(db.execute('SELECT monis_id,mks_id FROM SRG_STOP_LINKS'))
+  self.platforms=app._sharedPlatforms
  def convert(self,raw):
   root=monis_xml(raw)
   if root.tag=='R' and root.get('t'):root.set('t','MONIS:'+root.get('t'))
@@ -170,13 +215,13 @@ class Combined:
    seen.add(sig);kept.append(c)
   options=kept
   result=ET.Element('CC');result.extend(sorted(options,key=lambda c:(-int(c.get('gs')) if q.get('nSearchMode')=='1' else int(c.get('ge')),changes(c)))[:6]);return xml(result)
- def mks_timetable(self,sid,root):
+ def mks_timetable(self,sid,root,offline=False):
   live=root.findall('D')
-  if len(live)<10:return []
-  last=max(int(d.get('t','0')) for d in live)
+  if len(live)<10 and not offline:return []
+  last=max((int(d.get('t','0')) for d in live),default=-1)
   now=self.app.now();seconds=now.hour*3600+now.minute*60+now.second;out=[]
   months=['STYCZNIA','LUTEGO','MARCA','KWIETNIA','MAJA','CZERWCA','LIPCA','SIERPNIA','WRZEŚNIA','PAŹDZIERNIKA','LISTOPADA','GRUDNIA']
-  db=sqlite3.connect('file:'+(self.app.root/'data/mybus-combined.sqlite').as_posix()+'?mode=ro',uri=True)
+  db=sqlite3.connect('file:'+(self.app.root/'references/mks-current.sqlite').as_posix()+'?mode=ro',uri=True)
   try:
    notes={(n.strip(),o):txt.upper() for n,o,txt in db.execute('SELECT numer_lini,ozn_uwagi,tresc_uwag FROM UWAGI')}
    for offset,day in ((0,now.date()),(86400,now.date()+timedelta(days=1))):
@@ -293,9 +338,16 @@ class Combined:
    # Retain line, vehicle and live-course constraints, but never reject live
    # MKS positions merely because their variant is absent from the phone.
    theirs['cDirLst']='';theirs['cTrackLst']=''
+   # Start MKS before the independent controller and GTFS reads. All clients
+   # selecting just lines share one snapshot, including on a cold start.
+   deadline=time.monotonic()+.55
+   shared=not any(theirs.get(k) for k in ('cIdLst','cNbLst','cKrsLst'))
+   job=MKS.start(method,dict.fromkeys(fields,'') if shared else theirs) if request_mks else None
    result=self.convert(self.monis.vehicles(mine)) if request_own else ET.Element('VL')
-   if request_mks:
-    try:result.extend(list(ET.fromstring(MKS.get(method,theirs))))
+   if job is not None:
+    try:
+     snapshot=ET.fromstring(job.result(timeout=max(0,deadline-time.monotonic())))
+     result.extend(map_mks(snapshot,selected(theirs.get('cRouteLst'))) if shared else snapshot)
     except Exception:pass
    return 'application/xml; charset=utf-8',xml(result)
   elif method=='GetDispatcherMessages':
@@ -316,7 +368,11 @@ class Combined:
    except ValueError:live_course=False
    if live_course:args.update(cRoute='',cRouteVariant='',nIdPodm='-1')
   try:
-   raw=MKS.get(method,args)
+   if method=='GetTimeTableReal':
+    job=MKS.start(method,args)
+    if job is None:raise TimeoutError()
+    raw=job.result(timeout=.8)
+   else:raw=MKS.get(method,args)
    if method=='GetTimeTableReal':
     root=ET.fromstring(raw)
     for d in root.findall('D'):self.app._combinedStops[d.get('i')]=int(q['nBusStopId'])
@@ -329,5 +385,14 @@ class Combined:
      return 'application/xml; charset=utf-8',xml(root)
    return 'application/xml; charset=utf-8',raw
   except Exception:
-   if method=='GetTimeTableReal':return 'application/xml','<Departures><N>Brak połączenia z MKS. Dostępny pozostaje pobrany rozkład.</N></Departures>'
+   if method=='GetTimeTableReal':
+    root=ET.Element('Departures',time=self.app.now().strftime('%H:%M:%S'))
+    ET.SubElement(root,'N').text='Brak bieżących danych MKS. Godziny według pobranego rozkładu.'
+    try:
+     sid=int(q['nBusStopId'])
+     for row in self.mks_timetable(sid,root,offline=True):
+      self.app._combinedStops[row.get('i')]=sid
+      root.append(row)
+    except (OSError,sqlite3.Error,ValueError,KeyError):pass
+    return 'application/xml; charset=utf-8',xml(root)
    raise ValueError('Brak połączenia z MKS')

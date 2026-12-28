@@ -85,5 +85,6 @@ class CityRailTests(unittest.TestCase):
  def test_failed_train_source_does_not_repeat_per_train_or_retain_stale(self):
   with patch.dict(rzeszow_rt._cache,{},clear=True),patch('rzeszow_rt.urllib.request.urlopen',side_effect=OSError('offline')) as http:
    for _ in range(20):self.assertEqual(rzeszow_rt.train_updates(),{})
+   rzeszow_rt._pending['PKP'].result(timeout=3)
    self.assertEqual(http.call_count,1)
   with patch.dict(rzeszow_rt._cache,{'PKP':(0,{'old':1}),'PKP-retry':(10**12,None)},clear=True):self.assertEqual(rzeszow_rt.train_updates(),{})

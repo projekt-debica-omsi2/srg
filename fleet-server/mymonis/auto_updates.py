@@ -15,7 +15,11 @@ def validate(root):
   with closing(sqlite3.connect('file:'+path.as_posix()+'?mode=ro',uri=True)) as db:
    if db.execute('PRAGMA integrity_check').fetchone()[0]!='ok':raise ValueError('Corrupt '+name)
    if not db.execute('SELECT count(*) FROM przystanki').fetchone()[0]:raise ValueError('Empty '+name)
-  if gzip.decompress((root/'data'/(name+'.gz')).read_bytes())!=path.read_bytes():raise ValueError('Compressed database mismatch')
+  with gzip.open(path.with_suffix('.gz'),'rb') as packed,path.open('rb') as raw:
+   while True:
+    block=raw.read(1024*1024)
+    if packed.read(len(block) or 1)!=block:raise ValueError('Compressed database mismatch')
+    if not block:break
  json.loads((root/'data/mybus-combined-info.json').read_text(encoding='utf-8'))
 
 class Updates:
@@ -27,6 +31,15 @@ class Updates:
   else:atomic_json(config,self.config)
   try:self.state=json.loads((self.storage/'status.json').read_text(encoding='utf-8'))
   except (OSError,ValueError):self.state={}
+ def workspace(self, prefix):
+  import tempfile
+  archive=Path('H:/SRG-archiwum')
+  if archive.is_dir():
+   try:
+    if shutil.disk_usage(archive).free>10*1024**3:
+     return tempfile.TemporaryDirectory(prefix=prefix,dir=archive)
+   except OSError:pass
+  return tempfile.TemporaryDirectory(prefix=prefix,dir=self.storage)
  def current(self):
   try:
    name=json.loads((self.storage/'active.json').read_text(encoding='utf-8'))['generation'];p=self.storage/'generations'/name
@@ -98,7 +111,7 @@ class Updates:
  def regional(self):
   state=self.state.setdefault('regional',{});compressed={}
   sources={'MPK':('https://mkuran.pl/gtfs/rzeszow.zip','ztm-rzeszow.zip',2000000),'PKS':('https://www.mpkrzeszow.pl/gtfs-pks/latest.zip','pks-rzeszow.zip',5000000)}
-  hashes={}
+  hashes={'importSchema':'2'}
   for name,(url,filename,base) in sources.items():
    with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'SRGMobile-timetable-updater/1.0'}),timeout=60) as response:data=response.read(50000001)
    if len(data)>50000000:raise ValueError('Bus archive too large')
@@ -108,21 +121,23 @@ class Updates:
   hashes['MKS']=hashlib.sha256(mks.read_bytes()).hexdigest()
   pointer=self.source/'regional-active.json'
   if hashes==state.get('hashes') and pointer.exists():return False
-  stamp=datetime.now().strftime('%Y%m%d-%H%M%S');prep=self.storage/('regional-input-'+stamp);(prep/'references').mkdir(parents=True);shutil.copytree(self.source/'data',prep/'data')
-  for py in self.source.glob('*.py'):shutil.copy2(py,prep/py.name)
-  for name in ('mks-current.sqlite','mks-current.gz'):shutil.copy2(mks.parent/name,prep/'references'/name)
-  try:
-   from .import_bus_gtfs import import_feed
-   from .build_regional import build
-  except ImportError:
-   from import_bus_gtfs import import_feed
-   from build_regional import build
-  feeds=[]
-  for name,(url,filename,base) in sources.items():
-   archive=prep/'references'/filename;archive.write_bytes(compressed[name]);feeds.append(import_feed(archive,name,base))
-  if any(not f['trips'] for f in feeds):raise ValueError('Empty regional feed; keeping previous dataset')
-  (prep/'data/rzeszow-gtfs.json').write_text(json.dumps({'feeds':feeds},ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-  output=self.source/('regional-'+stamp);build(prep,output);validate(output)
+  stamp=datetime.now().strftime('%Y%m%d-%H%M%S')
+  with self.workspace('regional-input-') as tmp:
+   prep=Path(tmp);(prep/'references').mkdir(parents=True);shutil.copytree(self.source/'data',prep/'data')
+   for py in self.source.glob('*.py'):shutil.copy2(py,prep/py.name)
+   for name in ('mks-current.sqlite','mks-current.gz'):shutil.copy2(mks.parent/name,prep/'references'/name)
+   try:
+    from .import_bus_gtfs import import_feed
+    from .build_regional import build
+   except ImportError:
+    from import_bus_gtfs import import_feed
+    from build_regional import build
+   feeds=[]
+   for name,(url,filename,base) in sources.items():
+    archive=prep/'references'/filename;archive.write_bytes(compressed[name]);feeds.append(import_feed(archive,name,base))
+   if any(not f['trips'] for f in feeds):raise ValueError('Empty regional feed; keeping previous dataset')
+   (prep/'data/rzeszow-gtfs.json').write_text(json.dumps({'feeds':feeds},ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+   output=self.source/('regional-'+stamp);build(prep,output);validate(output)
   previous=json.loads(pointer.read_text(encoding='utf-8')) if pointer.exists() else None
   atomic_json(pointer,{'directory':output.name,'previous':previous})
   state.update(hashes=hashes,directory=output.name,trips={f['source']:len(f['trips']) for f in feeds},integration='live fourth profile')
@@ -131,15 +146,49 @@ class Updates:
   try:from .refresh_all import refresh
   except ImportError:from refresh_all import refresh
   return refresh(self)
+ def _defer_heavy(self,name):
+  # Output and feed caches stay on the profile drive even if H: can stage inputs.
+  gib=1024**3
+  archive=Path('H:/SRG-archiwum')
+  try: separate=archive.is_dir() and shutil.disk_usage(archive).free>10*gib
+  except OSError: separate=False
+  try: free=min(shutil.disk_usage(d).free for d in (self.storage,self.source))
+  except OSError: return 'Cannot check local disk space, keeping the previous generation'
+  required={'regional':(2 if separate else 3),'wszystko':(8 if separate else 12)}[name]
+  if free<required*gib:
+   return 'Low disk space: %.2f GiB available, %d GiB required for %s; keeping the previous generation'%(free/gib,required,name)
+  return None
  def once(self):
   if not self.lock.acquire(False):return
   try:
    for name in ('rail','mks','regional','wszystko'):
     state=self.state.setdefault(name,{});state['lastCheck']=datetime.now(timezone.utc).isoformat()
+    if name in ('regional','wszystko'):
+     # GPS is fetched independently. Do not republish a database on each
+     # startup or whenever a publisher merely changes its ZIP timestamps.
+     pointer=self.source/(name+'-active.json')
+     interval=max(0,int(self.config.get('profileIntervalDays',7)))*86400
+     if pointer.is_file() and 0<=time.time()-pointer.stat().st_mtime<interval:
+      state.update(changed=False,error=None,nextBuildAfter=pointer.stat().st_mtime+interval)
+      state.pop('deferredLowSpace',None)
+      self.save()
+      continue
+     reason=self._defer_heavy(name)
+     if reason:
+      state.update(changed=False,error=reason,deferredLowSpace=True)
+      self.save()
+      continue
+     state.pop('deferredLowSpace',None)
     try:
      changed=getattr(self,name)();state.update(lastSuccess=datetime.now(timezone.utc).isoformat(),changed=changed,error=None)
     except Exception as e:state['error']=str(e);LOG.exception('Refresh failed: %s',name)
     self.save()
+   if (self.source/'passenger-forward.enabled').is_file():
+    try:
+     if __package__:from .node_snapshot import publish
+     else:from node_snapshot import publish
+     publish(self.source,self.current(),self.source.parent/'dane/passenger-cache')
+    except Exception:LOG.exception('Passenger snapshot update failed')
   finally:self.lock.release()
  def run(self):
   while not self.stop.is_set():

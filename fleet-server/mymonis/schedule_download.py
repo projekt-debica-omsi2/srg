@@ -90,9 +90,9 @@ def handle(app, handler, path):
 
 
 def metadata(app, path, query):
-    # Timetable checks must not force loading a national planning graph.
+    # Old clients expect the same XML as Combined and Compat, even on a cold start.
     prefix, _, method = path.rpartition('/')
-    if method not in ('PingService', 'CompareScheduleFile'):
+    if method not in ('PingService','CompareScheduleFile'):
         return None
     target = schedule_file(app, prefix + '/GetScheduleFile')
     if target is None:
@@ -102,14 +102,14 @@ def metadata(app, path, query):
     if not target.is_file():
         raise FileNotFoundError(target)
     if target.name == 'mybus-combined.gz':
-        version = json.loads(target.with_name('mybus-combined-info.json').read_text(encoding='utf-8-sig'))['version']
+        info = json.loads(target.with_name('mybus-combined-info.json').read_text(encoding='utf-8-sig'))
+        version = info['version']
     elif path.startswith('/rzeszow/'):
         import sqlite3
         from contextlib import closing
-        uri = target.with_suffix('.sqlite').resolve().as_uri() + '?mode=ro'
-        with closing(sqlite3.connect(uri, uri=True)) as db:
+        with closing(sqlite3.connect(target.with_suffix('.sqlite').resolve().as_uri()+'?mode=ro', uri=True)) as db:
             version = db.execute('SELECT id_wersja FROM wersje').fetchone()[0]
     else:
         return None
-    current = query.get('nIdWersja') == str(version) and query.get('nGeneracja', '1') == '1'
-    return '<int>1</int>' if current else '<int>0</int>'
+    same = query.get('nIdWersja') == str(version) and query.get('nGeneracja', '1') == '1'
+    return '<int>1</int>' if same else '<int>0</int>'
