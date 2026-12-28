@@ -6,8 +6,7 @@ Copy-Item -LiteralPath "$PSScriptRoot\sync.py","$PSScriptRoot\UPDATE.bat","$PSSc
 $python=(Get-Command pythonw.exe).Source
 $command='"'+$dir+'\launch.py"'
 $action=New-ScheduledTaskAction -Execute $python -Argument $command
-$trigger=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(15) -RepetitionInterval (New-TimeSpan -Minutes 15)
+$trigger=New-ScheduledTaskTrigger -Daily -At "10:00"
 $settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 12) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 $principal=New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force
-Start-ScheduledTask -TaskName $name
