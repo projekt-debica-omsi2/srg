@@ -1,0 +1,76 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142e38;font:15px sans-serif;display:flex;flex-direction:column;height:100vh}header,nav{display:flex;align-items:center;padding:10px 12px;gap:6px}header{background:#102e42;color:white}header b{font-size:21px;margin-right:auto}header span{color:#65dfb9}button,input,a{font:inherit;border:0;border-radius:9px;padding:10px;color:inherit;background:#edf3f5}a{background:#25475d;color:white;text-decoration:none;font-size:13px}nav button{flex:1;font-weight:bold;font-size:14px}button.on,.badge{background:#006b58;color:white}#map{flex:1;min-height:0;background:#e8ede7}#status{padding:9px 14px;font-size:13px;background:#e2f5ee;color:#065345}#list{overflow:auto;flex:1}#find{margin:0 12px 9px;width:calc(100% - 24px);font-size:16px}.row{display:flex;align-items:center;text-align:left;background:white;width:100%;border-radius:0;border-bottom:1px solid #e8edef;gap:10px;padding:13px}.badge{display:inline-block;padding:6px;min-width:40px;text-align:center;border-radius:6px;font-weight:bold}.pin{background:#0b4d70;color:white;border:2px solid white;padding:4px 7px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 4px #0004;font-weight:bold;display:inline-block}.est{background:#795327}small{display:block;color:#546873;margin-top:3px}#town{display:flex;gap:6px;padding:0 12px 9px}#town button{font-size:13px;flex:1;padding:7px} [hidden]{display:none!important}.leaflet-control-attribution{font-size:10px}
+</style>
+<header><b>my<span>Bus</span> <small style="display:inline;color:#b9d1da;font-size:12px">Region 23</small></b><a href="mybus:classic">Pełne menu ›</a></header>
+<nav><button>Mapa</button><button>Pojazdy</button><button>Przystanki</button></nav>
+<div id="town"><button>Dębica</button><button>Rzeszów</button><button>Cały region</button></div>
+<input id="find" hidden placeholder="Szukaj" autocomplete="off">
+<div id="map"></div><div id="list" hidden></div><div id="status">Ładowanie przystanków…</div>
+<script src="leaflet.js"></script><script>
+const el=id=>document.getElementById(id),info=el('status'),list=el('list'),q=el('find');
+let tab=0,stops=[],fleet=[],state='Pobieranie pozycji…',generation=0,busy=false,last=0;
+const map=L.map('map',{attributionControl:false,preferCanvas:true}).setView([50.052,21.413],14);
+L.control.attribution({prefix:false}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
+const pins=L.layerGroup().addTo(map),dots=L.layerGroup().addTo(map);
+function txt(s){let t=document.createElement('span');t.textContent=s;return t}
+function row(tag,name,sub,click){
+ let r=document.createElement('button'),b=txt(tag),t=txt(name),d=document.createElement('small');d.textContent=sub;t.appendChild(d);b.className='badge';r.className='row';r.append(b,t);r.onclick=click;list.appendChild(r)
+}
+function show(i){
+ tab=i;generation++;q.value='';q.hidden=!i;q.placeholder=i===1?'Numer taborowy, linia lub kierunek':'Nazwa przystanku lub ulica';
+ document.querySelectorAll('nav button').forEach((b,j)=>b.className=i===j?'on':'');
+ el('map').hidden=el('town').hidden=!!i;list.hidden=!i;if(!i)map.invalidateSize();render()
+}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>show(i));
+document.querySelectorAll('#town button').forEach((b,i)=>b.onclick=()=>map.setView(...[[[50.052,21.413],14],[[50.04,22],14],[[50.04,21.71],10]][i]));
+function focusAt(y,x,label){show(0);map.setView([y,x],16);L.popup().setLatLng([y,x]).setContent(txt(label)).openOn(map)}
+const clean=s=>s.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function render(){
+ if(tab===3)return;
+ if(tab===0){
+  pins.clearLayers();dots.clearLayers();let bounds=map.getBounds(),n=0;
+  if(map.getZoom()>=13)for(let s of stops)if(bounds.contains([s[2],s[3]]))
+   L.circleMarker([s[2],s[3]],{radius:6,color:'#136687',weight:2,fillColor:'white',fillOpacity:1}).on('click',()=>depart(s)).addTo(dots);
+  for(let v of fleet)if(bounds.contains([v.y,v.x])){
+   n++;let t=txt(v.line||v.num||'–');t.className='pin'+(v.est?' est':'');
+   L.marker([v.y,v.x],{icon:L.divIcon({html:t.outerHTML,className:'',iconSize:[32,28]})}).bindPopup(txt(v.label)).addTo(pins)
+  }
+  info.textContent='W widoku '+n+'  ·  '+state;return
+ }
+ list.replaceChildren();let k=clean(q.value.trim()),count=0;
+ if(tab===1){for(let v of fleet)if(clean(v.label).includes(k)){
+   row(v.line||'–',v.dest||'Bez kierunku',v.sub,()=>focusAt(v.y,v.x,v.label));count++
+ }}else for(let s of stops)if(clean(s[1]).includes(k)){
+  row('›',s[1],s[4]||'Odjazdy',()=>depart(s));if(++count===100)break
+ }
+ info.textContent=tab===1?state:'Przystanki · '+stops.length;
+ if(!count)list.textContent=tab===1&&!fleet.length?state:'Brak wyników'
+}
+async function xml(path,root){
+ let res=await fetch(path,{cache:'no-store'}),doc=new DOMParser().parseFromString(await res.text(),'application/xml');
+ if(doc.documentElement.nodeName!==root)throw Error();return Array.from(doc.documentElement.children)
+}
+async function depart(s){
+ show(2);tab=3;let key=generation;q.hidden=true;list.replaceChildren();row('‹',s[1],'Wróć do przystanków',()=>show(2));info.textContent='Pobieranie odjazdów…';
+ try{let rows=await xml('stop/'+s[0],'Departures');if(key!==generation)return;
+ for(let a of rows.slice(0,70)){let g=k=>a.getAttribute(k)||'';row(g('r'),g('v')+'  '+g('d'),g('vn'),()=>focusAt(s[2],s[3],s[1]))}
+ info.textContent=rows.length?'Odjazdy · '+rows.length:'Brak odjazdów'
+ }catch(e){if(key===generation)info.textContent='Brak połączenia z rozkładem'}
+}
+async function update(){
+ if(document.hidden||busy)return;busy=true;
+ try{let rows=await xml('vehicles','VL'),data=[];
+ for(let a of rows){let g=k=>a.getAttribute(k)||'',x=+g('x'),y=+g('y'),num=g('nb'),dest=g('op'),line=g('nr').replace(/^(MPK|PKS|MKS|MONIS)\s+/i,''),est=g('positionSource')==='estimated';
+ if(!(x>=21.0&&x<=22.6&&y>=49.65&&y<=50.45)&&!(+g('id')<0&&+g('id')>-70000000&&x&&y))continue;
+ let sub=(num?'Nr '+num:'')+(est?' · pozycja szacowana':'');data.push({x,y,line,num,dest,sub,est,label:line+' '+sub+' '+dest})}
+ fleet=data;last=Date.now();state='Region '+fleet.length+' · '+new Date().toLocaleTimeString('pl-PL')
+ }catch(e){state='Brak połączenia · ponawiam';if(Date.now()-last>60000)fleet=[]}
+ busy=false;if(tab!==1||!list.scrollTop)render();else info.textContent=state
+}
+q.oninput=render;map.on('moveend',()=>{if(!tab)render()});show(0);update();setInterval(update,15000);document.onvisibilitychange=update;
+fetch('stops.json').then(r=>r.json()).then(data=>{stops=data;render()}).catch(()=>info.textContent='Błąd listy przystanków')
+</script></html>
