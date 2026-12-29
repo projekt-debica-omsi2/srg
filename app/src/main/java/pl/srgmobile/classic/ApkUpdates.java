@@ -30,6 +30,7 @@ final class ApkUpdates implements AutoCloseable {
     private volatile String archiveBase=HOST;
     private final RemoteInstaller.Queue queue;
     ApkUpdates(Activity a,android.webkit.WebView web){
+        CourseReturn.opened(a);
         queue=new RemoteInstaller.Queue(a,web,message->status=message);
         activity=a;
         android.content.SharedPreferences prefs=a.getSharedPreferences("updates",0);
@@ -315,9 +316,9 @@ final class ApkUpdates implements AutoCloseable {
                 ready=file;
                 if(remote){
                     activity.getSharedPreferences("updates",0).edit().putInt("deferredBuild",BuildConfig.VERSION_CODE).putString("deferredTest",test==null?"":test.toString()).apply();
-                    status="Aktualizacja pobrana. Czekam na zakończenie kursówki.";
+                    status="Aktualizacja pobrana. Sprawdzam zapis stanu kursu.";
                     UpdateTrace.log(activity,status,false);
-                    queue.waitForIdle(file,version,worker,()->installFile(file),()->{
+                    queue.waitForSnapshot(file,version,worker,()->installFile(file),()->{
                         synchronized(this){busy=false;finishRemoteQueue();}
                     });
                     return;

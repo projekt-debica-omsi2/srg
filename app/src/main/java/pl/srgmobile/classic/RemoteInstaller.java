@@ -29,6 +29,7 @@ public final class RemoteInstaller extends BroadcastReceiver {
         int result=intent.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);
         int id=intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID,-1);
         if(id>=0 && id!=c.getSharedPreferences("updateTrace",0).getInt("session",id))return;
+        if(result>0)CourseReturn.arm(c,false);
         if(result==PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent confirm=intent.getParcelableExtra(Intent.EXTRA_INTENT);
             if(confirm==null||!c.getSystemService(NotificationManager.class).areNotificationsEnabled()){
@@ -37,8 +38,8 @@ public final class RemoteInstaller extends BroadcastReceiver {
             }
             PendingIntent tap=PendingIntent.getActivity(c,id,confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            UpdateTrace.log(c,"Android wymaga potwierdzenia · otwórz powiadomienie SRGMobile poza kursem",false);
-            notice(c,"Po zakończeniu kursu dotknij, aby otworzyć instalator Androida.",tap);
+            UpdateTrace.log(c,"Android wymaga potwierdzenia · otwórz powiadomienie SRGMobile na postoju",false);
+            notice(c,"Na postoju dotknij, aby otworzyć instalator Androida.",tap);
         } else if(result==PackageInstaller.STATUS_SUCCESS) {
             UpdateTrace.log(c,"Zainstalowano",false);
             notice(c,"Zainstalowano "+intent.getStringExtra("release"));
@@ -53,31 +54,39 @@ public final class RemoteInstaller extends BroadcastReceiver {
     }
 
     static final class Queue {
-        private static final String IDLE="(()=>{const s=window.__srg&&window.__srg.state;return !!s && !s.course && !s.variant && !localStorage.getItem('srgCourseSession1420') && !(window.SRGOmsi&&window.SRGOmsi.enabled)})()";
+        private static final String SNAPSHOT="(()=>{try{const api=window.__srg,s=api?.state,k='srgCourseSession1420';"
+            +"if(!s||window.SRGOmsi?.enabled)return 0;"
+            +"if(!s.course&&!s.variant)return localStorage.getItem(k)?0:1;"
+            +"if(!s.course||!s.variant||!api.persistSession)return 0;"
+            +"api.persistSession();const x=JSON.parse(localStorage.getItem(k));"
+            +"return x&&x.routeIndex===s.routeIndex&&(s.course.extra?x.extra?.id===s.course.id:"
+            +"x.variantIndex===s.variant.index&&x.rjSignature===s.rj?.signature&&x.courseKey===(s.course.manualDuty?'duty:'+s.course.task+':'+s.course.tripNo:'rj:'+s.course.index))?2:0;"
+            +"}catch(e){return 0}})()";
         private final Activity activity;
         private final WebView web;
         private final Handler ui=new Handler(Looper.getMainLooper());
         private final Consumer<String> status;
         private volatile boolean closed;
         private volatile int staged=-1;
-        private boolean idleOnce;
+        private boolean readyOnce;
 
         Queue(Activity a,WebView w,Consumer<String> s){activity=a;web=w;status=s;}
-        void waitForIdle(File apk,String release,ExecutorService worker,Runnable manual,Runnable done) {
+        void waitForSnapshot(File apk,String release,ExecutorService worker,Runnable manual,Runnable done) {
             ui.post(()->{
-                idleOnce=false;
-                if(Build.VERSION.SDK_INT>=31)notice(activity,"Pobrano "+release+". Instalacja poza aktywną kursówką.");
+                readyOnce=false;
+                if(Build.VERSION.SDK_INT>=31)notice(activity,"Pobrano "+release+". Przygotowanie instalacji.");
                 poll(apk,release,worker,manual,done);
             });
         }
         private void poll(File apk,String release,ExecutorService worker,Runnable manual,Runnable done) {
             if(closed||activity.isFinishing()||activity.isDestroyed())return;
-            web.evaluateJavascript(IDLE,value->{
+            web.evaluateJavascript(SNAPSHOT,value->{
                 if(closed)return;
                 boolean modern=Build.VERSION.SDK_INT>=31;
-                boolean idle="true".equals(value)&&(modern||activity.hasWindowFocus());
-                if(!idle||!idleOnce) {
-                    idleOnce=idle;
+                boolean active="2".equals(value);
+                boolean idle=(active||"1".equals(value))&&(modern||activity.hasWindowFocus());
+                if(!idle||!readyOnce) {
+                    readyOnce=idle;
                     ui.postDelayed(()->poll(apk,release,worker,manual,done),idle?3000:5000);
                     return;
                 }
@@ -86,6 +95,7 @@ public final class RemoteInstaller extends BroadcastReceiver {
                     UpdateTrace.log(activity,"Potwierdź instalację w Androidzie.",false);
                     status.accept("Potwierdź instalację w Androidzie.");
                     done.run();
+                    CourseReturn.arm(activity,active);
                     manual.run();
                     return;
                 }
@@ -108,6 +118,7 @@ public final class RemoteInstaller extends BroadcastReceiver {
                     Intent target=new Intent(activity,RemoteInstaller.class).putExtra("release",release);
                     PendingIntent callback=PendingIntent.getBroadcast(activity,staged,target,
                         PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
+                    CourseReturn.arm(activity,active);
                     session.commit(callback.getIntentSender());
                     UpdateTrace.submitted(activity,staged);
                     staged=-1;
