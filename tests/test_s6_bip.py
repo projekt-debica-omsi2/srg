@@ -21,3 +21,10 @@ for i,n in [(0,753),(1,738),(2,204),(5,746)]:
  assert times==t['localStopTimes'] and len(times)==len(t['routeStops']), (n,times)
  assert (times[0],times[-1])==(t['startTime'],t['endTime'])
  print(n,len(times),times[0],times[-1])
+for trip,stop_id,stamp in [(3,19,'14:24'),(4,51,'15:46'),(4,68,'16:28')]:
+ t=duty['trips'][trip]
+ pairs=list(zip(t['routeStops'],t['localStopTimes'],strict=True))
+ assert [time for stop,time in pairs if stop['id']==stop_id]==[stamp]
+ known=[time for _,time in pairs if time]
+ assert known==sorted(known) and known[-1]==t['endTime']
+assert duty['trips'][4]['ticketMachineCourseNo']==174
