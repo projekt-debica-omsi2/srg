@@ -12,6 +12,9 @@ import java.util.function.Consumer;
 /** Only verified self-updates requested by the fleet administrator. */
 public final class RemoteInstaller extends BroadcastReceiver {
     private static void notice(Context c, String text) {
+        notice(c,text,null);
+    }
+    private static void notice(Context c,String text,PendingIntent action){
         NotificationManager n=c.getSystemService(NotificationManager.class);
         n.createNotificationChannel(new NotificationChannel("fleet_update","Instalacja SRGMobile",NotificationManager.IMPORTANCE_LOW));
         if(!n.areNotificationsEnabled())return;
@@ -19,22 +22,31 @@ public final class RemoteInstaller extends BroadcastReceiver {
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle("Aktualizacja SRGMobile").setContentText(text)
             .setStyle(new Notification.BigTextStyle().bigText(text))
-            .setOnlyAlertOnce(true).build());
+            .setContentIntent(action).setAutoCancel(action!=null).setOnlyAlertOnce(true).build());
     }
 
     @Override public void onReceive(Context c,Intent intent) {
         int result=intent.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);
         int id=intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID,-1);
+        if(id>=0 && id!=c.getSharedPreferences("updateTrace",0).getInt("session",id))return;
         if(result==PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            // Do not open the confirmation UI on Android 12+.
-            try { c.getPackageManager().getPackageInstaller().abandonSession(id); }
-            catch(RuntimeException ignored) {}
-            UpdateTrace.log(c,"Android wymaga ręcznego potwierdzenia",false);
-            notice(c,"Android wymaga zgody. Dokończ ręcznie w ustawieniach aktualizacji SRGMobile.");
+            Intent confirm=intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if(confirm==null||!c.getSystemService(NotificationManager.class).areNotificationsEnabled()){
+                UpdateTrace.log(c,"Android wymaga zgody · brak dostępnego powiadomienia, otwórz aktualizacje SRGMobile",false);
+                return;
+            }
+            PendingIntent tap=PendingIntent.getActivity(c,id,confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            UpdateTrace.log(c,"Android wymaga potwierdzenia · otwórz powiadomienie SRGMobile poza kursem",false);
+            notice(c,"Po zakończeniu kursu dotknij, aby otworzyć instalator Androida.",tap);
         } else if(result==PackageInstaller.STATUS_SUCCESS) {
             UpdateTrace.log(c,"Zainstalowano",false);
             notice(c,"Zainstalowano "+intent.getStringExtra("release"));
-        } else if(result!=PackageInstaller.STATUS_FAILURE_ABORTED) {
+        } else if(result==PackageInstaller.STATUS_FAILURE_ABORTED||result==PackageInstaller.STATUS_FAILURE_BLOCKED){
+            String reason=result==PackageInstaller.STATUS_FAILURE_ABORTED?"Instalacja anulowana":"Instalacja zablokowana przez Androida";
+            UpdateTrace.log(c,reason+" · kod "+result,false);
+            notice(c,reason);
+        } else {
             UpdateTrace.log(c,"Błąd instalatora Android · kod "+result,result==PackageInstaller.STATUS_FAILURE||result==PackageInstaller.STATUS_FAILURE_TIMEOUT);
             notice(c,"Instalacja nie powiodła się. Sprawdź aktualizacje w SRGMobile.");
         }
@@ -97,9 +109,10 @@ public final class RemoteInstaller extends BroadcastReceiver {
                     PendingIntent callback=PendingIntent.getBroadcast(activity,staged,target,
                         PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
                     session.commit(callback.getIntentSender());
+                    UpdateTrace.submitted(activity,staged);
                     staged=-1;
                     clear();
-                    UpdateTrace.log(activity,"Przekazano pakiet do instalacji w Androidzie.",false);
+
                     status.accept("Przekazano pakiet do instalacji w Androidzie.");
                     done.run();
                 } catch(Exception e){fail(done,"Android nie przyjął aktualizacji. Dokończ ręcznie w SRGMobile.");}

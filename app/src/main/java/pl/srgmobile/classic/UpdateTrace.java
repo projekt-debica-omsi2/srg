@@ -22,7 +22,11 @@ final class UpdateTrace {
             due=System.currentTimeMillis()+minutes*60000L;
             message+=" · ponowienie za "+minutes+" min";
         }else if(retry)message+=" · wykorzystano limit prób";
-        p.edit().putString("message",message).putLong("due",due).apply();
+        p.edit().remove("submittedAt").putString("message",message).putLong("due",due).apply();
+    }
+    static synchronized void submitted(Context c,int session){
+        log(c,"Przekazano pakiet do instalacji w Androidzie.",false);
+        prefs(c).edit().putLong("submittedAt",System.currentTimeMillis()).putInt("session",session).apply();
     }
     static synchronized JSONObject poll(Context c,JSONObject payload)throws Exception{
         SharedPreferences p=prefs(c);
@@ -32,6 +36,15 @@ final class UpdateTrace {
             return null;
         }
         int n=p.getInt("attempt",1);
+        long sent=p.getLong("submittedAt",0);
+        if(sent>0 && System.currentTimeMillis()-sent>=300000L){
+            String state="Brak wyniku Androida po 5 min";
+            try {
+                state+=c.getPackageManager().getPackageInstaller().getSessionInfo(p.getInt("session",-1))==null
+                    ?" · brak sesji instalatora":" · sesja instalatora nadal istnieje";
+            } catch(RuntimeException ignored){}
+            log(c,state,false);
+        }
         payload.put("updateLog","Próba "+n+" · "+p.getString("message",""));
         long due=p.getLong("due",0);
         if(due==0||System.currentTimeMillis()<due)return null;
