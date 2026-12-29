@@ -47,3 +47,9 @@ for d in duties:
    i=next(i for i,s in enumerate(t['routeStops']) if s['id'] in (19,51))
    assert t['localStopTimes'][i]==times[t['sourceCourseId']]
 print('Rynek-Ratusz OK',len(times))
+from itertools import groupby
+corridor = 'GŁOWACKIEGO|KRAKOWSKA|LATOSZYN|PODGRODZIE|PARKOSZ|PILZNO LWOWSKA|PILZNO ZAJEZDNIA|PILZNO BUJNOWSKIEGO|STRZEGOCICE|BIELOWY|JAWORZE GÓRNE|KAMIENICA DOLNA|PRZECZYCA|ZAWADKA BRZOSTECKA|BRZOSTEK'.split('|')
+for idx,expected in [(5,corridor),(2,corridor[::-1])]:
+ stops=duty['trips'][idx]['routeStops']
+ assert [k for k,_ in groupby(s['street'] for s in stops)]==expected
+ assert all('RYNEK' not in s['name'] for s in stops)
