@@ -5,8 +5,8 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
-try:from .transport_types import on_tracks
-except ImportError:from transport_types import on_tracks
+try:from .transport_types import on_tracks,rail_station
+except ImportError:from transport_types import on_tracks,rail_station
 try:from . import regional_live as live
 except ImportError:import regional_live as live
 VERSION=50
@@ -271,8 +271,7 @@ class Compat:
   # SZACOWANA: interpolacja między stacjami po godzinach rozkładu przesuniętych o prognozę PKP PLK.
   # Pokazujemy tylko kursy, dla których jest prognoza; opis mówi wprost, że to nie GPS.
   n=self.app.network
-  national,local=live.rail_index(n)
-  trains=national if routes or numbers or variants or courses else local
+  _,trains=live.rail_index(n)
   if not trains:return []
   try:from .rzeszow_rt import train_delay
   except ImportError:from rzeszow_rt import train_delay
@@ -335,6 +334,7 @@ class Compat:
     attrs.update(id=str(v['id']),nb=str(v['number']),nr=line,op=v['source']+' · GPS bez dopasowania kursu',x=str(v['lon']),y=str(v['lat']),px=str(v['lon']),py=str(v['lat']),p='A',vt='A')
     result.append(attrs)
     continue
+   if rail_station(trip) and not live.debica_train(trip):continue
    if v.get('delay') is None and v.get('predictions'):
     midnight=datetime.combine(live.service_day(trip,v,day),datetime.min.time(),live.WARSAW).timestamp()
     applicable=[(i,s) for i,s in enumerate(trip['route']) if s.get('seq') in v['predictions']]
@@ -350,7 +350,6 @@ class Compat:
    attrs={k:'' for k in ['id','nb','nr','wt','kr','op','ik','lp','dp','dw','x','y','px','py','o','s','p','nk','is','vt','c','nnr','nwt','nop','nkr','nap','kwi']}
    attrs.update(id=str(v['id']),nb=str(v['number']),nr=line,wt=variant,kr='T',op=trip['direction'],ik=course,lp='0',dp='0',dw='0',x=str(v['lon']),y=str(v['lat']),px=str(v['lon']),py=str(v['lat']),o=str(int(v['delay'] or 0)),s='0',p='A',nk='0',vt='A',nap='0',kwi='')
    if trip.get('source')=='PKP':
-    if not (routes or numbers or variants or courses or live.debica_train(trip)):continue
     attrs.update(p='T',vt='T',op=' '.join(x for x in (trip.get('trainName',''),trip['direction']) if x))
    if on_tracks(trip):attrs.update(p='T',vt='T')
    attrs['kwi']=str(trip.get('duty') or '');attrs['is']='0';result.append(attrs)

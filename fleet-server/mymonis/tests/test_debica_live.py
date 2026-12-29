@@ -95,8 +95,7 @@ class DebicaLiveTests(unittest.TestCase):
         for v in rows:
             self.assertEqual((v.get('positionSource'), v.get('vt'), v.get('o')), ('estimated', 'T', '120'))
             self.assertTrue(20.974 < float(v.get('x')) < 21.409)
-        outside, = self.markers(api, cRouteLst='IC 125')
-        self.assertEqual(outside.get('nr'), 'IC 125')
+        self.assertEqual(self.markers(api, cRouteLst='IC 125'), [])
         self.assertEqual(self.markers(api, cRouteLst='IC 124'), [])
 
     def test_after_midnight_uses_previous_service_day_and_sequence_zero(self):

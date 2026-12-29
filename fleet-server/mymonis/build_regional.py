@@ -12,6 +12,15 @@ def build(root=None,output=None,extra=None,version_base=500000000,profile='MKS +
  for name in ['mks-current.sqlite','mks-current.gz']:shutil.copy2(root/'references'/name,output/'references'/name)
  base=json.loads((root/'data/schedules.json').read_text(encoding='utf-8-sig'));feeds=json.loads((root/'data/rzeszow-gtfs.json').read_text(encoding='utf-8'))['feeds']
  for x in extra or []:feeds+=json.loads(Path(x).read_text(encoding='utf-8'))['feeds']
+ try:
+  from .regional_live import debica_train
+  from .transport_types import rail_station
+ except ImportError:
+  from regional_live import debica_train
+  from transport_types import rail_station
+ for f in feeds:
+  f['trips']=[t for t in f['trips'] if not rail_station(t) or debica_train(t)]
+  if f.get('source')=='PKP' and not f['trips']:raise ValueError('Missing Debica train services')
  trips=base['trips']+[t for f in feeds for t in f['trips']]
  (output/'data/schedules.json').write_text(json.dumps(dict(base,trips=trips),ensure_ascii=False,separators=(',',':')),encoding='utf-8')
  (output/'data/gtfs-shapes.json').write_text(json.dumps({k:v for f in feeds for k,v in f['shapes'].items()},separators=(',',':')),encoding='utf-8')
@@ -23,6 +32,9 @@ def build(root=None,output=None,extra=None,version_base=500000000,profile='MKS +
  (output/'data/sources.json').write_text(json.dumps(sources,ensure_ascii=False,indent=2),encoding='utf-8')
  trip_count=len(trips)
  del trips,feeds,base
+ return finish(output,version_base,profile,sources,trip_count)
+
+def finish(output,version_base,profile,sources,trip_count):
  import gc;gc.collect()
  for script in ['build_mybus_compat.py','build_combined.py']:
   subprocess.run([sys.executable,'-X','utf8',str(output/script)],cwd=output,check=True,timeout=3600,env=dict(os.environ,SRG_DEFER_GZIP="1"))
