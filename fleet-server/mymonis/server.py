@@ -9,6 +9,34 @@ try:
  from .engine import Network,minute,hhmm,key,distance,service as service_for_view
 except ImportError:
  from engine import Network,minute,hhmm,key,distance,service as service_for_view
+def classic_vehicle_xml(body):
+ # Legacy Android reads these attributes unconditionally even without a next trip.
+ from xml.etree import ElementTree as ET
+ root=ET.fromstring(body)
+ changed=False
+ for v in root.findall('V'):
+  for field in ('c','nnr','nwt','nop','nkr','kwi'):
+   if field not in v.attrib:
+    v.set(field,'')
+    changed=True
+  if not v.get('nap'):
+   v.set('nap','0')
+   changed=True
+ return ET.tostring(root,encoding='utf-8') if changed else body
+
+def map_query(path):
+ # Classic myBus sends two sentinels when favorites are empty after upgrade.
+ base,_,query=path.partition('?')
+ if not base.endswith('/SchedulesService.svc/GetVehicles'):return path
+ args=parse_qs(query,keep_blank_values=True)
+ fields=('cRouteLst','cDirLst')
+ if all(args.get(k)==['%none%'] for k in fields) and all(
+     all(v in ('','%none%') for v in args.get(k,[]))
+     for k in ('cTrackLst','cIdLst','cNbLst','cKrsLst')):
+  for k in (*fields,'cTrackLst','cIdLst','cNbLst','cKrsLst'):args.pop(k,None)
+  return base+('?' + urlencode(args,doseq=True) if args else '')
+ return path
+
 ROOT=Path(__file__).parent
 E=lambda x:html.escape(str(x),quote=True)
 NOTICE='Dane testowe z rozkładu SRG. Pokazujemy tylko znane godziny. Dni kursowania, ferie i święta wymagają potwierdzenia przewoźnika.'
@@ -30,6 +58,8 @@ class PassengerApp:
   # No planner warm-up here. Automatic data updates may replace this
   # instance on boot. Build a profile once, when an actual query needs it.
  def response(self,h,status,body,content='text/html; charset=utf-8',headers=None):
+  if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetVehicles') and 'xml' in content:
+   body=classic_vehicle_xml(body)
   try:h._mybusStatus=(status,len(body) if body is not None else 0)
   except Exception:pass
   return self._response(h,status,body,content,headers)
@@ -39,6 +69,7 @@ class PassengerApp:
   for k,v in (headers or {}).items():h.send_header(k,v)
   h.end_headers();h.wfile.write(body)
  def handle(self,h):
+  h.path=map_query(h.path)
   if h.path.startswith('/mymonis/node-data/'):
    if __package__:from .node_snapshot import serve
    else:from node_snapshot import serve
