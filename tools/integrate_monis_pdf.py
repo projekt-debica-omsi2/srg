@@ -387,6 +387,37 @@ def pilzno_zwiernik_courses(base):
     return out
 
 
+
+def complete_dr_routes(courses):
+    """S-24 12:20 and 14:00, only full terminal-to-terminal MONIS runs."""
+    variants = json.loads((ROOT / "route_data.json").read_text(encoding="utf8"))["variants"]
+    reviewed = (ASSET.parent / "reviewed-gps.js").read_text(encoding="utf8")
+    gps = {x["id"]: x for x in json.loads(reviewed.split("=", 1)[1].strip().rstrip(";"))}
+    templates = {}
+    for number, ends in [(13, (1, 34)), (14, (40, 68))]:
+        ids = next(v["stopIds"] for v in variants if v["line"] == "1" and v["variantNo"] == number)
+        assert (ids[0], ids[-1]) == ends and len(set(ids)) == len(ids)
+        templates[ends] = ids
+    count = 0
+    for c in courses:
+        old = c.get("routeStops")
+        if not old or c.get("routeLine") != "DR" or not c.get("operator", "").startswith("MONIS"):
+            continue
+        ids = templates.get((old[0]["id"], old[-1]["id"]))
+        if not ids:
+            continue
+        assert len(old) == len(c["localStopTimes"])
+        labels = {s["id"]: s.get("sourceName") for s in old}
+        times = {s["id"]: t for s, t in zip(old, c["localStopTimes"]) if t}
+        if times.keys() - set(ids):
+            raise ValueError(f"Unmatched timed stop {c['id']}")
+        c["routeStops"] = [dict(gps[i], gpsVerified=True, gpsRadius=50, sourceName=labels.get(i) or gps[i]["name"]) for i in ids]
+        assert all(s["lat"] and s["lon"] and s["street"] for s in c["routeStops"])
+        c["localStopTimes"] = [times.get(i) for i in ids]
+        c["gpsMissingStopIds"] = []
+        count += 1
+    return count
+
 def main():
     html = ASSET.read_text(encoding='utf-8')
     tables = parse(SRC.read_text(encoding='utf-8-sig'))
@@ -501,12 +532,13 @@ def main():
                                     'gpsVerified': False, 'gpsSource': kl['source'],
                                     'gpsStatus': 'współrzędne istniejącego przystanku SRG'})
     courses += pilzno_zwiernik_courses(next(c for c in courses if c['id'] == 'MONIS-3-T-352'))
+    complete_dr_routes(courses)
     courses.sort(key=lambda c: (minutes(c['startTime']), c['routeLine'], c['tripNo']))
     for i, c in enumerate(courses):
         c['variantIndex'] = 3000 + i
     assert len({c['id'] for c in courses}) == len(courses)
     data = {'format': 'srg-standalone-courses-v1', 'createdAt': '2026-12-07',
-            'note': 'Osobne kursy bez kursówki. GPS nowych przystanków tylko z OSM, wszystkie gpsVerified=false.',
+            'note': 'Osobne kursy bez kursówki. GPS nowych przystanków tylko z OSM, Pełne DR według S-24 z GPS SRG.',
             'newStopIds': {str(v): k for k, v in new_ids.items()}, 'courses': courses}
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     # wstrzyknięcie do aplikacji — osobna stała, MANUAL_DUTIES bez zmian
