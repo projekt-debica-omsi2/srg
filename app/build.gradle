@@ -14,12 +14,12 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'pl.srgmobile.classic.StopModuleProbe'
-        versionCode (routePilot ? 1160400 : 1159901)
-        versionName (routePilot ? '1.6.4-pilot' : '1.5.100')
+        versionCode (routePilot ? 1160400 : (gpsTestEdition ? 1160500 : 1159901))
+        versionName (routePilot ? '1.6.4-pilot' : (gpsTestEdition ? '1.6.5' : '1.5.100'))
         if (gpsTestEdition) versionNameSuffix '-testgps'
         else if (testEdition) versionNameSuffix '-test'
         buildConfigField 'boolean', 'SRG_PUBLIC', publicEdition.toString()
-        manifestPlaceholders = [appLabel: testEdition ? 'SRGMobile — test lokalny' : 'SRGMobile']
+        manifestPlaceholders = [appLabel: testEdition ? 'SRGMobile â€” test lokalny' : 'SRGMobile']
     }
     buildFeatures { buildConfig true }
     if (publicEdition) {
@@ -35,7 +35,26 @@ android {
                 eachFile { path = name }
                 includeEmptyDirs = false
             }
-            into layout.buildDirectory.dir('stableGpsAssets')
+            def current = file('src/main/assets/index.html')
+            inputs.file(current)
+            def stable = layout.buildDirectory.dir('stableGpsAssets')
+            into stable
+            doLast {
+                // Preserve stable ETL controls while shipping current duties and standalone trips.
+                def page = stable.get().file('index.html').asFile
+                def base = page.getText('UTF-8')
+                def source = current.getText('UTF-8')
+                def range = { String html ->
+                    int first = html.indexOf('const MANUAL_DUTIES=')
+                    int last = html.indexOf('const MANUAL_STANDALONE_COURSES=', first)
+                    int end = html.indexOf('\n', last)
+                    if (first < 0 || last <= first || end <= last) throw new GradleException('Missing timetable block')
+                    [first, end]
+                }
+                def old = range(base)
+                def fresh = range(source)
+                page.setText(base.substring(0,old[0]) + source.substring(fresh[0],fresh[1]) + base.substring(old[1]),'UTF-8')
+            }
         }
         sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('stableGpsAssets').get().asFile]
         tasks.named('preBuild').configure { dependsOn stableAssets }
@@ -87,7 +106,7 @@ dependencies {
 gradle.taskGraph.whenReady { graph ->
     if (graph.allTasks.any { it.project == project && it.name.toLowerCase().contains('release') }) {
         if (!System.getenv('SRG_KEYSTORE_PATH') || !System.getenv('SRG_KEYSTORE_PASSWORD')) {
-            throw new GradleException('Brak stałego podpisu. Uruchom jednorazowo tools/setup_signing.py; nie zmieniaj istniejącego klucza.')
+            throw new GradleException('Brak staĹ‚ego podpisu. Uruchom jednorazowo tools/setup_signing.py; nie zmieniaj istniejÄ…cego klucza.')
         }
     }
 }

@@ -533,6 +533,8 @@ def main():
                                     'gpsStatus': 'współrzędne istniejącego przystanku SRG'})
     courses += pilzno_zwiernik_courses(next(c for c in courses if c['id'] == 'MONIS-3-T-352'))
     complete_dr_routes(courses)
+    from rynek_times import apply as apply_rynek_times
+    apply_rynek_times(courses)
     courses.sort(key=lambda c: (minutes(c['startTime']), c['routeLine'], c['tripNo']))
     for i, c in enumerate(courses):
         c['variantIndex'] = 3000 + i

@@ -513,7 +513,7 @@
     null,
     null,
     "04:58",
-    null,
+    "05:01",
     null,
     null,
     "05:11",
@@ -727,7 +727,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3001
+   "variantIndex": 3001,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-0500-Dn-z56",
@@ -925,7 +928,7 @@
     null,
     null,
     "05:42",
-    null,
+    "05:44",
     null,
     null,
     "05:53",
@@ -1289,7 +1292,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3003
+   "variantIndex": 3003,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-0510-Sx-z14",
@@ -1313,7 +1319,7 @@
     null,
     null,
     "05:23",
-    null,
+    "05:26",
     null,
     null,
     "05:36",
@@ -1527,7 +1533,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3004
+   "variantIndex": 3004,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-503-P-749",
@@ -1850,7 +1859,7 @@
     "06:03",
     null,
     null,
-    null,
+    "06:11",
     "06:14",
     null,
     null,
@@ -2054,7 +2063,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3006
+   "variantIndex": 3006,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-PZ-T-0530",
@@ -2835,7 +2847,7 @@
     null,
     null,
     "06:22",
-    null,
+    "06:24",
     null,
     null,
     "06:33",
@@ -3199,7 +3211,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3010
+   "variantIndex": 3010,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-0545-Hnp-z56",
@@ -3392,7 +3407,7 @@
     "06:18",
     null,
     null,
-    null,
+    "06:26",
     "06:29",
     null,
     null,
@@ -3596,7 +3611,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3012
+   "variantIndex": 3012,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-0555-Dn-z14",
@@ -3620,7 +3638,7 @@
     null,
     null,
     "06:08",
-    null,
+    "06:11",
     null,
     null,
     "06:21",
@@ -3834,7 +3852,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3013
+   "variantIndex": 3013,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-0600-6n",
@@ -3869,7 +3890,7 @@
     null,
     null,
     "06:34",
-    null,
+    "06:36",
     null,
     null,
     "06:43",
@@ -4180,7 +4201,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3014
+   "variantIndex": 3014,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-0600-Sx",
@@ -4214,7 +4238,7 @@
     "06:30",
     null,
     null,
-    null,
+    "06:39",
     "06:41",
     null,
     null,
@@ -4581,7 +4605,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3015
+   "variantIndex": 3015,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-100-T-528",
@@ -5040,7 +5067,7 @@
     null,
     null,
     "06:42",
-    null,
+    "06:44",
     null,
     null,
     "06:53",
@@ -5404,7 +5431,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3017
+   "variantIndex": 3017,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-500-T-700",
@@ -7418,7 +7448,7 @@
     null,
     null,
     "07:07",
-    null,
+    "07:09",
     null,
     null,
     "07:18",
@@ -7782,7 +7812,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3023
+   "variantIndex": 3023,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-0630-Dn",
@@ -7816,7 +7849,7 @@
     "07:00",
     null,
     null,
-    null,
+    "07:09",
     "07:11",
     null,
     null,
@@ -8183,7 +8216,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3024
+   "variantIndex": 3024,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-3-P-335",
@@ -8992,7 +9028,7 @@
     null,
     null,
     "06:53",
-    null,
+    "06:56",
     null,
     null,
     "07:06",
@@ -9206,7 +9242,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3028
+   "variantIndex": 3028,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-502-P-719",
@@ -9833,7 +9872,7 @@
     "07:26",
     null,
     null,
-    null,
+    "07:35",
     "07:39",
     null,
     null,
@@ -10200,7 +10239,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3031
+   "variantIndex": 3031,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-500-P-711",
@@ -11018,7 +11060,7 @@
     null,
     null,
     "07:56",
-    null,
+    "07:59",
     null,
     null,
     "08:09",
@@ -11382,7 +11424,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3034
+   "variantIndex": 3034,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-0715-6n-z41",
@@ -11413,7 +11458,7 @@
     "07:40",
     null,
     null,
-    null,
+    "07:49",
     "07:51",
     null,
     null,
@@ -11730,7 +11775,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3035
+   "variantIndex": 3035,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-0725-Sx-z14",
@@ -11754,7 +11802,7 @@
     null,
     null,
     "07:39",
-    null,
+    "07:42",
     null,
     null,
     "07:52",
@@ -11968,7 +12016,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3036
+   "variantIndex": 3036,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-0730-Dn",
@@ -12002,7 +12053,7 @@
     "08:00",
     null,
     null,
-    null,
+    "08:09",
     "08:11",
     null,
     null,
@@ -12369,7 +12420,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3037
+   "variantIndex": 3037,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-RO-P-0750-Sx",
@@ -12401,7 +12455,7 @@
     "08:23",
     null,
     null,
-    null,
+    "08:31",
     "08:34",
     null,
     null,
@@ -12605,7 +12659,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3038
+   "variantIndex": 3038,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-3-P-110",
@@ -13735,7 +13792,7 @@
     null,
     null,
     "08:52",
-    null,
+    "08:54",
     null,
     null,
     "09:03",
@@ -14099,7 +14156,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3042
+   "variantIndex": 3042,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-0815-Dn-z14",
@@ -14123,7 +14183,7 @@
     null,
     null,
     "08:28",
-    null,
+    "08:31",
     null,
     null,
     "08:41",
@@ -14337,7 +14397,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3043
+   "variantIndex": 3043,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-0820-Dn",
@@ -14371,7 +14434,7 @@
     "08:50",
     null,
     null,
-    null,
+    "08:59",
     "09:01",
     null,
     null,
@@ -14738,7 +14801,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3044
+   "variantIndex": 3044,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-502-T-747",
@@ -14943,7 +15009,7 @@
     null,
     null,
     "09:04",
-    null,
+    "09:06",
     null,
     null,
     "09:13",
@@ -15254,7 +15320,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3046
+   "variantIndex": 3046,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-0845-Sx",
@@ -15288,7 +15357,7 @@
     "09:15",
     null,
     null,
-    null,
+    "09:24",
     "09:26",
     null,
     null,
@@ -15655,7 +15724,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3047
+   "variantIndex": 3047,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-500-T-702",
@@ -16088,7 +16160,7 @@
     null,
     null,
     "09:37",
-    null,
+    "09:39",
     null,
     null,
     "09:48",
@@ -16452,7 +16524,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3050
+   "variantIndex": 3050,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-RO-P-0905-Sx",
@@ -16484,7 +16559,7 @@
     "09:38",
     null,
     null,
-    null,
+    "09:46",
     "09:49",
     null,
     null,
@@ -16688,7 +16763,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3051
+   "variantIndex": 3051,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-502-P-653",
@@ -17270,7 +17348,7 @@
     "10:08",
     null,
     null,
-    null,
+    "10:16",
     "10:19",
     null,
     null,
@@ -17474,7 +17552,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3054
+   "variantIndex": 3054,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-503-T-738",
@@ -17791,7 +17872,7 @@
     null,
     null,
     "10:22",
-    null,
+    "10:24",
     null,
     null,
     "10:33",
@@ -18155,7 +18236,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3056
+   "variantIndex": 3056,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1010-Dn",
@@ -18189,7 +18273,7 @@
     "10:40",
     null,
     null,
-    null,
+    "10:49",
     "10:51",
     null,
     null,
@@ -18556,7 +18640,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3057
+   "variantIndex": 3057,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1030-Sx-z14",
@@ -18580,7 +18667,7 @@
     null,
     null,
     "10:43",
-    null,
+    "10:46",
     null,
     null,
     "10:56",
@@ -18794,7 +18881,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3058
+   "variantIndex": 3058,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1035-Dn",
@@ -18831,7 +18921,7 @@
     null,
     null,
     "11:12",
-    null,
+    "11:14",
     null,
     null,
     "11:22",
@@ -19195,7 +19285,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3059
+   "variantIndex": 3059,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1045-Dn",
@@ -19229,7 +19322,7 @@
     "11:15",
     null,
     null,
-    null,
+    "11:24",
     "11:26",
     null,
     null,
@@ -19596,7 +19689,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3060
+   "variantIndex": 3060,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-500-T-701",
@@ -19985,7 +20081,7 @@
     "11:25",
     null,
     null,
-    null,
+    "11:32",
     "11:34",
     null,
     null,
@@ -20302,7 +20398,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3062
+   "variantIndex": 3062,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-503-P-204",
@@ -21330,7 +21429,7 @@
     "11:40",
     null,
     null,
-    null,
+    "11:49",
     "11:51",
     null,
     null,
@@ -21697,7 +21796,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3066
+   "variantIndex": 3066,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1115-Dn",
@@ -21734,7 +21836,7 @@
     null,
     null,
     "11:52",
-    null,
+    "11:54",
     null,
     null,
     "12:03",
@@ -22098,7 +22200,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3067
+   "variantIndex": 3067,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-PZ-T-1120",
@@ -22302,7 +22407,7 @@
     "12:10",
     null,
     null,
-    null,
+    "12:19",
     "12:21",
     null,
     null,
@@ -22669,7 +22774,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3069
+   "variantIndex": 3069,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1145-Dn",
@@ -22706,7 +22814,7 @@
     null,
     null,
     "12:22",
-    null,
+    "12:24",
     null,
     null,
     "12:33",
@@ -23070,7 +23178,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3070
+   "variantIndex": 3070,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-502-T-720",
@@ -23264,7 +23375,7 @@
     null,
     null,
     "12:09",
-    null,
+    "12:12",
     null,
     null,
     "12:21",
@@ -23465,7 +23576,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3072
+   "variantIndex": 3072,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-RO-P-1200-Dn",
@@ -23497,7 +23611,7 @@
     "12:33",
     null,
     null,
-    null,
+    "12:41",
     "12:44",
     null,
     null,
@@ -23701,7 +23815,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3073
+   "variantIndex": 3073,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1220-Sx",
@@ -23738,7 +23855,7 @@
     null,
     null,
     "12:57",
-    null,
+    "12:59",
     null,
     null,
     "13:08",
@@ -24102,7 +24219,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3074
+   "variantIndex": 3074,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-500-P-714",
@@ -24503,7 +24623,7 @@
     "13:03",
     null,
     null,
-    null,
+    "13:11",
     "13:14",
     null,
     null,
@@ -24707,7 +24827,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3076
+   "variantIndex": 3076,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-500-T-703",
@@ -25102,7 +25225,7 @@
     null,
     null,
     "13:22",
-    null,
+    "13:24",
     null,
     null,
     "13:33",
@@ -25466,7 +25589,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3078
+   "variantIndex": 3078,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1250-Dn",
@@ -25500,7 +25626,7 @@
     "13:20",
     null,
     null,
-    null,
+    "13:29",
     "13:31",
     null,
     null,
@@ -25867,7 +25993,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3079
+   "variantIndex": 3079,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-PZ-T-1310",
@@ -26072,7 +26201,7 @@
     null,
     null,
     "13:49",
-    null,
+    "13:51",
     null,
     null,
     "13:58",
@@ -26383,7 +26512,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3081
+   "variantIndex": 3081,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1315-6n-z41",
@@ -26414,7 +26546,7 @@
     "13:40",
     null,
     null,
-    null,
+    "13:47",
     "13:49",
     null,
     null,
@@ -26731,7 +26863,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3082
+   "variantIndex": 3082,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-503-T-741",
@@ -27156,7 +27291,7 @@
     null,
     null,
     "13:38",
-    null,
+    "13:41",
     null,
     null,
     "13:51",
@@ -27370,7 +27505,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3084
+   "variantIndex": 3084,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1325-Sx-z56",
@@ -27964,7 +28102,7 @@
     "14:04",
     null,
     null,
-    null,
+    "14:13",
     "14:17",
     null,
     null,
@@ -28168,7 +28306,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3087
+   "variantIndex": 3087,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1340-Dn",
@@ -28205,7 +28346,7 @@
     null,
     null,
     "14:24",
-    null,
+    "14:24",
     null,
     null,
     "14:33",
@@ -28569,7 +28710,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3088
+   "variantIndex": 3088,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1345-Sx-z14",
@@ -28593,7 +28737,7 @@
     null,
     null,
     "13:58",
-    null,
+    "14:01",
     null,
     null,
     "14:11",
@@ -28807,7 +28951,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3089
+   "variantIndex": 3089,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1400-Dn",
@@ -28841,7 +28988,7 @@
     "14:30",
     null,
     null,
-    null,
+    "14:41",
     "14:45",
     null,
     null,
@@ -29208,7 +29355,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3090
+   "variantIndex": 3090,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1405-Sx",
@@ -29245,7 +29395,7 @@
     null,
     null,
     "14:49",
-    null,
+    "14:49",
     null,
     null,
     "14:58",
@@ -29609,7 +29759,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3091
+   "variantIndex": 3091,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-500-T-704",
@@ -31586,7 +31739,7 @@
     "14:50",
     null,
     null,
-    null,
+    "15:01",
     "15:05",
     null,
     null,
@@ -31953,7 +32106,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3097
+   "variantIndex": 3097,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1430-Dn",
@@ -31990,7 +32146,7 @@
     null,
     null,
     "15:14",
-    null,
+    "15:14",
     null,
     null,
     "15:23",
@@ -32354,7 +32510,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3098
+   "variantIndex": 3098,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-RO-P-1445-Sx",
@@ -32386,7 +32545,7 @@
     "15:20",
     null,
     null,
-    null,
+    "15:29",
     "15:32",
     null,
     null,
@@ -32590,7 +32749,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3099
+   "variantIndex": 3099,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-PZ-T-1445",
@@ -32976,7 +33138,7 @@
     null,
     null,
     "15:42",
-    null,
+    "15:44",
     null,
     null,
     "15:51",
@@ -33287,7 +33449,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3102
+   "variantIndex": 3102,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1505-Dn",
@@ -33321,7 +33486,7 @@
     "15:35",
     null,
     null,
-    null,
+    "15:46",
     "15:48",
     null,
     null,
@@ -33688,7 +33853,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3103
+   "variantIndex": 3103,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-503-P-758",
@@ -34493,7 +34661,7 @@
     "15:40",
     null,
     null,
-    null,
+    "15:47",
     "15:49",
     null,
     null,
@@ -34810,7 +34978,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3107
+   "variantIndex": 3107,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-503-T-744",
@@ -35998,7 +36169,7 @@
     "15:55",
     null,
     null,
-    null,
+    "16:04",
     "16:06",
     null,
     null,
@@ -36365,7 +36536,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3112
+   "variantIndex": 3112,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-100-P-179",
@@ -36811,7 +36985,7 @@
     null,
     null,
     "15:43",
-    null,
+    "15:46",
     null,
     null,
     "15:56",
@@ -37025,7 +37199,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3114
+   "variantIndex": 3114,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-502-T-717",
@@ -37751,7 +37928,7 @@
     "16:20",
     null,
     null,
-    null,
+    "16:29",
     "16:31",
     null,
     null,
@@ -38118,7 +38295,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3117
+   "variantIndex": 3117,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1600-Dn",
@@ -38155,7 +38335,7 @@
     null,
     null,
     "16:39",
-    null,
+    "16:39",
     null,
     null,
     "16:48",
@@ -38519,7 +38699,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3118
+   "variantIndex": 3118,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-500-T-706",
@@ -38911,7 +39094,7 @@
     "16:45",
     null,
     null,
-    null,
+    "16:54",
     "16:56",
     null,
     null,
@@ -39278,7 +39461,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3120
+   "variantIndex": 3120,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-503-T-746",
@@ -39595,7 +39781,7 @@
     null,
     null,
     "17:24",
-    null,
+    "17:24",
     null,
     null,
     "17:33",
@@ -39959,7 +40145,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3122
+   "variantIndex": 3122,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-RO-P-1650-Sx",
@@ -39991,7 +40180,7 @@
     "17:23",
     null,
     null,
-    null,
+    "17:31",
     "17:34",
     null,
     null,
@@ -40195,7 +40384,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3123
+   "variantIndex": 3123,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-502-P-66",
@@ -40407,7 +40599,7 @@
     "17:33",
     null,
     null,
-    null,
+    "17:40",
     "17:42",
     null,
     null,
@@ -40601,7 +40793,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3125
+   "variantIndex": 3125,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1715-Hnp-z14",
@@ -40625,7 +40820,7 @@
     null,
     null,
     "17:24",
-    null,
+    "17:26",
     null,
     null,
     "17:35",
@@ -40839,7 +41034,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3126
+   "variantIndex": 3126,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1720-Dn",
@@ -40873,7 +41071,7 @@
     "17:50",
     null,
     null,
-    null,
+    "17:59",
     "18:01",
     null,
     null,
@@ -41240,7 +41438,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3127
+   "variantIndex": 3127,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-502-T-718",
@@ -41555,7 +41756,7 @@
     null,
     null,
     "18:03",
-    null,
+    "18:06",
     null,
     null,
     "18:16",
@@ -41769,7 +41970,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3129
+   "variantIndex": 3129,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1805-6n-z14",
@@ -41793,7 +41997,7 @@
     null,
     null,
     "18:14",
-    null,
+    "18:17",
     null,
     null,
     "18:25",
@@ -41994,7 +42198,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3130
+   "variantIndex": 3130,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-500-T-707",
@@ -42389,7 +42596,7 @@
     null,
     null,
     "18:54",
-    null,
+    "18:54",
     null,
     null,
     "19:03",
@@ -42753,7 +42960,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3132
+   "variantIndex": 3132,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1815-Dn",
@@ -42787,7 +42997,7 @@
     "18:45",
     null,
     null,
-    null,
+    "18:54",
     "18:56",
     null,
     null,
@@ -43154,7 +43364,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3133
+   "variantIndex": 3133,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-502-T-654",
@@ -43358,7 +43571,7 @@
     "19:45",
     null,
     null,
-    null,
+    "19:54",
     "19:56",
     null,
     null,
@@ -43725,7 +43938,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3135
+   "variantIndex": 3135,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-1920-6n-z41",
@@ -43756,7 +43972,7 @@
     "19:45",
     null,
     null,
-    null,
+    "19:52",
     "19:54",
     null,
     null,
@@ -44073,7 +44289,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3136
+   "variantIndex": 3136,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-1945-Dn",
@@ -44110,7 +44329,7 @@
     null,
     null,
     "20:23",
-    null,
+    "20:23",
     null,
     null,
     "20:32",
@@ -44474,7 +44693,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3137
+   "variantIndex": 3137,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-2015-Dn",
@@ -44508,7 +44730,7 @@
     "20:45",
     null,
     null,
-    null,
+    "20:54",
     "20:56",
     null,
     null,
@@ -44875,7 +45097,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3138
+   "variantIndex": 3138,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-T-2025-6n",
@@ -44910,7 +45135,7 @@
     null,
     null,
     "20:59",
-    null,
+    "21:01",
     null,
     null,
     null,
@@ -45221,7 +45446,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3139
+   "variantIndex": 3139,
+   "stopTimeSources": {
+    "19": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-2130-Dn",
@@ -45255,7 +45483,7 @@
     "22:00",
     null,
     null,
-    null,
+    "22:09",
     "22:11",
     null,
     null,
@@ -45622,7 +45850,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3140
+   "variantIndex": 3140,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   },
   {
    "id": "MONIS-DR-P-2130-6n-z41",
@@ -45653,7 +45884,7 @@
     "21:54",
     null,
     null,
-    null,
+    "22:00",
     "22:02",
     null,
     null,
@@ -45970,7 +46201,10 @@
    "exactTimesOnly": true,
    "preserveUnknownTimes": true,
    "routePending": false,
-   "variantIndex": 3141
+   "variantIndex": 3141,
+   "stopTimeSources": {
+    "51": "11932.jpg MONIS Rynek-Ratusz 01.03.2026"
+   }
   }
  ]
 }
