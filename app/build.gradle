@@ -14,8 +14,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'pl.srgmobile.classic.StopModuleProbe'
-        versionCode (routePilot ? 1160400 : (gpsTestEdition ? 1160900 : 1159901))
-        versionName (routePilot ? '1.6.4-pilot' : (gpsTestEdition ? '1.6.9' : '1.5.100'))
+        versionCode (routePilot ? 1160400 : (gpsTestEdition ? 1161000 : 1159901))
+        versionName (routePilot ? '1.6.4-pilot' : (gpsTestEdition ? '1.6.10' : '1.5.100'))
         if (gpsTestEdition) versionNameSuffix '-testgps'
         else if (testEdition) versionNameSuffix '-test'
         buildConfigField 'boolean', 'SRG_PUBLIC', publicEdition.toString()
@@ -43,6 +43,13 @@ android {
                 // Preserve stable ETL controls while shipping current duties and standalone trips.
                 def page = stable.get().file('index.html').asFile
                 def base = page.getText('UTF-8')
+                // Apply the same S-66 line policy to the pinned stable assets.
+                def usb = stable.get().file('rg-usb.js').asFile
+                def js = usb.getText('UTF-8')
+                def marker = 'const course=a.state.course,variant=a.state.variant;'
+                if (!js.contains(marker) || !base.contains('linia:active?')) throw new GradleException('Missing line display hooks')
+                usb.setText(js.replace(marker,marker+"\n if(course?.task==='S-66')c.showLine=!!(!course.noLine&&variant?.line);"),'UTF-8')
+                base = base.replace('linia:active?', "ledShowLine:!!(active&&state.course?.task==='S-66'&&!state.course.noLine&&state.variant.line),linia:active?")
                 def source = current.getText('UTF-8')
                 def range = { String html ->
                     int first = html.indexOf('const MANUAL_DUTIES=')

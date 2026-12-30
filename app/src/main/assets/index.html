@@ -653,7 +653,7 @@ const autoGpsTracker=window.SRGAutoGPS.createTracker();
   if(lcdManualScreen&&(lcdManualScreen.courseKey!==courseSessionKey(state.course)||lcdManualScreen.anchorIndex!==state.routeIndex))lcdManualScreen=null;
   const actualTransfer=active&&currentStop&&window.SRGLcdCycle.duration(lcdConfig,'transfers')>0?transferForStop(currentStop):null;
   const layover=active?n1Layover(i,ss.length):null;
-  const payload={speedKmh:drivingSpeed(),speedAt:Date.now(),courseDepartureAt:active&&i===0?state.courseDepartureAt:null,layover,additional:!!state.course?.extra,kursAktywny:active,kursId:active?courseSessionKey(state.course):'',linia:active?(state.variant.line||''):'',kierunek:active?finalDirection(state.variant):'',
+  const payload={speedKmh:drivingSpeed(),speedAt:Date.now(),courseDepartureAt:active&&i===0?state.courseDepartureAt:null,layover,additional:!!state.course?.extra,kursAktywny:active,kursId:active?courseSessionKey(state.course):'',ledShowLine:!!(active&&state.course?.task==='S-66'&&!state.course.noLine&&state.variant.line),linia:active?(state.variant.line||''):'',kierunek:active?finalDirection(state.variant):'',
    przystanki:active?ss.map(x=>({nazwa:x.name,ulica:window.RJParser.correctedStopStreet(x.name,x.street)})):[],aktualnyIndeks:i,aktualny:currentStop?{nazwa:currentStop.name,naZadanie:isStopOnRequest(currentStop)}:null,nastepny:nextStop?{nazwa:nextStop.name,naZadanie:isStopOnRequest(nextStop)}:null,koniecKursu:active&&ss.length>0&&i===ss.length-1,koncowyNastepny:active&&i===ss.length-2,
    przesiadka:actualTransfer,reklamyPoZapowiedzi:actualTransfer?transferAdState===String(currentStop.id):false,
    active,line:state.variant?.line||'',direction:active?finalDirection(state.variant):'',

@@ -72,6 +72,17 @@ final class IpixelFont {
         }
     }
     static void compact(Canvas canvas,Paint paint,String text,int x,int y,int scale){
+        // Two 3x7 glyphs in columns 0..6. Column 7 separates them from the arrow.
+        if(scale==2 && text.matches("L[0-9]")){
+            canvas.save();
+            canvas.clipRect(x,y,x+8,y+14);
+            canvas.scale(1f,2f,x,y);
+            canvas.drawRect(x,y,x+1,y+7,paint);
+            canvas.drawRect(x,y+6,x+3,y+7,paint);
+            compact(canvas,paint,text.substring(1),x+4,y,1);
+            canvas.restore();
+            return;
+        }
         String[] digits={"111 101 101 101 101 101 111","010 110 010 010 010 010 111","111 001 001 111 100 100 111","111 001 001 111 001 001 111","101 101 101 111 001 001 001","111 100 100 111 001 001 111","111 100 100 111 101 101 111","111 001 001 010 010 010 010","111 101 101 111 101 101 111","111 101 101 111 001 001 111"};
         for(char ch:text.toCharArray()){String pattern=ch>='0'&&ch<='9'?digits[ch-'0']:ch==':'?"000 010 010 000 010 010 000":ch=='.'?"000 000 000 000 000 000 010":"000 000 000 000 000 000 000";String[] rows=pattern.split(" ");for(int r=0;r<7;r++)for(int col=0;col<3;col++)if(rows[r].charAt(col)=='1')canvas.drawRect(x+col*scale,y+r*scale,x+(col+1)*scale,y+(r+1)*scale,paint);x+=4*scale;}
     }
