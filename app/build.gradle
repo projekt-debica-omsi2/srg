@@ -14,8 +14,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'pl.srgmobile.classic.StopModuleProbe'
-        versionCode (routePilot ? 1160400 : (gpsTestEdition ? 1161300 : 1159901))
-        versionName (routePilot ? '1.6.4-pilot' : (gpsTestEdition ? '1.6.13' : '1.5.100'))
+        versionCode (routePilot ? 1160400 : (gpsTestEdition ? 1161400 : 1159901))
+        versionName (routePilot ? '1.6.4-pilot' : (gpsTestEdition ? '1.6.14' : '1.5.100'))
         if (gpsTestEdition) versionNameSuffix '-testgps'
         else if (testEdition) versionNameSuffix '-test'
         buildConfigField 'boolean', 'SRG_PUBLIC', publicEdition.toString()
@@ -43,6 +43,10 @@ android {
                 // Preserve stable ETL controls while shipping current duties and standalone trips.
                 def page = stable.get().file('index.html').asFile
                 def base = page.getText('UTF-8')
+                base = base.replace('</head>', '<script src="duty-additions.js"></script></head>')
+                base = base.replace('localDuties:MANUAL_DUTIES}', 'localDuties:window.FleetRJ.list(MANUAL_DUTIES,vehicleNumber,state.course?.task)}')
+                base = base.replace('activeDuties()[n].id', 'activeDuties()[n]?.id||""')
+                base = base.replace('const restored=restoreSession();', 'const restored=restoreSession();window.FleetRJ.init();')
                 // Apply the same S-66 line policy to the pinned stable assets.
                 def usb = stable.get().file('rg-usb.js').asFile
                 def js = usb.getText('UTF-8')

@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+global.window={};
+require('../app/src/main/assets/duty-additions.js');
+require('../app/src/main/assets/bdot-stops.js');
+assert.equal(new Set(window.BDOT.map(s=>s[0])).size,2540);
+const {merge}=window.FleetRJ;
+const base=[{id:'S-6',trips:[{tripNo:1}]}];
+const events=[{id:'S-6',hidden:true,vehicles:['7']},{id:'A',vehicles:['7'],trip:{tripNo:10001}}];
+const get=(v,a)=>merge(base,events,v,a).map(x=>x.id);
+assert.deepEqual(get('007'),['A']);
+assert.deepEqual(get('777'),['S-6']);
+assert.deepEqual(get('007','S-6'),['S-6','A']);
+events.push({id:'S-6',hidden:false,vehicles:['7']},{id:'A',vehicles:['777']});
+assert.deepEqual(get('007'),['S-6','A']);
+assert.deepEqual(get('777'),['S-6','A']);
+assert.equal(base.length,1);
+console.log('OK');

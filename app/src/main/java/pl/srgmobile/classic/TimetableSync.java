@@ -100,6 +100,7 @@ public final class TimetableSync {
         Context app=c.getApplicationContext();executor.execute(()->{try{run(app,cancelled);}finally{busy.set(false);if(done!=null)done.run();}});
     }
     public static void install(Context c){
+        DutySync.install(c);
         ((JobScheduler)c.getSystemService(Context.JOB_SCHEDULER_SERVICE)).cancel(JOB);
     }
     static void manualCheck(Context c){
@@ -108,6 +109,10 @@ public final class TimetableSync {
     }
     public static final class Bridge {
         private final Context context;
+        @JavascriptInterface public int rjVersion(){return DutySync.cache(context).getInt("version",0);}
+        @JavascriptInterface public String rjData(){return DutySync.cache(context).getString("data","[]");}
+        @JavascriptInterface public String rjStatus(){return DutySync.status();}
+        @JavascriptInterface public void rjRefresh(){DutySync.request(context,true);}
         public Bridge(Context c){context=c.getApplicationContext();}
         @JavascriptInterface public String mksProxy(){return MksDirectApi.proxy(context);}
         @JavascriptInterface public String setMksProxy(String address){

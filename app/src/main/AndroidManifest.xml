@@ -57,6 +57,7 @@
             <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" android:resource="@xml/stop_usb_devices" />
         </activity>
         <service android:name=".InternetRadioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".DutySync" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <service android:name=".TimetableSyncJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <activity
             android:name=".MainActivity"
