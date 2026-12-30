@@ -14,8 +14,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'pl.srgmobile.classic.StopModuleProbe'
-        versionCode (routePilot ? 1160400 : (gpsTestEdition ? 1160800 : 1159901))
-        versionName (routePilot ? '1.6.4-pilot' : (gpsTestEdition ? '1.6.8' : '1.5.100'))
+        versionCode (routePilot ? 1160400 : (gpsTestEdition ? 1160900 : 1159901))
+        versionName (routePilot ? '1.6.4-pilot' : (gpsTestEdition ? '1.6.9' : '1.5.100'))
         if (gpsTestEdition) versionNameSuffix '-testgps'
         else if (testEdition) versionNameSuffix '-test'
         buildConfigField 'boolean', 'SRG_PUBLIC', publicEdition.toString()
@@ -53,7 +53,7 @@ android {
                 }
                 def old = range(base)
                 def fresh = range(source)
-                page.setText(base.substring(0,old[0]) + source.substring(fresh[0],fresh[1]) + base.substring(old[1]),'UTF-8')
+                page.setText(base.substring(0,old[0]) + source.substring(fresh[0],fresh[1]) + base.substring(old[1]).replace('headsign:c.task.startsWith','headsign:c.technical?c.direction:c.task.startsWith'),'UTF-8')
             }
         }
         sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('stableGpsAssets').get().asFile]
