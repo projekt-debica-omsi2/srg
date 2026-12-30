@@ -758,7 +758,7 @@ function syncDisplay(){
  if(now<stopWanted&&interior){stopUntil=now+STOP_MS;setTimeout(syncDisplay,STOP_MS+20);}
  stopWanted=0;
  const course=a.state.course,variant=a.state.variant;
- if(course?.task==='S-66')c.showLine=!!(!course.noLine&&variant?.line);
+ if((course?.task==='S-66'||/^WIELOPOLE-[1-4]$/.test(course?.task)))c.showLine=!!(!course.noLine&&variant?.line);
  const targets=[];
  if(isEtl(c.profile)){
   const line=c.showLine&&variant&&!course?.noLine&&(!course?.extra||course.showLine)?(variant.line||course?.line||'1'):'';

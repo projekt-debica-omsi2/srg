@@ -14,8 +14,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'pl.srgmobile.classic.StopModuleProbe'
-        versionCode (routePilot ? 1160400 : (gpsTestEdition ? 1161100 : 1159901))
-        versionName (routePilot ? '1.6.4-pilot' : (gpsTestEdition ? '1.6.11' : '1.5.100'))
+        versionCode (routePilot ? 1160400 : (gpsTestEdition ? 1161200 : 1159901))
+        versionName (routePilot ? '1.6.4-pilot' : (gpsTestEdition ? '1.6.12' : '1.5.100'))
         if (gpsTestEdition) versionNameSuffix '-testgps'
         else if (testEdition) versionNameSuffix '-test'
         buildConfigField 'boolean', 'SRG_PUBLIC', publicEdition.toString()
@@ -48,8 +48,8 @@ android {
                 def js = usb.getText('UTF-8')
                 def marker = 'const course=a.state.course,variant=a.state.variant;'
                 if (!js.contains(marker) || !base.contains('linia:active?')) throw new GradleException('Missing line display hooks')
-                usb.setText(js.replace(marker,marker+"\n if(course?.task==='S-66')c.showLine=!!(!course.noLine&&variant?.line);"),'UTF-8')
-                base = base.replace('linia:active?', "ledShowLine:!!(active&&state.course?.task==='S-66'&&!state.course.noLine&&state.variant.line),linia:active?")
+                usb.setText(js.replace(marker,marker+"\n if((course?.task==='S-66'||/^WIELOPOLE-[1-4]\$/.test(course?.task)))c.showLine=!!(!course.noLine&&variant?.line);"),'UTF-8')
+                base = base.replace('linia:active?', "ledShowLine:!!(active&&(state.course?.task==='S-66'||/^WIELOPOLE-[1-4]\$/.test(state.course?.task))&&!state.course.noLine&&state.variant.line),linia:active?")
                 def source = current.getText('UTF-8')
                 def range = { String html ->
                     int first = html.indexOf('const MANUAL_DUTIES=')
