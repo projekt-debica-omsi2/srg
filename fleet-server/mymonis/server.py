@@ -9,19 +9,58 @@ try:
  from .engine import Network,minute,hhmm,key,distance,service as service_for_view
 except ImportError:
  from engine import Network,minute,hhmm,key,distance,service as service_for_view
-def merge_monis_departures(body):
+def duty_index(network):
+ # Same interpolation as the online stop board. Never change a timetable time.
+ result={}
+ for t in network.trips:
+  if not t.get('aliases') or t.get('operator','MONIS')!='MONIS':continue
+  times=network.timed(t)
+  for i,s in enumerate(t['route'][:-1]):
+   at=times[i]
+   if at is None:
+    a=next((k for k in range(i-1,-1,-1) if times[k] is not None),None)
+    b=next((k for k in range(i+1,len(times)) if times[k] is not None),None)
+    if a is None or b is None:continue
+    at=round(times[a]+(times[b]-times[a])*(i-a)/(b-a))
+   result.setdefault((s['id'],t['_pattern'],at*60),[]).append(t)
+ return result
+
+def annotate_duty(row,index,sid):
+ stamp=row.get('iks','')
+ if len(stamp)!=8 or not stamp.isdigit():return False
+ try:day=date(int(stamp[:4]),int(stamp[4:6]),int(stamp[6:]))
+ except ValueError:return False
+ pattern=row.get('dd','').removeprefix('MONIS:')
+ note=row.get('vn','')
+ prefix,_,labels=note.partition(' · Kursówka: ')
+ names=set(labels.split(' / ')) if labels else set()
+ # A delayed live departure may coincide with another scheduled bus.
+ if row.get('n','0')=='0':
+  for t in index.get((sid,pattern,int(row.get('t'))%86400),()):
+   if not t.get('activationOnly') and service_for_view(t,day):
+    names.update(a['duty'] for a in t['aliases'])
+ if 'S-24!' in names and ('S-24' in names):
+  names.discard('S-24!')
+  names.add('S-24')
+ if not names:return False
+ text=prefix+' · Kursówka: '+' / '.join(sorted(names))
+ if text==note:return False
+ row.set('vn',text)
+ return True
+
+def merge_monis_departures(body,index=None,sid=None):
  # Keep all source IDs for details.
  from xml.etree import ElementTree as ET
  if (b'MONIS' if isinstance(body,bytes) else 'MONIS') not in body:return body
  root=ET.fromstring(body)
- groups={}
+ groups={};changed=False
  for d in root.findall('D'):
   if d.get('r','').strip()!='MONIS' or not d.get('t','').isdigit():continue
+  if index and annotate_duty(d,index,sid):changed=True
   destination=key(' '.join(d.get('d','').removesuffix(' (ok.)').split()))
   if not destination:continue
   destination={'debica':'debica dworzec autobusowy','rzeszow':'rzeszow dworzec autobusowy'}.get(destination,destination)
   groups.setdefault((d.get('iks'),d.get('t'),destination),[]).append(d)
- changed=False
  for rows in groups.values():
   if len(rows)<2:continue
   live={r.get('n') for r in rows if r.get('n') not in ('','0',None)}
@@ -97,7 +136,12 @@ class PassengerApp:
    body=classic_vehicle_xml(body)
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetTimeTableReal') and 'xml' in content:
    group=parse_qs(urlparse(h.path).query).get('nBusStopGroupId',['0'])[0]
-   if group in ('','0','-1'):body=merge_monis_departures(body)
+   if group in ('','0','-1'):
+    sid=parse_qs(urlparse(h.path).query).get('nBusStopId',['0'])[0]
+    sid=int(sid) if sid.isdecimal() and len(sid)<12 else 0
+    if 10000000<=sid<20000000:sid-=10000000
+    if not hasattr(self,'_dutyIndex'):self._dutyIndex=duty_index(self.network)
+    body=merge_monis_departures(body,self._dutyIndex,self.network.canonical_stop(sid))
   try:h._mybusStatus=(status,len(body) if body is not None else 0)
   except Exception:pass
   return self._response(h,status,body,content,headers)
