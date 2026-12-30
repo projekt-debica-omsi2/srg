@@ -9,6 +9,41 @@ try:
  from .engine import Network,minute,hhmm,key,distance,service as service_for_view
 except ImportError:
  from engine import Network,minute,hhmm,key,distance,service as service_for_view
+def merge_monis_departures(body):
+ # Keep all source IDs for details.
+ from xml.etree import ElementTree as ET
+ if (b'MONIS' if isinstance(body,bytes) else 'MONIS') not in body:return body
+ root=ET.fromstring(body)
+ groups={}
+ for d in root.findall('D'):
+  if d.get('r','').strip()!='MONIS' or not d.get('t','').isdigit():continue
+  destination=key(' '.join(d.get('d','').removesuffix(' (ok.)').split()))
+  if not destination:continue
+  destination={'debica':'debica dworzec autobusowy','rzeszow':'rzeszow dworzec autobusowy'}.get(destination,destination)
+  groups.setdefault((d.get('iks'),d.get('t'),destination),[]).append(d)
+ changed=False
+ for rows in groups.values():
+  if len(rows)<2:continue
+  live={r.get('n') for r in rows if r.get('n') not in ('','0',None)}
+  if len(live)>1:continue
+  def rank(r):
+   return (r.get('n') in live,not r.get('d','').endswith(' (ok.)'),'Kursówka:' in r.get('vn',''),'S-6' in r.get('vn',''))
+  best=max(rows,key=rank)
+  labels=[];duties=[];variants=[]
+  for r in [best]+[x for x in rows if x is not best]:
+   note=r.get('vn','')
+   for field in note.split(' · '):
+    if field.startswith('Kursówka: '):
+     duties.extend(field.partition(':')[2].strip().split(' / '))
+    elif field and (r is best or field.startswith('Początek kursu: ')):labels.append(field)
+   variants.append({'i':r.get('i'),'dd':r.get('dd')})
+   if r is not best:root.remove(r)
+  if duties:labels.append('Kursówka: '+' / '.join(dict.fromkeys(duties)))
+  best.set('vn',' · '.join(dict.fromkeys(labels)))
+  best.set('srgVariants',json.dumps(variants,separators=(',',':')))
+  changed=True
+ return ET.tostring(root,encoding='utf-8') if changed else body
+
 def classic_vehicle_xml(body):
  # Legacy Android reads these attributes unconditionally even without a next trip.
  from xml.etree import ElementTree as ET
@@ -60,6 +95,9 @@ class PassengerApp:
  def response(self,h,status,body,content='text/html; charset=utf-8',headers=None):
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetVehicles') and 'xml' in content:
    body=classic_vehicle_xml(body)
+  if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetTimeTableReal') and 'xml' in content:
+   group=parse_qs(urlparse(h.path).query).get('nBusStopGroupId',['0'])[0]
+   if group in ('','0','-1'):body=merge_monis_departures(body)
   try:h._mybusStatus=(status,len(body) if body is not None else 0)
   except Exception:pass
   return self._response(h,status,body,content,headers)
