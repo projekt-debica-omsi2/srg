@@ -9,6 +9,24 @@ try:
  from .engine import Network,minute,hhmm,key,distance,service as service_for_view
 except ImportError:
  from engine import Network,minute,hhmm,key,distance,service as service_for_view
+def local_duty_request(app,url):
+ # Only the fleet server sees the latest published SRG duties immediately.
+ path,_,query=url.partition('?')
+ method=path.rsplit('/',1)[-1]
+ if method not in ('GetTimeTableReal','GetDepartureInfo','GetRouteVariantWithTransitPoints','GetVehicleTimeTable'):return False
+ args=parse_qs(query)
+ combined=any('/'+p+'/' in path for p in ('combined','regional','wszystko'))
+ raw=args.get('nBusStopId',[''])[0]
+ sid=int(raw) if raw.isdecimal() and len(raw)<12 else 0
+ if combined:sid-=10000000
+ if not hasattr(app,'_dutyStops'):
+  trips=[t for t in app.network.trips if any(a.get('duty') in {'S-24','S-25','S-27','B','S-5','S-6','S-9','S-66','WIELOPOLE-1','WIELOPOLE-2'} for a in t.get('aliases',[]))]
+  app._dutyPatterns={t['_pattern'] for t in trips}
+  app._dutyStops={s['id'] for t in trips for s in t['route']}
+ if app.network.canonical_stop(sid) in app._dutyStops:return True
+ variant=args.get('cRouteVariant',[''])[0].removeprefix('MONIS:')
+ return variant in app._dutyPatterns
+
 def duty_index(network):
  # Same interpolation as the online stop board. Never change a timetable time.
  result={}
@@ -159,7 +177,7 @@ class PassengerApp:
   if '/SchedulesService.svc/' in h.path:
    if __package__:from . import passenger_bridge as bridge
    else:import passenger_bridge as bridge
-   if bridge.forward(self,h):return True
+   if not local_duty_request(self,h.path) and bridge.forward(self,h):return True
   # Dziennik zapytań myBusa (2026-12-08: „nie działa wszystko” — bez logów nie widać, co telefon wysyła).
   # Bez adresów IP; plik ograniczony do ok. 5 MB.
   if '/SchedulesService.svc/' not in h.path:return self._handle(h)
