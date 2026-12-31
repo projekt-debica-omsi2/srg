@@ -13,34 +13,62 @@ def collect(folder=DATA):
  from auto_updates import atomic_json
  path=folder/FILE.name
  records=json.loads(path.read_bytes()) if path.exists() else []
- with urllib.request.urlopen('http://rj.mks.debica.pl/Routes/CNR_GetVehicles?r=',timeout=10) as f:
-  now=parsedate_to_datetime(f.headers['Date']).astimezone(ZoneInfo('Europe/Warsaw'))
-  rows=[json.loads(e.text) for e in ET.fromstring(f.read(1000000)).findall('p')]
- candidates=[v for v in rows if len(v)>26 and '_' in (v[2],v[19])]
- if not candidates:return
- vehicles={e.get('nb'):e for e in ET.fromstring(MKS.get('GetVehicles',{}))}
+ pending=folder/'mks-technical-pending.json'
+ queue=json.loads(pending.read_bytes()) if pending.exists() else []
+ seen={(r['day'],r['trip'],r['at']) for r in records}
+ queue=[r for r in queue if (r['day'],r['trip'],r['at']) not in seen]
+ failed=limited=False
+ try:
+  with urllib.request.urlopen('http://rj.mks.debica.pl/Routes/CNR_GetVehicles?r=',timeout=10) as f:
+   now=parsedate_to_datetime(f.headers['Date']).astimezone(ZoneInfo('Europe/Warsaw'))
+   rows=[]
+   for e in ET.fromstring(f.read(1000000)).findall('p'):
+    try:v=json.loads(e.text)
+    except (ValueError,TypeError):continue
+    if isinstance(v,list) and len(v)>26 and '_' in (v[2],v[19]):rows.append(v)
+  vehicles={}
+  limited=False
+  if any(v[19]=='_' for v in rows):
+   try:vehicles={e.get('nb'):e for e in ET.fromstring(MKS.get('GetVehicles',{}))}
+   except (OSError,ValueError,ET.ParseError) as err:
+    failed=True
+    limited=getattr(err,'code',0)==429
+  for v in rows:
+   x=vehicles.get(str(v[1]))
+   for current in (True,False):
+    line,var,clock=(v[2],v[3],v[16]) if current else (v[19],v[20],v[18])
+    if line!='_' or not var:continue
+    if current:trip=str(v[5])
+    elif x is not None and x.get('nnr','').strip()=='_' and x.get('nwt')==var:trip=x.get('nk','')
+    else:continue
+    if not trip.isdigit() or int(trip)<=0:continue
+    try:at=datetime.strptime(clock,'%H:%M').time()
+    except (ValueError,TypeError):continue
+    date=now.date()
+    if not current and now.hour>=20 and at.hour<4:date+=timedelta(days=1)
+    if current and now.hour<4 and at.hour>=20:date-=timedelta(days=1)
+    key=(date.isoformat(),trip,clock)
+    if key in seen or any((r['day'],r['trip'],r['at'])==key for r in queue):continue
+    queue.append(dict(day=key[0],trip=trip,at=clock,variant=var))
+ except urllib.error.HTTPError as e:
+  if e.code==429:raise
+  failed=True
+ except (OSError,ValueError,ET.ParseError):failed=True
+ # Persist the complete batch before requesting any individual route.
+ atomic_json(pending,queue)
+ if limited:raise RuntimeError('MKS rate limited')
  db=ROOT/'references/mks-current.sqlite'
  active=folder/'active.json'
  if active.exists():db=folder/'generations'/json.loads(active.read_bytes())['generation']/'references/mks-current.sqlite'
  c=sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True)
  stops=dict(c.execute('select id,nazwa from przystanki'))
  c.close()
- for v in candidates:
-  x=vehicles.get(str(v[1]))
-  if x is None:continue
-  for current in (True,False):
-   prefix='' if current else 'n'
-   line,var,clock=(v[2],v[3],v[16]) if current else (v[19],v[20],v[18])
-   trip=x.get('ik' if current else 'nk','')
-   if line!='_' or x.get(prefix+'nr','').strip()!='_' or x.get(prefix+'wt')!=var or not trip.isdigit() or int(trip)<=0:continue
-   if current and str(v[5])!=trip:continue
-   try:at=datetime.strptime(clock,'%H:%M').time()
-   except (ValueError,TypeError):continue
-   date=now.date()
-   if not current and now.hour>=20 and at.hour<4:date+=timedelta(days=1)
-   if current and now.hour<4 and at.hour>=20:date-=timedelta(days=1)
-   day=date.isoformat()
-   if any(r['day']==day and r['trip']==trip and r['at']==clock for r in records):continue
+ for item in queue[:]:
+  if item.get('retry',0)>time.time():continue
+  item['retry']=time.time()+900
+  atomic_json(pending,queue)
+  day,trip,clock,var=(item[k] for k in ('day','trip','at','variant'))
+  try:
    time.sleep(2)
    route=ET.fromstring(MKS.get('GetRouteVariantWithTransitPoints',dict(nIdKursu=trip,cRoute='',cRouteVariant='',nIdPodm='-1')))
    if route.get('r','').strip()!='_' or route.get('t')!=var:continue
@@ -53,7 +81,13 @@ def collect(folder=DATA):
    record=dict(day=day,at=clock,trip=trip,variant=var,stops=ids,origin=stops[ids[0]],destination=stops[ids[-1]])
    records.append(record)
    atomic_json(path,records)
-   print(record)
+   queue.remove(item)
+   atomic_json(pending,queue)
+  except urllib.error.HTTPError as e:
+   if e.code==429:raise
+  except (OSError,ValueError,TypeError,ET.ParseError):continue
+ atomic_json(folder/'mks-technical-status.json',dict(checked=time.time(),pending=len(queue),confirmed=len(records),snapshot_ok=not failed))
+ if failed:raise RuntimeError('MKS snapshot unavailable')
 
 def departures(app,sid,body):
  path=Path(getattr(app,'regional_source_root',ROOT)).parent/'dane/data-updates'/FILE.name
