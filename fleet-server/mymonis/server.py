@@ -354,6 +354,10 @@ class PassengerApp:
     try:messages=MKS.get('GetDispatcherMessages',q)
     except Exception:pass
    return self.response(h,200,messages,'application/xml; charset=utf-8') or True
+  if path=='/techniczne.txt':
+   if __package__:from .technical_live import daily_text
+   else:from technical_live import daily_text
+   return self.response(h,200,daily_text(self),'text/plain; charset=utf-8') or True
   if path=='/techniczne':
    file=Path(getattr(self,'regional_source_root',ROOT)).parent/'dane/data-updates/mks-technical.json'
    rows=json.loads(file.read_bytes()) if file.exists() else []

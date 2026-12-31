@@ -122,3 +122,48 @@ if __name__=='__main__':
  except urllib.error.HTTPError as e:
   if e.code==429:sys.exit(29)
   raise
+def daily_text(app):
+ from contextlib import closing
+ today=app.now().date()
+ source=Path(getattr(app,'regional_source_root',ROOT)).parent/'dane/data-updates'
+ path=source/FILE.name
+ records=json.loads(path.read_bytes()) if path.exists() else []
+ result={}
+ for r in records:
+  result.setdefault(r['day'],set()).add((r['at'],r['origin'],r['destination']))
+ status=source/'mks-technical-status.json'
+ text=['Odjazdy techniczne · lista częściowa']
+ if status.exists():
+  meta=json.loads(status.read_bytes())
+  checked=datetime.fromtimestamp(meta['checked'],ZoneInfo('Europe/Warsaw'))
+  text.append(('Odczyt MKS ' if meta['snapshot_ok'] else 'Błąd odczytu MKS ')+checked.strftime('%d.%m %H:%M'))
+ days=[today,today+timedelta(days=1)]
+ db=app.root/'data/mybus-combined.sqlite'
+ if db.exists():
+  with closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True)) as c:
+   names=dict(c.execute("select id,nazwa from przystanki where id<10000000"))
+   marks=dict(c.execute("select ozn_uwagi,tresc_uwag from uwagi where trim(numer_lini)='_'"))
+   for day in days:
+    for sid,raw,route in c.execute("""select o.bus_stop_id,o.odjazdy,k.trasa from odjazdy o
+      join kierunki k on o.id_krn=k.id_krn and o.numer_lini=k.numer
+      join kalendarz d on o.typ_dnia=d.td_rj
+      where o.numer_lini='_    ' and d.dt_kal=?""",(day.isoformat()+' 00:00:00',)):
+     parts=raw.split(',')
+     end=route.rstrip(',').split(',')[-1]
+     if not end.isdigit() or int(end) not in names or sid not in names:continue
+     for at,mark in zip(parts[::2],parts[1::2]):
+      if not at.isdigit():continue
+      if mark:
+       weekday=('PONIEDZIAŁKI','WTOREK','ŚRODY','CZWARTKI','PIĄTE','SOBOT','NIEDZIEL')[day.weekday()]
+       note=marks.get(mark,'').upper()
+       if not note.startswith('KURSUJE ') or weekday not in note:continue
+      clock='%02d:%02d'%(int(at)//3600,int(at)//60%60)
+      result.setdefault(day.isoformat(),set()).add((clock,names[sid],names[int(end)]))
+ for day in days+[today-timedelta(days=i) for i in range(1,8)]:
+  entries=result.get(day.isoformat(),set())
+  if not entries and day!=today:continue
+  text.append('\n'+day.strftime('%d.%m.%Y'))
+  if not entries:text.append('Brak potwierdzonych odjazdów.')
+  for at,start,end in sorted(entries):
+   text.append(at+'   '+start+' → '+end)
+ return '\n'.join(text)
