@@ -55,7 +55,13 @@ class MksService:
     if len(self.cache)>512:self.cache.clear()
     self.cache[key]=(time.monotonic(),raw)
    return raw
-  except Exception as e:self.last_error=type(e).__name__;raise
+  except Exception as e:
+   if getattr(e,'code',None)==429:
+    delay=(getattr(e,'headers',None) or {}).get('Retry-After','')
+    with self.ping_lock:
+     self.retry_at=max(self.retry_at,time.monotonic()+(max(1,int(delay)) if delay.isdigit() else 15))
+   self.last_error=type(e).__name__
+   raise
 MKS=MksService()
 
 def monis_xml(raw):
@@ -76,7 +82,10 @@ def monis_xml(raw):
  return root
 
 def map_mks(snapshot,lines):
+ if __package__:from .technical_live import normalize_vehicle
+ else:from technical_live import normalize_vehicle
  for vehicle in snapshot:
+  normalize_vehicle(vehicle)
   line=vehicle.get('nr','').strip()
   upcoming=vehicle.get('nnr','').strip()
   if not line and upcoming and vehicle.get('ik','0') in ('','0'):

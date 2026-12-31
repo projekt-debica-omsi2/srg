@@ -15,6 +15,42 @@ def technical_run(line,destination):
  kinds=('DOJAZD NA PETLE','DOJAZD DO PETLI','ZJAZD DO ZAJEZDNI','WYJAZD Z ZAJEZDNI','ZJAZD NA ZAJEZDNIE','PRZEJAZD TECHNICZNY','KURS TECHNICZNY','PRZEJAZD SLUZBOWY')
  return str(line).strip()=='_' or any(title==k or title.startswith(k+' ') for k in kinds)
 
+def normalize_vehicle(v):
+ # A scheduled next run cannot replace an active passenger service.
+ waiting=v.get('ik','0').strip() in ('','0','-1')
+ pending=waiting and (not v.get('nr','').strip() or v.get('op','').startswith('Następny kurs:')) and not technical_run('',v.get('op'))
+ if pending and technical_run(v.get('nnr'),v.get('nop')):
+  v.set('wt',v.get('nwt',''))
+  v.set('kr',v.get('nkr',''))
+  v.set('op',v.get('nop',''))
+ elif not technical_run(v.get('nr'),v.get('op')):
+  return False
+ v.set('nr','_')
+ v.set('op',label(v.get('op','')))
+ return True
+
+def match_variants(app,v):
+ if not (v.get('nr')=='_' or technical_run(v.get('nnr'),v.get('nop'))):return False
+ path=Path(getattr(app,'regional_source_root',ROOT)).parent/'dane/data-updates'/FILE.name
+ try:
+  stamp=path.stat().st_mtime_ns
+  cache=getattr(app,'_technicalVariants',None)
+  if cache is None or cache[0]!=stamp:
+   cache=(stamp,{r['trip']:r for r in json.loads(path.read_bytes())})
+   app._technicalVariants=cache
+ except (OSError,ValueError,KeyError):return False
+ changed=False
+ for field,trip in [('wt',v.get('ik')),('nwt',v.get('nk'))]:
+  if field=='wt':
+   if v.get('nr')!='_':continue
+   if trip in (None,'','0','-1') and technical_run(v.get('nnr'),v.get('nop')):trip=v.get('nk')
+  elif not technical_run(v.get('nnr'),v.get('nop')):continue
+  row=cache[1].get(trip)
+  if row and v.get(field,'').strip() in ('',row['variant']):
+   v.set(field,'MKS-'+trip)
+   changed=True
+ return changed
+
 def label(value):
  import html
  title=' '.join(html.unescape(str(value)).upper().replace(chr(92),' ').split())

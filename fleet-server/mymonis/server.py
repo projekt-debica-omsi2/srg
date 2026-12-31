@@ -142,7 +142,7 @@ def local_buses():
  else:import rzeszow_rt
  return rzeszow_rt.vehicles(sources={'MPK','PKS'})
 
-def idle_positions(path):
+def idle_positions(path,reported=None):
  # Only line-filtered map requests need extra positions. Keep targeted queries exact.
  import xml.etree.ElementTree as ET
  parsed=urlparse(path)
@@ -156,7 +156,8 @@ def idle_positions(path):
  job=None
  if profile!='rzeszow':
   job=cc.MKS.start('GetVehicles',dict.fromkeys(('cRouteLst','cDirLst','cTrackLst','cIdLst','cNbLst','cKrsLst'),''))
- if profile!='combined':
+ routes=cc.selected(args.get('cRouteLst',[''])[0])
+ if profile!='combined' and routes!={'_'}:
   for v in local_buses():
    if v.get('tripId'):continue
    attrs=dict.fromkeys(('lp','dp','dw','o','s','nk','is','nap'),'0')
@@ -164,17 +165,22 @@ def idle_positions(path):
                 op=v['source']+' · Bez kursu',p='A',vt='A',x=str(v['lon']),y=str(v['lat']),px=str(v['lon']),py=str(v['lat']))
    yield ET.Element('V',attrs)
  if job is not None:
-  try:snapshot=ET.fromstring(job.result(timeout=.15))
+  try:snapshot=ET.fromstring(job.result(timeout=.55))
   except Exception:return
+  variants=cc.selected(args.get('cTrackLst',[''])[0])|cc.selected(args.get('cDirLst',[''])[0])
   for v in snapshot.findall('V'):
-   if v.get('ik')=='0' and not v.get('nr','').strip():
+   if reported is not None:reported.add(v.get('id'))
+   if normalize_vehicle(v):
+    if '_' not in routes and not any('MKS-'+v.get(k,'') in variants for k in ('ik','nk')):continue
+   elif routes=={'_'} or v.get('ik')!='0' or v.get('nr','').strip():continue
+   if v.get('id'):
     try:
      if not (0<float(v.get('x','0'))<180 and 0<float(v.get('y','0'))<90):continue
     except ValueError:continue
     yield v
 
-if __package__:from .technical_live import technical_run,kind
-else:from technical_live import technical_run,kind
+if __package__:from .technical_live import technical_run,kind,normalize_vehicle,match_variants
+else:from technical_live import technical_run,kind,normalize_vehicle,match_variants
 
 def bridge_gps_gap(app,root,path):
  # Only reuse a recent complete group if that entire operator is missing.
@@ -211,20 +217,56 @@ def bridge_gps_gap(app,root,path):
      changed=True
  return changed
 
+def technical_gap(app,root,path,reported):
+ import time,copy
+ url=urlparse(path)
+ if not any('/'+p+'/' in url.path for p in ('combined','regional','wszystko')):return False
+ args=parse_qs(url.query)
+ if any(args.get(k) for k in ('cIdLst','cNbLst','cKrsLst')):return False
+ if any(args.get(k) for k in ('cRouteLst','cDirLst','cTrackLst')):
+  if '_' not in {s.strip(" []'\"") for s in args.get('cRouteLst',[''])[0].split(',')}:return False
+ cache=app.__dict__.setdefault('_lastTechnical',{})
+ if not cache and not any(v.get('nr')=='_' for v in root.findall('V')):return False
+ now=time.monotonic()
+ seen=set()
+ for v in root.findall('V'):
+  vid=v.get('id','')
+  if not vid.isdigit() or not 0<int(vid)<10000000:continue
+  seen.add(vid)
+  if v.get('positionSource')=='lastKnown':continue
+  if v.get('nr')=='_' and v.get('ik','').isdigit() and int(v.get('ik'))>0 and v.get('x') and v.get('y'):
+   cache[vid]=(now,copy.deepcopy(v))
+  else:cache.pop(vid,None)
+ changed=False
+ for vid,(stamp,v) in list(cache.items()):
+  if now-stamp>45 or (vid in reported and vid not in seen):
+   cache.pop(vid,None)
+  elif vid not in seen:
+   old=copy.deepcopy(v)
+   old.set('positionSource','lastKnown')
+   old.set('op',old.get('op','')+' · ostatnia pozycja')
+   root.append(old)
+   changed=True
+ return changed
+
 def classic_vehicle_xml(body,lines=None,path='',app=None):
  # Legacy Android reads these attributes unconditionally even without a next trip.
  from xml.etree import ElementTree as ET
  root=ET.fromstring(body)
  changed=bridge_gps_gap(app,root,path) if app is not None else False
  seen={v.get('id') for v in root.findall('V')}
- for v in idle_positions(path):
+ reported=set()
+ for v in idle_positions(path,reported):
   if v.get('id') and v.get('id') not in seen:
    seen.add(v.get('id'))
    root.append(v)
    changed=True
  idle_ids=None
  for v in root.findall('V'):
-  if technical_run(v.get('nr',''),v.get('op','')) and not v.get('op','').startswith('Następny kurs:'):
+  mks=v.get('id','').isdigit() and 0<int(v.get('id'))<10000000 and '/rzeszow/' not in path and '/compat/' not in path
+  if mks and v.get('positionSource')!='lastKnown' and normalize_vehicle(v):
+   changed=True
+  elif technical_run(v.get('nr',''),v.get('op','')) and not v.get('op','').startswith('Następny kurs:'):
    v.set('nr','_')
    if not v.get('op','').strip():v.set('op','Przejazd techniczny')
    changed=True
@@ -248,6 +290,7 @@ def classic_vehicle_xml(body,lines=None,path='',app=None):
     v.set('nr','S')
     v.set('op',v.get('op').split(' · ')[0]+' · Bez kursu')
     changed=True
+  if mks and app is not None and match_variants(app,v):changed=True
   if lines and passenger_label(v,lines,True):changed=True
   for field in ('c','nnr','nwt','nop','nkr','kwi'):
    if field not in v.attrib:
@@ -256,6 +299,12 @@ def classic_vehicle_xml(body,lines=None,path='',app=None):
   if not v.get('nap'):
    v.set('nap','0')
    changed=True
+ if app is not None and technical_gap(app,root,path,reported):changed=True
+ if parse_qs(urlparse(path).query).get('cRouteLst',[''])[0].strip(" []'\"")== '_':
+  for v in root.findall('V'):
+   if v.get('nr','').strip()!='_':
+    root.remove(v)
+    changed=True
  return ET.tostring(root,encoding='utf-8') if changed else body
 
 def n1_departures(app,sid,body):
