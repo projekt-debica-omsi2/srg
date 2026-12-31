@@ -30,3 +30,9 @@ class PassengerLabels(unittest.TestCase):
    raw=f'<VL><V id="54" nr="{nr}" op="{op}" ik="0" nk="527" nnr="1" nop="KOCHANÓWKA BUDY" nwt="6" nkr="P"/></VL>'
    v=ET.fromstring(server.classic_vehicle_xml(raw))[0]
    self.assertEqual([v.get(k) for k in ('nr','op','wt','kr','ik','nk')],['1','KOCHANÓWKA BUDY','6','P','0','527'])
+
+ def test_technical(self):
+  raw='<VL><V id="70" ik="34" nr="18" op="PUSTYNIA" nnr="_" nop="ZJAZD DO ZAJEZDNI"/><V id="51" ik="0" nr="_" op="Następny kurs: ZJAZD DO ZAJEZDNI" nnr="_" nop="ZJAZD DO ZAJEZDNI"/><V id="52" ik="0" nr="_" nnr="1" nop="BUDY"/><V id="60" ik="0" nnr="8" nop="ZAJEZDNIA MKS PRZEZ SŁONECZNĄ"/></VL>'
+  rows=ET.fromstring(server.classic_vehicle_xml(raw))
+  self.assertEqual([x.get('nr') for x in rows],['18','_','_','8'])
+  self.assertEqual(rows[1].get('op'),'ZJAZD DO ZAJEZDNI')

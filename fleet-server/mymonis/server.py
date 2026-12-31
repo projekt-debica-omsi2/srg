@@ -173,6 +173,10 @@ def idle_positions(path):
     except ValueError:continue
     yield v
 
+def technical_run(line,destination):
+ title=' '.join(destination.upper().split())
+ return line.strip()=='_' or title in ('ZJAZD DO ZAJEZDNI','WYJAZD Z ZAJEZDNI','PRZEJAZD TECHNICZNY','KURS TECHNICZNY') or title.startswith('PRZEJAZD TECHNICZNY DO ')
+
 def classic_vehicle_xml(body,lines=None,path=''):
  # Legacy Android reads these attributes unconditionally even without a next trip.
  from xml.etree import ElementTree as ET
@@ -186,11 +190,18 @@ def classic_vehicle_xml(body,lines=None,path=''):
    changed=True
  idle_ids=None
  for v in root.findall('V'):
-  if v.get('ik')=='0' and v.get('id','').isdigit() and int(v.get('id'))<10000000 and '/rzeszow/' not in path and '/compat/' not in path and (not v.get('nr','').strip() or v.get('op','').startswith('Następny kurs:')):
+  if technical_run(v.get('nr',''),v.get('op','')) and not v.get('op','').startswith('Następny kurs:'):
+   v.set('nr','_')
+   if not v.get('op','').strip():v.set('op','Przejazd techniczny')
+   changed=True
+  elif v.get('ik')=='0' and v.get('id','').isdigit() and int(v.get('id'))<10000000 and '/rzeszow/' not in path and '/compat/' not in path and (not v.get('nr','').strip() or v.get('op','').startswith('Następny kurs:')):
    # Show the assigned departure while waiting, without starting the trip.
    line=v.get('nnr','').strip()
    destination=v.get('nop','').strip()
-   assigned=line not in ('','_','-') and destination not in ('','_','-',line)
+   if technical_run(line,destination):
+    line='_'
+    if destination in ('','_','-'):destination='Przejazd techniczny'
+   assigned=line not in ('','-') and destination not in ('','_','-',line)
    v.set('nr',line if assigned else 'S')
    v.set('wt',v.get('nwt','') if assigned else '')
    v.set('kr',v.get('nkr','') if assigned else '')
