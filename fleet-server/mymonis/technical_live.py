@@ -8,6 +8,18 @@ ROOT=Path(__file__).resolve().parent
 DATA=ROOT.parent/'dane/data-updates'
 FILE=DATA/'mks-technical.json'
 
+def technical_run(line,destination):
+ import html,unicodedata
+ title=html.unescape(str(destination or '')).upper().replace('Ł','L').replace(chr(92),' ')
+ title=' '.join(''.join(c for c in unicodedata.normalize('NFD',title) if not unicodedata.combining(c)).split())
+ kinds=('DOJAZD NA PETLE','DOJAZD DO PETLI','ZJAZD DO ZAJEZDNI','WYJAZD Z ZAJEZDNI','ZJAZD NA ZAJEZDNIE','PRZEJAZD TECHNICZNY','KURS TECHNICZNY','PRZEJAZD SLUZBOWY')
+ return str(line).strip()=='_' or any(title==k or title.startswith(k+' ') for k in kinds)
+
+def kind(start,end):
+ if end.upper().startswith('ZAJEZDNIA MKS'):return 'Zjazd do zajezdni'
+ if start.upper().startswith('ZAJEZDNIA MKS'):return 'Dojazd na pętlę'
+ return 'Przejazd techniczny'
+
 def collect(folder=DATA):
  from combined_compat import MKS
  from auto_updates import atomic_json
@@ -25,10 +37,10 @@ def collect(folder=DATA):
    for e in ET.fromstring(f.read(1000000)).findall('p'):
     try:v=json.loads(e.text)
     except (ValueError,TypeError):continue
-    if isinstance(v,list) and len(v)>26 and '_' in (v[2],v[19]):rows.append(v)
+    if isinstance(v,list) and len(v)>26 and (technical_run(v[2],v[25]) or technical_run(v[19],v[26])):rows.append(v)
   vehicles={}
   limited=False
-  if any(v[19]=='_' for v in rows):
+  if any(technical_run(v[19],v[26]) for v in rows):
    try:vehicles={e.get('nb'):e for e in ET.fromstring(MKS.get('GetVehicles',{}))}
    except (OSError,ValueError,ET.ParseError) as err:
     failed=True
@@ -37,9 +49,9 @@ def collect(folder=DATA):
    x=vehicles.get(str(v[1]))
    for current in (True,False):
     line,var,clock=(v[2],v[3],v[16]) if current else (v[19],v[20],v[18])
-    if line!='_' or not var:continue
+    if not technical_run(line,v[25 if current else 26]) or not var:continue
     if current:trip=str(v[5])
-    elif x is not None and x.get('nnr','').strip()=='_' and x.get('nwt')==var:trip=x.get('nk','')
+    elif x is not None and technical_run(x.get('nnr'),x.get('nop')) and x.get('nwt')==var:trip=x.get('nk','')
     else:continue
     if not trip.isdigit() or int(trip)<=0:continue
     try:at=datetime.strptime(clock,'%H:%M').time()
@@ -49,7 +61,7 @@ def collect(folder=DATA):
     if current and now.hour<4 and at.hour>=20:date-=timedelta(days=1)
     key=(date.isoformat(),trip,clock)
     if key in seen or any((r['day'],r['trip'],r['at'])==key for r in queue):continue
-    queue.append(dict(day=key[0],trip=trip,at=clock,variant=var))
+    queue.append(dict(day=key[0],trip=trip,at=clock,variant=var,line=str(line).strip()))
  except urllib.error.HTTPError as e:
   if e.code==429:raise
   failed=True
@@ -71,7 +83,7 @@ def collect(folder=DATA):
   try:
    time.sleep(2)
    route=ET.fromstring(MKS.get('GetRouteVariantWithTransitPoints',dict(nIdKursu=trip,cRoute='',cRouteVariant='',nIdPodm='-1')))
-   if route.get('r','').strip()!='_' or route.get('t')!=var:continue
+   if route.get('r','').strip() not in ('_',item.get('line','_')) or route.get('t')!=var:continue
    ids=[]
    for segment in route.findall('T'):
     for key in ('i1','i2'):
@@ -113,7 +125,7 @@ def departures(app,sid,body):
   if left<0:continue
   stamp=d.strftime('%Y%m%d')
   if any(x.get('iks')==stamp and (x.get('i')==r['trip'] or (x.get('r','').strip()=='_' and x.get('t') in (str(t),str(t%86400)))) for x in root.findall('D')):continue
-  row=ET.Element('D',dict(i=r['trip'],di='0_0',n='0',t=str(t),r='_',dd=r['variant'],d=r['destination'],p='A',kn='',vr=str(left),m='3',v=r['at'],vn='Przejazd techniczny MKS',iks=stamp,ip=str(sid)))
+  row=ET.Element('D',dict(i=r['trip'],di='0_0',n='0',t=str(t),r='_',dd=r['variant'],d=r['destination'],p='A',kn='',vr=str(left),m='3',v=r['at'],vn=kind(r['origin'],r['destination'])+' MKS',iks=stamp,ip=str(sid)))
   root.insert(next((i for i,x in enumerate(root) if x.tag=='D' and x.get('t','').isdigit() and int(x.get('t'))>t),len(root)),row)
  return ET.tostring(root,encoding='utf-8')
 
@@ -165,5 +177,5 @@ def daily_text(app):
   text.append('\n'+day.strftime('%d.%m.%Y'))
   if not entries:text.append('Brak potwierdzonych odjazdów.')
   for at,start,end in sorted(entries):
-   text.append(at+'   '+start+' → '+end)
+   text.append('_   '+at+'   '+kind(start,end)+'\n'+start+' → '+end+'\n')
  return '\n'.join(text)

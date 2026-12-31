@@ -173,9 +173,8 @@ def idle_positions(path):
     except ValueError:continue
     yield v
 
-def technical_run(line,destination):
- title=' '.join(destination.upper().split())
- return line.strip()=='_' or title in ('ZJAZD DO ZAJEZDNI','WYJAZD Z ZAJEZDNI','PRZEJAZD TECHNICZNY','KURS TECHNICZNY') or title.startswith('PRZEJAZD TECHNICZNY DO ')
+if __package__:from .technical_live import technical_run,kind
+else:from technical_live import technical_run,kind
 
 def classic_vehicle_xml(body,lines=None,path=''):
  # Legacy Android reads these attributes unconditionally even without a next trip.
@@ -292,6 +291,12 @@ class PassengerApp:
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetVehicles') and 'xml' in content:
    body=classic_vehicle_xml(body,pattern_lines(self),h.path)
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetTimeTableReal') and 'xml' in content:
+   if any(label in (body.encode() if isinstance(body,str) else body).upper() for label in (b'DOJAZD',b'ZJAZD',b'WYJAZD',b'TECHNICZNY')):
+    import xml.etree.ElementTree as ET
+    tree=ET.fromstring(body)
+    for row in tree.findall('D'):
+     if technical_run(row.get('r'),row.get('d')):row.set('r','_')
+    body=ET.tostring(tree,encoding='utf-8')
    group=parse_qs(urlparse(h.path).query).get('nBusStopGroupId',['0'])[0]
    if group in ('','0','-1'):
     sid=parse_qs(urlparse(h.path).query).get('nBusStopId',['0'])[0]
@@ -365,7 +370,7 @@ class PassengerApp:
    for day in sorted({r['day'] for r in rows},reverse=True):
     page+='<h2>'+E(day)+'</h2>'
     for r in sorted((x for x in rows if x['day']==day),key=lambda x:x['at']):
-     page+='<p><b>'+E(r['at'])+'</b> '+E(r['origin'])+' → '+E(r['destination'])+'</p>'
+     page+='<p><b>_   '+E(r['at'])+' · '+E(kind(r['origin'],r['destination']))+'</b><br>'+E(r['origin'])+' → '+E(r['destination'])+'</p>'
    return self.response(h,200,page) or True
   if path=='/regional/sources':
    try:

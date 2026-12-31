@@ -28,3 +28,9 @@ class Batch(unittest.TestCase):
      live.collect(folder)
     self.assertEqual(len(read(live.FILE.name)),2)
     self.assertEqual(read('mks-technical-pending.json'),[])
+
+ def test_technical_labels(self):
+  for title in ('DOJAZD NA PĘTLĘ','Dojazd na petle','Zjazd do zajezdni','PRZEJAZD TECHNICZNY'):
+   self.assertTrue(live.technical_run('',title))
+  self.assertFalse(live.technical_run('8','ZAJEZDNIA MKS PRZEZ SZKOLNĄ'))
+  self.assertFalse(live.technical_run('1','JODŁOWA ZJAZD ZA GILOWĄ'))
