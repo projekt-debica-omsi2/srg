@@ -9,14 +9,34 @@ def add_n1(c):
  stops={r[0]:r[1] for r in c.execute("SELECT id,nazwa FROM przystanki WHERE id IN (116,119,189,236,284,706)")}
  for variant,start,end,seconds,ident in [('1',119,236,18000,790001),('2',706,284,75300,790021),('3',116 if 116 in stops else 189,119,81300,790024)]:
   if not days or start not in stops or end not in stops:continue
-  if c.execute("SELECT 1 FROM kierunki WHERE trim(numer)='_' AND war_trasy=?",(variant,)).fetchone():continue
-  title=stops[end]
+  title={'1':'DOJAZD NA PĘTLĘ','2':'PRZEJAZD TECHNICZNY','3':'ZJAZD DO ZAJEZDNI'}[variant]
+  variant='N1-'+variant
+  if c.execute("SELECT 1 FROM kierunki WHERE id_krn=?",(ident,)).fetchone():continue
   c.execute("INSERT INTO kierunki VALUES('_    ',?,?,'T','T','A',?,1001,?,?,0,0)",(variant,title,f'{start},{end}',ident,title))
   c.execute("INSERT INTO SRG_CITY_ROUTES VALUES('Dębica','_    ',?)",(variant,))
   c.executemany("INSERT INTO odjazdy VALUES(?,?,'_    ',?,?,?,1,0)",[(start,day,variant,str(seconds)+',',ident) for day in days])
   for sid in (start,end):
    names=set((c.execute('SELECT linieA FROM przystanki WHERE id=?',(sid,)).fetchone()[0] or '').split(','))-{''}
    c.execute('UPDATE przystanki SET linieA=? WHERE id=?',(','.join(sorted(names|{'_'})),sid))
+
+def observed(c,rows):
+ for r in rows:
+  ids=r['stops']
+  if not all(c.execute('SELECT 1 FROM przystanki WHERE id=?',(i,)).fetchone() for i in ids):continue
+  v='MKS-'+r['trip']
+  ident=800000+int(r['trip'])
+  title=r['label']
+  if not c.execute("SELECT 1 FROM kierunki WHERE numer='_    ' AND war_trasy=?",(v,)).fetchone():
+   c.execute("INSERT INTO kierunki VALUES('_    ',?,?,'T','T','A',?,1001,?,?,0,0)",(v,title,','.join(map(str,ids)),ident,title))
+   c.execute("INSERT OR IGNORE INTO SRG_CITY_ROUTES VALUES('Dębica','_    ',?)",(v,))
+   for sid in ids:
+    names=set((c.execute('SELECT linieA FROM przystanki WHERE id=?',(sid,)).fetchone()[0] or '').split(','))-{''}
+    c.execute('UPDATE przystanki SET linieA=? WHERE id=?',(','.join(sorted(names|{'_'})),sid))
+  day=c.execute('SELECT td_rj FROM kalendarz WHERE dt_kal=?',(r['day']+' 00:00:00',)).fetchone()
+  if not day or c.execute('SELECT count(*) FROM kalendarz WHERE td_rj=?',(day[0],)).fetchone()[0]!=1:continue
+  h,m=map(int,r['at'].split(':'))
+  if not c.execute("SELECT 1 FROM odjazdy WHERE typ_dnia=? AND id_krn=?",(day[0],ident)).fetchone():
+   c.execute("INSERT INTO odjazdy VALUES(?,?,'_    ',?,?,?,1,0)",(ids[0],day[0],v,str(h*3600+m*60)+',',ident))
 
 def split_technical(c):
  add_n1(c)
@@ -38,7 +58,7 @@ def build():
  out=root/'data/mybus-combined.sqlite';shutil.copy2(root/'references/mks-current.sqlite',out)
  c=sqlite3.connect(out);c.row_factory=sqlite3.Row;m=sqlite3.connect(root/('data/mybus-monis-server.sqlite' if (root/'data/mybus-monis-server.sqlite').exists() else 'data/mybus-monis.sqlite'));m.row_factory=sqlite3.Row
  mks_version=c.execute('SELECT id_wersja FROM wersje').fetchone()[0]
- fingerprint=hashlib.sha256((root/'references/mks-current.sqlite').read_bytes()+(root/'data/mybus-monis.sqlite').read_bytes()+b'combined-platforms-v19').hexdigest()
+ fingerprint=hashlib.sha256((root/'references/mks-current.sqlite').read_bytes()+(root/'data/mybus-monis.sqlite').read_bytes()+b'combined-platforms-v20').hexdigest()
  version=200000000+int(fingerprint[:7],16)
  c.execute('UPDATE wersje SET id_wersja=?,generacja=1',(version,))
  c.execute("UPDATE cfg SET value='Y' WHERE name='lVehicleService'")

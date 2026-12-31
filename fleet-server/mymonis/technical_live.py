@@ -15,6 +15,15 @@ def technical_run(line,destination):
  kinds=('DOJAZD NA PETLE','DOJAZD DO PETLI','ZJAZD DO ZAJEZDNI','WYJAZD Z ZAJEZDNI','ZJAZD NA ZAJEZDNIE','PRZEJAZD TECHNICZNY','KURS TECHNICZNY','PRZEJAZD SLUZBOWY')
  return str(line).strip()=='_' or any(title==k or title.startswith(k+' ') for k in kinds)
 
+def label(value):
+ import html
+ title=' '.join(html.unescape(str(value)).upper().replace(chr(92),' ').split())
+ return title if technical_run('',title) else 'PRZEJAZD TECHNICZNY'
+
+def description(row):
+ # Original MKS announcements captured before the collector retained the text.
+ return row.get('label') or {('2026-12-31','866'):'DOJAZD NA PĘTLĘ',('2026-12-31','865'):'ZJAZD DO ZAJEZDNI',('2026-12-31','431'):'PRZEJAZD TECHNICZNY'}.get((row['day'],row['trip']),'PRZEJAZD TECHNICZNY')
+
 def kind(start,end):
  if end.upper().startswith('ZAJEZDNIA MKS'):return 'Zjazd do zajezdni'
  if start.upper().startswith('ZAJEZDNIA MKS'):return 'Dojazd na pętlę'
@@ -61,7 +70,7 @@ def collect(folder=DATA):
     if current and now.hour<4 and at.hour>=20:date-=timedelta(days=1)
     key=(date.isoformat(),trip,clock)
     if key in seen or any((r['day'],r['trip'],r['at'])==key for r in queue):continue
-    queue.append(dict(day=key[0],trip=trip,at=clock,variant=var,line=str(line).strip()))
+    queue.append(dict(day=key[0],trip=trip,at=clock,variant=var,line=str(line).strip(),label=label(v[25 if current else 26])))
  except urllib.error.HTTPError as e:
   if e.code==429:raise
   failed=True
@@ -90,7 +99,10 @@ def collect(folder=DATA):
      i=int(segment.get(key))
      if not ids or ids[-1]!=i:ids.append(i)
    if len(ids)<2 or any(i not in stops for i in ids):continue
-   record=dict(day=day,at=clock,trip=trip,variant=var,stops=ids,origin=stops[ids[0]],destination=stops[ids[-1]])
+   cache=folder/'technical-paths'
+   cache.mkdir(exist_ok=True)
+   (cache/(day+'-'+trip+'.xml')).write_bytes(ET.tostring(route,encoding='utf-8'))
+   record=dict(label=item.get('label','PRZEJAZD TECHNICZNY'),day=day,at=clock,trip=trip,variant=var,stops=ids,origin=stops[ids[0]],destination=stops[ids[-1]])
    records.append(record)
    atomic_json(path,records)
    queue.remove(item)
@@ -125,7 +137,7 @@ def departures(app,sid,body):
   if left<0:continue
   stamp=d.strftime('%Y%m%d')
   if any(x.get('iks')==stamp and (x.get('i')==r['trip'] or (x.get('r','').strip()=='_' and x.get('t') in (str(t),str(t%86400)))) for x in root.findall('D')):continue
-  row=ET.Element('D',dict(i=r['trip'],di='0_0',n='0',t=str(t),r='_',dd=r['variant'],d=r['destination'],p='A',kn='',vr=str(left),m='3',v=r['at'],vn=kind(r['origin'],r['destination'])+' MKS',iks=stamp,ip=str(sid)))
+  row=ET.Element('D',dict(i=r['trip'],di='0_0',n='0',t=str(t),r='_',dd='MKS-'+r['trip'],d=description(r),p='A',kn='',vr=str(left),m='3',v=r['at'],vn=kind(r['origin'],r['destination'])+' MKS',iks=stamp,ip=str(sid)))
   root.insert(next((i for i,x in enumerate(root) if x.tag=='D' and x.get('t','').isdigit() and int(x.get('t'))>t),len(root)),row)
  return ET.tostring(root,encoding='utf-8')
 
@@ -179,3 +191,48 @@ def daily_text(app):
   for at,start,end in sorted(entries):
    text.append('_   '+at+'   '+kind(start,end)+'\n'+start+' → '+end+'\n')
  return '\n'.join(text)
+def technical_response(app,handler):
+ from urllib.parse import urlparse,parse_qs
+ from contextlib import closing
+ url=urlparse(handler.path)
+ catalog=url.path=='/mymonis/technical-routes.json'
+ if not catalog and not url.path.endswith('/SchedulesService.svc/GetRouteVariantWithTransitPoints'):return False
+ args=parse_qs(url.query)
+ line=args.get('cRoute',[''])[0].strip()
+ variant=args.get('cRouteVariant',[''])[0].strip()
+ trip=args.get('nIdKursu',[''])[0]
+ if not catalog and line!='_' and not variant.startswith(('MKS-','N1-')):return False
+ directory=Path(getattr(app,'regional_source_root',ROOT)).parent/'dane/data-updates'
+ path=directory/FILE.name
+ rows=json.loads(path.read_bytes()) if path.exists() else []
+ if catalog:
+  result={r['trip']:dict(trip=r['trip'],stops=r['stops'],label=description(r)) for r in rows}
+  app.response(handler,200,json.dumps(list(result.values())),'application/json; charset=utf-8')
+  return True
+ if variant.startswith('MKS-'):trip=variant[4:]
+ if trip.isdigit() and int(trip)>0:
+  for row in reversed(rows):
+   if row['trip']!=trip:continue
+   f=directory/'technical-paths'/(row['day']+'-'+trip+'.xml')
+   if not f.exists():return False
+   tree=ET.fromstring(f.read_bytes())
+   tree.set('op',description(row))
+   if variant:tree.set('t',variant)
+   app.response(handler,200,ET.tostring(tree,encoding='utf-8'),'application/xml; charset=utf-8')
+   return True
+  return False
+ if not variant:return False
+ db=app.root/'data/mybus-combined.sqlite'
+ with closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True)) as c:
+  route=c.execute("SELECT trasa,opis_tabl FROM kierunki WHERE numer='_    ' AND war_trasy=?",(variant,)).fetchone()
+  if not route:return False
+  ids=[int(x) for x in route[0].split(',') if x.isdigit()]
+  points=[c.execute('SELECT lon,lat FROM przystanki WHERE id=?',(i,)).fetchone() for i in ids]
+ if len(ids)<2 or not all(points):return False
+ tree=ET.Element('R',r='_    ',t=variant,op=route[1])
+ for i,(a,b) in enumerate(zip(ids,ids[1:])):
+  seg=ET.SubElement(tree,'T',i1=str(a),i2=str(b))
+  for j,(lon,lat) in enumerate(points[i:i+2],1):ET.SubElement(seg,'Pkt',l=str(j),x=str(lon),y=str(lat))
+ ET.SubElement(tree,'T',i1=str(ids[-1]),i2=str(ids[-1]))
+ app.response(handler,200,ET.tostring(tree,encoding='utf-8'),'application/xml; charset=utf-8')
+ return True

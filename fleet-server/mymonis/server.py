@@ -176,11 +176,46 @@ def idle_positions(path):
 if __package__:from .technical_live import technical_run,kind
 else:from technical_live import technical_run,kind
 
-def classic_vehicle_xml(body,lines=None,path=''):
+def bridge_gps_gap(app,root,path):
+ # Only reuse a recent complete group if that entire operator is missing.
+ # Never widen a vehicle, route or trip filter or extend the cache on replay.
+ import time,copy
+ parsed=urlparse(path)
+ profile=parsed.path.split('/')[-3] if parsed.path.count('/')>=3 else ''
+ if profile not in ('combined','regional','wszystko','rzeszow'):return False
+ if any(parse_qs(parsed.query).get(k) for k in ('cRouteLst','cTrackLst','cDirLst','cIdLst','cNbLst','cKrsLst')):return False
+ now=time.monotonic()
+ cache=app.__dict__.setdefault('_lastMapGroups',{})
+ groups={'MPK':[],'PKS':[],'MKS':[]}
+ for v in root.findall('V'):
+  raw=v.get('id','')
+  if not raw.removeprefix('-').isdigit():continue
+  n=int(raw)
+  if profile!='rzeszow':
+   if 0<n<10000000:groups['MKS'].append(v)
+   n=-1-n
+  if 70000000<=n<80000000:groups['MPK'].append(v)
+  if 80000000<=n<90000000:groups['PKS'].append(v)
+ changed=False
+ for source,items in groups.items():
+  key=(profile,source)
+  if items:
+   cache[key]=(now,copy.deepcopy(items))
+  else:
+   stamp,saved=cache.get(key,(-100,[]))
+   if 0<=now-stamp<=20:
+    for v in copy.deepcopy(saved):
+     v.set('positionSource','lastKnown')
+     v.set('op',v.get('op','')+' · ostatnia pozycja')
+     root.append(v)
+     changed=True
+ return changed
+
+def classic_vehicle_xml(body,lines=None,path='',app=None):
  # Legacy Android reads these attributes unconditionally even without a next trip.
  from xml.etree import ElementTree as ET
  root=ET.fromstring(body)
- changed=False
+ changed=bridge_gps_gap(app,root,path) if app is not None else False
  seen={v.get('id') for v in root.findall('V')}
  for v in idle_positions(path):
   if v.get('id') and v.get('id') not in seen:
@@ -289,7 +324,7 @@ class PassengerApp:
   # instance on boot. Build a profile once, when an actual query needs it.
  def response(self,h,status,body,content='text/html; charset=utf-8',headers=None):
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetVehicles') and 'xml' in content:
-   body=classic_vehicle_xml(body,pattern_lines(self),h.path)
+   body=classic_vehicle_xml(body,pattern_lines(self),h.path,self)
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetTimeTableReal') and 'xml' in content:
    if any(label in (body.encode() if isinstance(body,str) else body).upper() for label in (b'DOJAZD',b'ZJAZD',b'WYJAZD',b'TECHNICZNY')):
     import xml.etree.ElementTree as ET
@@ -318,6 +353,10 @@ class PassengerApp:
   h.end_headers();h.wfile.write(body)
  def handle(self,h):
   h.path=map_query(h.path)
+  if 'GetRouteVariantWithTransitPoints' in h.path or h.path.startswith('/mymonis/technical-routes.json'):
+   if __package__:from .technical_live import technical_response
+   else:from technical_live import technical_response
+   if technical_response(self,h):return True
   if h.path.startswith('/mymonis/node-data/'):
    if __package__:from .node_snapshot import serve
    else:from node_snapshot import serve
