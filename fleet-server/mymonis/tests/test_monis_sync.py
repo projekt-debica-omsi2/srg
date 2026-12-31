@@ -24,3 +24,9 @@ class PassengerLabels(unittest.TestCase):
   raw='<VL><V id="-80000011" nr="" ik="-1" op="PKS · GPS bez dopasowania kursu"/></VL>'
   with patch('server.local_buses',return_value=[dict(id=80000010,tripId='123')]):
    self.assertEqual(ET.fromstring(server.classic_vehicle_xml(raw))[0].get('nr'),'')
+
+ def test_waiting_54(self):
+  for nr,op in [('',''),('1','Następny kurs: KOCHANÓWKA BUDY')]:
+   raw=f'<VL><V id="54" nr="{nr}" op="{op}" ik="0" nk="527" nnr="1" nop="KOCHANÓWKA BUDY" nwt="6" nkr="P"/></VL>'
+   v=ET.fromstring(server.classic_vehicle_xml(raw))[0]
+   self.assertEqual([v.get(k) for k in ('nr','op','wt','kr','ik','nk')],['1','KOCHANÓWKA BUDY','6','P','0','527'])

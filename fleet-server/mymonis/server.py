@@ -187,10 +187,14 @@ def classic_vehicle_xml(body,lines=None,path=''):
  idle_ids=None
  for v in root.findall('V'):
   if v.get('ik')=='0' and v.get('id','').isdigit() and int(v.get('id'))<10000000 and '/rzeszow/' not in path and '/compat/' not in path and (not v.get('nr','').strip() or v.get('op','').startswith('Następny kurs:')):
-   v.set('nr','S')
-   v.set('wt','')
-   v.set('kr','')
-   v.set('op','Bez kursu'+(' · Następny kurs: '+v.get('nnr') if v.get('nnr') not in ('','_',None) else ''))
+   # Show the assigned departure while waiting, without starting the trip.
+   line=v.get('nnr','').strip()
+   destination=v.get('nop','').strip()
+   assigned=line not in ('','_','-') and destination not in ('','_','-',line)
+   v.set('nr',line if assigned else 'S')
+   v.set('wt',v.get('nwt','') if assigned else '')
+   v.set('kr',v.get('nkr','') if assigned else '')
+   v.set('op',destination if assigned else 'Bez kursu')
    changed=True
   if v.get('ik') in ('0','-1') and not v.get('nr','').strip() and v.get('op','').startswith(('MPK · GPS','PKS · GPS')):
    if idle_ids is None:idle_ids={x['id'] for x in local_buses() if not x.get('tripId')}
