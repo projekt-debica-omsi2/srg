@@ -3,7 +3,23 @@ from pathlib import Path
 import sqlite3,shutil,gzip,json,hashlib,os
 root=Path(__file__).parent
 OFFSET=10000000
+def add_n1(c):
+ # MKS-N-1.json, shifts 1 and 2. Times at the destination are arrivals only.
+ days=[r[0] for r in c.execute("SELECT typ_dnia FROM dni WHERE lower(substr(opis_dnia,1,9))='niedziele'")]
+ stops={r[0]:r[1] for r in c.execute("SELECT id,nazwa FROM przystanki WHERE id IN (116,119,189,236,284,706)")}
+ for variant,start,end,seconds,ident in [('1',119,236,18000,790001),('2',706,284,75300,790021),('3',116 if 116 in stops else 189,119,81300,790024)]:
+  if not days or start not in stops or end not in stops:continue
+  if c.execute("SELECT 1 FROM kierunki WHERE trim(numer)='_' AND war_trasy=?",(variant,)).fetchone():continue
+  title=stops[end]
+  c.execute("INSERT INTO kierunki VALUES('_    ',?,?,'T','T','A',?,1001,?,?,0,0)",(variant,title,f'{start},{end}',ident,title))
+  c.execute("INSERT INTO SRG_CITY_ROUTES VALUES('Dębica','_    ',?)",(variant,))
+  c.executemany("INSERT INTO odjazdy VALUES(?,?,'_    ',?,?,?,1,0)",[(start,day,variant,str(seconds)+',',ident) for day in days])
+  for sid in (start,end):
+   names=set((c.execute('SELECT linieA FROM przystanki WHERE id=?',(sid,)).fetchone()[0] or '').split(','))-{''}
+   c.execute('UPDATE przystanki SET linieA=? WHERE id=?',(','.join(sorted(names|{'_'})),sid))
+
 def split_technical(c):
+ add_n1(c)
  c.execute("UPDATE kierunki SET podstawowy='T' WHERE id_podm=0")
  # Keep MKS variant identifiers, calendar, stop sequence and day restrictions.
  c.execute("CREATE TEMP TABLE technical_ids AS SELECT id_krn,war_trasy FROM kierunki WHERE id_podm=0 AND trim(numer)='BS' AND trim(opis_tabl) IN ('PRZEJAZD TECHNICZNY','ZJAZD DO ZAJEZDNI','WYJAZD Z ZAJEZDNI')")
@@ -22,7 +38,7 @@ def build():
  out=root/'data/mybus-combined.sqlite';shutil.copy2(root/'references/mks-current.sqlite',out)
  c=sqlite3.connect(out);c.row_factory=sqlite3.Row;m=sqlite3.connect(root/('data/mybus-monis-server.sqlite' if (root/'data/mybus-monis-server.sqlite').exists() else 'data/mybus-monis.sqlite'));m.row_factory=sqlite3.Row
  mks_version=c.execute('SELECT id_wersja FROM wersje').fetchone()[0]
- fingerprint=hashlib.sha256((root/'references/mks-current.sqlite').read_bytes()+(root/'data/mybus-monis.sqlite').read_bytes()+b'combined-platforms-v18').hexdigest()
+ fingerprint=hashlib.sha256((root/'references/mks-current.sqlite').read_bytes()+(root/'data/mybus-monis.sqlite').read_bytes()+b'combined-platforms-v19').hexdigest()
  version=200000000+int(fingerprint[:7],16)
  c.execute('UPDATE wersje SET id_wersja=?,generacja=1',(version,))
  c.execute("UPDATE cfg SET value='Y' WHERE name='lVehicleService'")

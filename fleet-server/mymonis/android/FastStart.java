@@ -72,7 +72,7 @@ public final class FastStart {
         long t = SystemClock.elapsedRealtime();
         boolean quick = city == QUICK;
         File full = ctx.getDatabasePath("schedules.db");
-        File target = quick ? ctx.getDatabasePath("debica-rzeszow-26.db") : full;
+        File target = quick ? ctx.getDatabasePath("debica-rzeszow-27.db") : full;
         if (quick && !valid(target)) {
             File dir = target.getParentFile();
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Nie można przygotować katalogu rozkładu");

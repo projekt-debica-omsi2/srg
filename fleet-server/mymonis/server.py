@@ -224,6 +224,37 @@ def classic_vehicle_xml(body,lines=None,path=''):
    changed=True
  return ET.tostring(root,encoding='utf-8') if changed else body
 
+def n1_departures(app,sid,body):
+ import sqlite3
+ from contextlib import closing
+ from xml.etree import ElementTree as ET
+ sid={182:119,189:116,284:116}.get(sid,sid)
+ if sid not in (119,706,116):return body
+ db=app.root/'data/mybus-combined.sqlite'
+ if not db.exists():return body
+ now=app.now()
+ clock=now.hour*3600+now.minute*60+now.second
+ root=ET.fromstring(body)
+ changed=False
+ try:
+  with closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True)) as c:
+   for days in (0,1):
+    day=now.date()+timedelta(days=days)
+    stamp=day.strftime('%Y%m%d')
+    query="""SELECT o.odjazdy,k.opis_tabl,k.war_trasy FROM kalendarz d
+      JOIN odjazdy o ON d.td_rj=o.typ_dnia JOIN kierunki k ON k.id_krn=o.id_krn
+      WHERE d.dt_kal=? AND o.bus_stop_id=? AND o.numer_lini='_    '
+      AND o.id_krn IN (790001,790021,790024)"""
+    for raw,dest,var in c.execute(query,(day.isoformat()+' 00:00:00',sid)):
+     sec=int(raw.split(',')[0])
+     t=sec+86400*days
+     if t<clock or any(x.get('r','').strip()=='_' and x.get('iks')==stamp and x.get('t') in (str(t),str(sec)) for x in root.findall('D')):continue
+     row=ET.Element('D',{'i':'0','di':'0_0','n':'0','t':str(t),'r':'_','dd':var,'d':dest,'p':'A','kn':'','vr':str(t-clock),'m':'3','v':f'{sec//3600:02}:{sec//60%60:02}','vn':'Przejazd techniczny · N-1','iks':stamp,'ip':str(sid)})
+     root.insert(next((i for i,x in enumerate(root) if x.tag=='D' and x.get('t','').isdigit() and int(x.get('t'))>t),len(root)),row)
+     changed=True
+ except sqlite3.Error:return body
+ return ET.tostring(root,encoding='utf-8') if changed else body
+
 def map_query(path):
  # Classic myBus sends two sentinels when favorites are empty after upgrade.
  base,_,query=path.partition('?')
@@ -265,6 +296,7 @@ class PassengerApp:
    if group in ('','0','-1'):
     sid=parse_qs(urlparse(h.path).query).get('nBusStopId',['0'])[0]
     sid=int(sid) if sid.isdecimal() and len(sid)<12 else 0
+    if any('/'+p+'/' in h.path for p in ('combined','regional','wszystko')):body=n1_departures(self,sid,body)
     if 10000000<=sid<20000000:sid-=10000000
     if not hasattr(self,'_dutyIndex'):self._dutyIndex=duty_index(self.network)
     body=merge_monis_departures(body,self._dutyIndex,self.network.canonical_stop(sid),pattern_lines(self))
