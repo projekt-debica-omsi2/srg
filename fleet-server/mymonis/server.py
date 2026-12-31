@@ -21,6 +21,7 @@ def local_duty_request(app,url):
  if combined:sid-=10000000
  if not hasattr(app,'_dutyStops'):
   trips=[t for t in app.network.trips if any(a.get('duty') in {'S-24','S-25','S-27','B','S-5','S-6','S-9','S-66','WIELOPOLE-1','WIELOPOLE-2'} for a in t.get('aliases',[]))]
+  trips.extend(t for t in app.network.trips if t.get('source','').startswith('SRGMobile ') and t not in trips)
   app._dutyPatterns={t['_pattern'] for t in trips}
   app._dutyStops={s['id'] for t in trips for s in t['route']}
  if app.network.canonical_stop(sid) in app._dutyStops:return True
@@ -66,7 +67,39 @@ def annotate_duty(row,index,sid):
  row.set('vn',text)
  return True
 
-def merge_monis_departures(body,index=None,sid=None):
+def passenger_label(row,lines,vehicle=False):
+ field='nr' if vehicle else 'r'
+ if row.get(field,'').strip()!='MONIS':return False
+ label=row.get('kwi','') if vehicle else row.get('vn','').partition(' · Kursówka: ')[2]
+ names=label.split(' / ')
+ pattern=row.get('wt' if vehicle else 'dd','').removeprefix('MONIS:')
+ choices=lines.get(pattern,{})
+ numbers={choices[n] for n in names if n in choices}
+ if len(numbers)!=1:return False
+ number=numbers.pop()
+ row.set(field,number if number.isdigit() else '')
+ if not vehicle and 'S-66' in names:
+  names=[n for n in names if not n.startswith('WIELOPOLE-')]
+  row.set('vn',row.get('vn').partition(' · Kursówka: ')[0]+' · Kursówka: '+' / '.join(names))
+ return True
+
+def pattern_lines(app):
+ mapping=getattr(app,'passenger_lines',None)
+ if not mapping:return {}
+ if getattr(app,'_line_source',None) is not mapping:
+  lookup={}
+  for t in app.network.trips:
+   for alias in t.get('aliases',[]):
+    k=(alias['duty'],alias['tripNo'])
+    if k in mapping:
+     group=lookup.setdefault(t['_pattern'],{})
+     if k[0] in group and group[k[0]]!=mapping[k]:group[k[0]]=''
+     else:group[k[0]]=mapping[k]
+  app._line_lookup=lookup
+  app._line_source=mapping
+ return app._line_lookup
+
+def merge_monis_departures(body,index=None,sid=None,lines=None):
  # Keep all source IDs for details.
  from xml.etree import ElementTree as ET
  if (b'MONIS' if isinstance(body,bytes) else 'MONIS') not in body:return body
@@ -99,14 +132,64 @@ def merge_monis_departures(body,index=None,sid=None):
   best.set('vn',' · '.join(dict.fromkeys(labels)))
   best.set('srgVariants',json.dumps(variants,separators=(',',':')))
   changed=True
+ if lines:
+  for row in root.findall('D'):
+   if passenger_label(row,lines):changed=True
  return ET.tostring(root,encoding='utf-8') if changed else body
 
-def classic_vehicle_xml(body):
+def idle_positions(path):
+ # Only line-filtered map requests need extra positions. Keep targeted queries exact.
+ import xml.etree.ElementTree as ET
+ parsed=urlparse(path)
+ args=parse_qs(parsed.query)
+ if any(args.get(k) for k in ('cIdLst','cNbLst','cKrsLst')):return
+ if not any(args.get(k) for k in ('cRouteLst','cDirLst','cTrackLst')):return
+ profile=parsed.path.split('/')[-3]
+ if profile not in ('combined','regional','wszystko','rzeszow'):return
+ if __package__:from . import combined_compat as cc,rzeszow_rt as rt
+ else:import combined_compat as cc,rzeszow_rt as rt
+ job=None
+ if profile!='rzeszow':
+  job=cc.MKS.start('GetVehicles',dict.fromkeys(('cRouteLst','cDirLst','cTrackLst','cIdLst','cNbLst','cKrsLst'),''))
+ if profile!='combined':
+  for v in rt.vehicles(sources={'MPK','PKS'}):
+   if v.get('tripId'):continue
+   attrs=dict.fromkeys(('lp','dp','dw','o','s','nk','is','nap'),'0')
+   attrs.update(id=str(v['id'] if profile=='rzeszow' else -1-v['id']),nb=str(v['number']),nr='S',wt='',kr='',ik='0',
+                op=v['source']+' · Bez kursu',p='A',vt='A',x=str(v['lon']),y=str(v['lat']),px=str(v['lon']),py=str(v['lat']))
+   yield ET.Element('V',attrs)
+ if job is not None:
+  try:snapshot=ET.fromstring(job.result(timeout=.15))
+  except Exception:return
+  for v in snapshot.findall('V'):
+   if v.get('ik')=='0' and not v.get('nr','').strip():
+    try:
+     if not (0<float(v.get('x','0'))<180 and 0<float(v.get('y','0'))<90):continue
+    except ValueError:continue
+    yield v
+
+def classic_vehicle_xml(body,lines=None,path=''):
  # Legacy Android reads these attributes unconditionally even without a next trip.
  from xml.etree import ElementTree as ET
  root=ET.fromstring(body)
  changed=False
+ seen={v.get('id') for v in root.findall('V')}
+ for v in idle_positions(path):
+  if v.get('id') and v.get('id') not in seen:
+   seen.add(v.get('id'))
+   root.append(v)
+   changed=True
  for v in root.findall('V'):
+  if v.get('ik')=='0' and v.get('id','').isdigit() and int(v.get('id'))<10000000 and '/rzeszow/' not in path and '/compat/' not in path and (not v.get('nr','').strip() or v.get('op','').startswith('Następny kurs:')):
+   v.set('nr','S')
+   v.set('wt','')
+   v.set('kr','')
+   v.set('op','Bez kursu'+(' · Następny kurs: '+v.get('nnr') if v.get('nnr') not in ('','_',None) else ''))
+   changed=True
+  if v.get('ik') in ('0','-1') and not v.get('nr','').strip() and v.get('op','').startswith(('MPK · GPS','PKS · GPS')):
+   v.set('nr','S')
+   changed=True
+  if lines and passenger_label(v,lines,True):changed=True
   for field in ('c','nnr','nwt','nop','nkr','kwi'):
    if field not in v.attrib:
     v.set(field,'')
@@ -151,7 +234,7 @@ class PassengerApp:
   # instance on boot. Build a profile once, when an actual query needs it.
  def response(self,h,status,body,content='text/html; charset=utf-8',headers=None):
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetVehicles') and 'xml' in content:
-   body=classic_vehicle_xml(body)
+   body=classic_vehicle_xml(body,pattern_lines(self),h.path)
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetTimeTableReal') and 'xml' in content:
    group=parse_qs(urlparse(h.path).query).get('nBusStopGroupId',['0'])[0]
    if group in ('','0','-1'):
@@ -159,7 +242,7 @@ class PassengerApp:
     sid=int(sid) if sid.isdecimal() and len(sid)<12 else 0
     if 10000000<=sid<20000000:sid-=10000000
     if not hasattr(self,'_dutyIndex'):self._dutyIndex=duty_index(self.network)
-    body=merge_monis_departures(body,self._dutyIndex,self.network.canonical_stop(sid))
+    body=merge_monis_departures(body,self._dutyIndex,self.network.canonical_stop(sid),pattern_lines(self))
   try:h._mybusStatus=(status,len(body) if body is not None else 0)
   except Exception:pass
   return self._response(h,status,body,content,headers)

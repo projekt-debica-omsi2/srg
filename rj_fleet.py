@@ -42,6 +42,11 @@ def create(rows,events,targets):
  i=len(events)+1
  trip=dict(tripNo=10000+i,variantIndex=1000000+i,routeLine=line,noLine=not line,startTime=times[0],endTime=times[-1],routeStops=stops,localStopTimes=times,exactTimesOnly=True,preserveUnknownTimes=True,serviceCode='CODZIENNIE')
  trip.update({'from':stops[0]['name'],'to':stops[-1]['name']})
+ if input('Przewoźnik [MONIS, Enter] lub INNY bez publikacji w MyBusie: ').strip().upper() in ('','MONIS'):
+  trip['operator']='MONIS'
+  service=input('Dni kursowania [D = robocze, Enter], Dn, S, Sx lub CODZIENNIE: ').strip() or 'D'
+  require(service in ('D','Dn','S','Sx','CODZIENNIE'),'Kod kalendarza')
+  trip['serviceCode']=service
  return dict(id=duty,vehicles=targets,trip=trip)
 def visibility(fleet,key,events):
  import tkinter as tk

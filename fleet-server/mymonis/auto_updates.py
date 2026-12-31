@@ -219,6 +219,7 @@ def attach(server,source,storage):
   replacement=PassengerApp(root=root,base=old.base,feed=old.feed,now=old.now)
   replacement.regional_source_root=Path(source).resolve()
   replacement.vehicle_provider=old.vehicle_provider
+  replacement.passenger_lines=getattr(old,"passenger_lines",{})
   replacement.controller_provider=getattr(old,'controller_provider',None)
   server.passenger=replacement
  server.passenger.regional_source_root=Path(source).resolve()
@@ -226,4 +227,9 @@ def attach(server,source,storage):
  current=updater.current()
  if current!=Path(source).resolve():publish(current)
  server.data_updates=updater.start()
+ if (updater.source.parent/'downloads/srg-rj.js').is_file():
+  if __package__:from .monis_sync import watch
+  else:from monis_sync import watch
+  updater.set_lines=lambda mapping:setattr(server.passenger,'passenger_lines',mapping)
+  threading.Thread(target=watch,args=(updater,),name='MONIS-duties',daemon=True).start()
  return updater
