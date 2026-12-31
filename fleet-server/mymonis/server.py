@@ -353,6 +353,20 @@ class PassengerApp:
   h.end_headers();h.wfile.write(body)
  def handle(self,h):
   h.path=map_query(h.path)
+  url=urlparse(h.path)
+  if url.path in {self.base+'/'+p+'/SchedulesService.svc/GetConnections' for p in ('combined','regional','wszystko')}:
+   try:
+    if __package__:from .mks_plan import search
+    else:from mks_plan import search
+    result=search(self,{k:v[-1] for k,v in parse_qs(url.query).items()})
+   except (ValueError,KeyError):result=None
+   except Exception:
+    import logging
+    logging.exception('MKS planner fallback')
+    result=None
+   if result:
+    self.response(h,200,result,'application/xml; charset=utf-8',{'X-MyBus-Node':'mks-local'})
+    return True
   if 'GetRouteVariantWithTransitPoints' in h.path or h.path.startswith('/mymonis/technical-routes.json'):
    if __package__:from .technical_live import technical_response
    else:from technical_live import technical_response

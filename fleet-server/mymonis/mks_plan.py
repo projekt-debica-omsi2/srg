@@ -1,0 +1,34 @@
+"""Low-latency MKS searches independent of the regional graph."""
+from functools import lru_cache
+from types import SimpleNamespace
+from datetime import date
+from xml.etree import ElementTree as ET
+if __package__:
+ from .mybus_compat import Compat
+ from .mks_trips import load
+ from .engine import Network,distance
+ from .combined_compat import monis_xml
+else:
+ from mybus_compat import Compat
+ from mks_trips import load
+ from engine import Network,distance
+ from combined_compat import monis_xml
+
+@lru_cache(maxsize=2)
+def graph(path,mtime):
+ return Network({'trips':load(path)})
+
+class Local(Compat):
+ def transfer_network(self,for_map=False):
+  return self.app.network
+
+def search(app,q):
+ path=app.root/'references/mks-current.sqlite'
+ if not path.exists():return
+ points=[dict(lat=float(q['nLat'+i]),lon=float(q['nLng'+i])) for i in '12']
+ if any(not (49.8<p['lat']<50.3 and 21.1<p['lon']<21.8) for p in points):return
+ n=graph(path,path.stat().st_mtime_ns)
+ if not all(any(s.get('lat') and s.get('lon') and distance(p,s)<=600 for s in n.stops.values()) for p in points):return
+ api=Local(SimpleNamespace(network=n,now=app.now))
+ root=monis_xml(api.connections(q))
+ if len(root):return ET.tostring(root,encoding='utf-8')
