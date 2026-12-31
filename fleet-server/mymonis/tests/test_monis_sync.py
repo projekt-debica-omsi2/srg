@@ -19,3 +19,8 @@ class PassengerLabels(unittest.TestCase):
    a,b=ET.fromstring(server.classic_vehicle_xml(raw,path=path))
    self.assertEqual((a.get('nr'),a.get('nnr'),a.get('s'),b.get('nr')),('S','4','7','S'))
    self.assertEqual(list(server.idle_positions(path+'&cNbLst=53')),[])
+
+ def test_unmatched_active_trip(self):
+  raw='<VL><V id="-80000011" nr="" ik="-1" op="PKS · GPS bez dopasowania kursu"/></VL>'
+  with patch('server.local_buses',return_value=[dict(id=80000010,tripId='123')]):
+   self.assertEqual(ET.fromstring(server.classic_vehicle_xml(raw))[0].get('nr'),'')

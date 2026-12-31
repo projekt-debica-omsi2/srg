@@ -137,6 +137,11 @@ def merge_monis_departures(body,index=None,sid=None,lines=None):
    if passenger_label(row,lines):changed=True
  return ET.tostring(root,encoding='utf-8') if changed else body
 
+def local_buses():
+ if __package__:from . import rzeszow_rt
+ else:import rzeszow_rt
+ return rzeszow_rt.vehicles(sources={'MPK','PKS'})
+
 def idle_positions(path):
  # Only line-filtered map requests need extra positions. Keep targeted queries exact.
  import xml.etree.ElementTree as ET
@@ -146,13 +151,13 @@ def idle_positions(path):
  if not any(args.get(k) for k in ('cRouteLst','cDirLst','cTrackLst')):return
  profile=parsed.path.split('/')[-3]
  if profile not in ('combined','regional','wszystko','rzeszow'):return
- if __package__:from . import combined_compat as cc,rzeszow_rt as rt
- else:import combined_compat as cc,rzeszow_rt as rt
+ if __package__:from . import combined_compat as cc
+ else:import combined_compat as cc
  job=None
  if profile!='rzeszow':
   job=cc.MKS.start('GetVehicles',dict.fromkeys(('cRouteLst','cDirLst','cTrackLst','cIdLst','cNbLst','cKrsLst'),''))
  if profile!='combined':
-  for v in rt.vehicles(sources={'MPK','PKS'}):
+  for v in local_buses():
    if v.get('tripId'):continue
    attrs=dict.fromkeys(('lp','dp','dw','o','s','nk','is','nap'),'0')
    attrs.update(id=str(v['id'] if profile=='rzeszow' else -1-v['id']),nb=str(v['number']),nr='S',wt='',kr='',ik='0',
@@ -179,6 +184,7 @@ def classic_vehicle_xml(body,lines=None,path=''):
    seen.add(v.get('id'))
    root.append(v)
    changed=True
+ idle_ids=None
  for v in root.findall('V'):
   if v.get('ik')=='0' and v.get('id','').isdigit() and int(v.get('id'))<10000000 and '/rzeszow/' not in path and '/compat/' not in path and (not v.get('nr','').strip() or v.get('op','').startswith('Następny kurs:')):
    v.set('nr','S')
@@ -187,8 +193,12 @@ def classic_vehicle_xml(body,lines=None,path=''):
    v.set('op','Bez kursu'+(' · Następny kurs: '+v.get('nnr') if v.get('nnr') not in ('','_',None) else ''))
    changed=True
   if v.get('ik') in ('0','-1') and not v.get('nr','').strip() and v.get('op','').startswith(('MPK · GPS','PKS · GPS')):
-   v.set('nr','S')
-   changed=True
+   if idle_ids is None:idle_ids={x['id'] for x in local_buses() if not x.get('tripId')}
+   raw=v.get('id','')
+   if raw.removeprefix('-').isdigit() and (int(raw) if not raw.startswith('-') else -1-int(raw)) in idle_ids:
+    v.set('nr','S')
+    v.set('op',v.get('op').split(' · ')[0]+' · Bez kursu')
+    changed=True
   if lines and passenger_label(v,lines,True):changed=True
   for field in ('c','nnr','nwt','nop','nkr','kwi'):
    if field not in v.attrib:
