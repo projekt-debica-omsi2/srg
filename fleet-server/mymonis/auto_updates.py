@@ -227,6 +227,20 @@ def attach(server,source,storage):
  current=updater.current()
  if current!=Path(source).resolve():publish(current)
  server.data_updates=updater.start()
+ script=updater.source/'MKS-technical.bat'
+ if script.is_file() and (updater.source.parent/'downloads/srg-rj.js').is_file():
+  def technical():
+   import subprocess,sys,os
+   while not updater.stop.is_set():
+    try:
+     result=subprocess.run(['cmd.exe','/d','/c',script.name],cwd=updater.source,env=dict(os.environ,MKS_PYTHON=sys.executable,PYTHONIOENCODING='utf8'),timeout=90,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+     delay=120 if result.returncode==0 else 900
+     if result.returncode:LOG.warning('MKS technical collector: %s',result.returncode)
+    except Exception:
+     LOG.exception('MKS technical collector failed')
+     delay=900
+    updater.stop.wait(delay)
+  threading.Thread(target=technical,name='MKS-technical',daemon=True).start()
  if (updater.source.parent/'downloads/srg-rj.js').is_file():
   if __package__:from .monis_sync import watch
   else:from monis_sync import watch

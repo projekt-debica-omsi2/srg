@@ -296,7 +296,10 @@ class PassengerApp:
    if group in ('','0','-1'):
     sid=parse_qs(urlparse(h.path).query).get('nBusStopId',['0'])[0]
     sid=int(sid) if sid.isdecimal() and len(sid)<12 else 0
-    if any('/'+p+'/' in h.path for p in ('combined','regional','wszystko')):body=n1_departures(self,sid,body)
+    if any('/'+p+'/' in h.path for p in ('combined','regional','wszystko')):
+     if __package__:from .technical_live import departures
+     else:from technical_live import departures
+     body=departures(self,sid,n1_departures(self,sid,body))
     if 10000000<=sid<20000000:sid-=10000000
     if not hasattr(self,'_dutyIndex'):self._dutyIndex=duty_index(self.network)
     body=merge_monis_departures(body,self._dutyIndex,self.network.canonical_stop(sid),pattern_lines(self))
@@ -351,6 +354,15 @@ class PassengerApp:
     try:messages=MKS.get('GetDispatcherMessages',q)
     except Exception:pass
    return self.response(h,200,messages,'application/xml; charset=utf-8') or True
+  if path=='/techniczne':
+   file=Path(getattr(self,'regional_source_root',ROOT)).parent/'dane/data-updates/mks-technical.json'
+   rows=json.loads(file.read_bytes()) if file.exists() else []
+   page='<meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>MKS Dębica · _</title><style>body{font:17px system-ui;max-width:42em;margin:auto;padding:1em;color:#142941}p{border-top:1px solid #ccc;padding:1em 0}b{color:#075ca1}</style><h1>_ · Przejazdy techniczne</h1>MKS Dębica · Odjazdy zaobserwowane na mapie MKS. Lista jest częściowa. Godziny dotyczą wyłącznie podanych dni.'
+   for day in sorted({r['day'] for r in rows},reverse=True):
+    page+='<h2>'+E(day)+'</h2>'
+    for r in sorted((x for x in rows if x['day']==day),key=lambda x:x['at']):
+     page+='<p><b>'+E(r['at'])+'</b> '+E(r['origin'])+' → '+E(r['destination'])+'</p>'
+   return self.response(h,200,page) or True
   if path=='/regional/sources':
    try:
     try:from .regional_compat import get_app
