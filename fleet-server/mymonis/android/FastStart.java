@@ -16,6 +16,17 @@ public final class FastStart {
     public static final int QUICK = 10005;
     private static final String TAG = "MyBusStart";
     private static volatile boolean indexed;
+    private static volatile String restored;
+    public static void restore(Context ctx,int city) {
+        File db=ctx.getDatabasePath("debica-rzeszow-30.db");
+        indexed=city==QUICK && db.isFile();
+        restored=indexed ? db.getPath() : null;
+        if(indexed) Log.i(TAG,"Restored quick timetable");
+    }
+    public static String initialPath(String normal) {
+        String path=restored;
+        return path==null ? normal : path;
+    }
 
     public static String stopSql(String sql) {
         return indexed ? sql.replace("p.lat, o.bus_stop_id, p.transport",
@@ -27,7 +38,7 @@ public final class FastStart {
         if (city == QUICK) return true;
         if ("BLIND".equals(mode) || "OFFLINE".equals(mode)) return false;
         SharedPreferences p = ctx.getSharedPreferences("region-start", Context.MODE_PRIVATE);
-        if (p.getBoolean("introduced",false)) return false;
+        if (p.getBoolean("introduced",false) && ctx.getDatabasePath("schedules.db").isFile()) return false;
         p.edit().putBoolean("introduced",true).apply();
         // One-time move for new users and the local test profiles.
         return city <= 0 || city == 7 || city >= 10000 && city <= 10004;
@@ -60,7 +71,7 @@ public final class FastStart {
     private static boolean valid(File file) {
         if (!file.isFile()) return false;
         try (SQLiteDatabase db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
-             Cursor c = db.rawQuery("SELECT original FROM srg_mobile_seed LIMIT 1",null)) {
+             Cursor c = db.rawQuery("SELECT original FROM srg_mobile_seed WHERE EXISTS (SELECT 1 FROM kierunki) AND EXISTS (SELECT 1 FROM przystanki) AND EXISTS (SELECT 1 FROM cfg WHERE name='lTripPlaner' AND value='Y') LIMIT 1",null)) {
             return c.moveToFirst() && c.getInt(0) != 0;
         } catch (RuntimeException bad) {
             return false;
@@ -72,7 +83,7 @@ public final class FastStart {
         long t = SystemClock.elapsedRealtime();
         boolean quick = city == QUICK;
         File full = ctx.getDatabasePath("schedules.db");
-        File target = quick ? ctx.getDatabasePath("debica-rzeszow-29.db") : full;
+        File target = quick ? ctx.getDatabasePath("debica-rzeszow-30.db") : full;
         if (quick && !valid(target)) {
             File dir = target.getParentFile();
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Nie można przygotować katalogu rozkładu");
@@ -87,6 +98,7 @@ public final class FastStart {
                 if (!valid(tmp) || !tmp.renameTo(target)) throw new IOException("Nie udało się przygotować rozkładu startowego");
             } finally { if (tmp.exists()) tmp.delete(); }
         }
+        restore(ctx,city);
         Class<?> type = ctx.getClassLoader().loadClass("f4.c");
         synchronized (type) {
             Object storage = type.getMethod("p").invoke(null);

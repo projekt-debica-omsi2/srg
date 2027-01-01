@@ -13,7 +13,7 @@ public final class TechnicalSync {
         long now=android.os.SystemClock.elapsedRealtime();
         if(now<next)return;
         next=now+60000;
-        File db=c.getDatabasePath("debica-rzeszow-29.db");
+        File db=c.getDatabasePath("debica-rzeszow-30.db");
         if(!db.exists())return;
         new Thread(()->{
             try {
