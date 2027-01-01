@@ -3,6 +3,18 @@ from pathlib import Path
 import sqlite3,shutil,gzip,json,hashlib,os
 root=Path(__file__).parent
 OFFSET=10000000
+def local_terminal_path(c,line,title,raw):
+ # Use the full Dębica corridor, retaining the actual origin of shorter runs.
+ if line.strip()!='MONIS' or title.strip()!='RZESZÓW DWORZEC LOKALNY':return raw
+ stops=raw.strip(',').split(',')
+ for (path,) in c.execute("SELECT trasa FROM kierunki WHERE trim(numer)='MONIS' AND opis_tabl='RZESZÓW DWORZEC AUTOBUSOWY' ORDER BY length(trasa) DESC"):
+  full=path.strip(',').split(',')
+  if len(full)<3 or full[-2]!=stops[-1] or stops[0] not in full[:-2]:continue
+  prefix=full[full.index(stops[0]):-1]
+  remaining=iter(prefix)
+  if all(s in remaining for s in stops):return ','.join(prefix)
+ return raw
+
 def add_n1(c):
  # MKS-N-1.json, shifts 1 and 2. Times at the destination are arrivals only.
  days=[r[0] for r in c.execute("SELECT typ_dnia FROM dni WHERE lower(substr(opis_dnia,1,9))='niedziele'")]
@@ -91,6 +103,8 @@ def build():
  for r in m.execute('SELECT * FROM kierunki'):
   path=','.join(str(canonical.get(int(x),int(x)+OFFSET)) for x in r['trasa'].split(',') if x)
   c.execute('INSERT INTO kierunki(numer,war_trasy,kierunek,opis_tabl,trasa,transport,kod,podstawowy,id_podm) VALUES(?,?,?,?,?,?,?,?,?)',(r['numer'],variant(r['war_trasy']),'T',r['opis_tabl'],path,r['transport'],r['kod']+10000,r['podstawowy'],-1))
+ for v,line,title,raw in c.execute("SELECT war_trasy,numer,opis_tabl,trasa FROM kierunki WHERE opis_tabl='RZESZÓW DWORZEC LOKALNY' AND trim(numer)='MONIS'").fetchall():
+  c.execute('UPDATE kierunki SET trasa=? WHERE war_trasy=? AND numer=?',(local_terminal_path(c,line,title,raw),v,line))
  mks_calendar=dict(c.execute('SELECT dt_kal,td_rj FROM kalendarz'));monis_calendar=dict(m.execute('SELECT dt_kal,td_rj FROM kalendarz'))
  mks_labels=dict(c.execute('SELECT typ_dnia,opis_dnia FROM dni'));monis_labels=dict(m.execute('SELECT typ_dnia,opis_dnia FROM dni'))
  c.execute('DELETE FROM kalendarz');c.execute('DELETE FROM dni');groups={}

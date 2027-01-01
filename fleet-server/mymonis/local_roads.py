@@ -4,6 +4,8 @@ from pathlib import Path
 from contextlib import closing
 from xml.etree import ElementTree as ET
 import sqlite3,gzip,json
+if __package__:from .build_combined import local_terminal_path
+else:from build_combined import local_terminal_path
 
 ROADS=Path(__file__).with_name('local-roads.json.gz')
 
@@ -30,6 +32,7 @@ def route(app,q):
   row=c.execute("SELECT numer,opis_tabl,trasa FROM kierunki WHERE war_trasy=? AND trim(numer) IN ('MONIS','BĄK')",(variant,)).fetchone()
   if not row:return
   line,title,raw=row
+  raw=local_terminal_path(c,line,title,raw)
   ids=[x.strip() for x in raw.split(',') if x.strip().isdigit()]
   coords={str(i):(x,y) for i,x,y in c.execute('SELECT id,lon,lat FROM przystanki WHERE id IN ('+','.join('?'*len(ids))+') AND lat BETWEEN 49 AND 51 AND lon BETWEEN 20 AND 23',ids)}
  ids=[i for i in ids if i in coords]
