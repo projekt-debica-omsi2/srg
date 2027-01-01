@@ -324,15 +324,15 @@ def n1_departures(app,sid,body):
    for days in (0,1):
     day=now.date()+timedelta(days=days)
     stamp=day.strftime('%Y%m%d')
-    query="""SELECT o.odjazdy,k.opis_tabl,k.war_trasy FROM kalendarz d
+    query="""SELECT o.odjazdy,k.opis_tabl,k.war_trasy,k.id_krn FROM kalendarz d
       JOIN odjazdy o ON d.td_rj=o.typ_dnia JOIN kierunki k ON k.id_krn=o.id_krn
       WHERE d.dt_kal=? AND o.bus_stop_id=? AND o.numer_lini='_    '
       AND o.id_krn IN (790001,790021,790024)"""
-    for raw,dest,var in c.execute(query,(day.isoformat()+' 00:00:00',sid)):
+    for raw,dest,var,ident in c.execute(query,(day.isoformat()+' 00:00:00',sid)):
      sec=int(raw.split(',')[0])
      t=sec+86400*days
      if t<clock or any(x.get('r','').strip()=='_' and x.get('iks')==stamp and x.get('t') in (str(t),str(sec)) for x in root.findall('D')):continue
-     row=ET.Element('D',{'i':'0','di':'0_0','n':'0','t':str(t),'r':'_','dd':var,'d':dest,'p':'A','kn':'','vr':str(t-clock),'m':'3','v':f'{sec//3600:02}:{sec//60%60:02}','vn':'Przejazd techniczny · N-1','iks':stamp,'ip':str(sid)})
+     row=ET.Element('D',{'i':str(ident),'di':'0_0','n':'0','t':str(t),'r':'_','dd':var,'d':dest,'p':'A','kn':'','vr':str(t-clock),'m':'3','v':f'{sec//3600:02}:{sec//60%60:02}','vn':'','iks':stamp,'ip':str(sid)})
      root.insert(next((i for i,x in enumerate(root) if x.tag=='D' and x.get('t','').isdigit() and int(x.get('t'))>t),len(root)),row)
      changed=True
  except sqlite3.Error:return body

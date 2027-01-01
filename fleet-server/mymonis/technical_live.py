@@ -173,7 +173,7 @@ def departures(app,sid,body):
   if left<0:continue
   stamp=d.strftime('%Y%m%d')
   if any(x.get('iks')==stamp and (x.get('i')==r['trip'] or (x.get('r','').strip()=='_' and x.get('t') in (str(t),str(t%86400)))) for x in root.findall('D')):continue
-  row=ET.Element('D',dict(i=r['trip'],di='0_0',n='0',t=str(t),r='_',dd='MKS-'+r['trip'],d=description(r),p='A',kn='',vr=str(left),m='3',v=r['at'],vn=kind(r['origin'],r['destination'])+' MKS',iks=stamp,ip=str(sid)))
+  row=ET.Element('D',dict(i=r['trip'],di='0_0',n='0',t=str(t),r='_',dd='MKS-'+r['trip'],d=description(r),p='A',kn='',vr=str(left),m='3',v=r['at'],vn='',iks=stamp,ip=str(sid)))
   root.insert(next((i for i,x in enumerate(root) if x.tag=='D' and x.get('t','').isdigit() and int(x.get('t'))>t),len(root)),row)
  return ET.tostring(root,encoding='utf-8')
 
@@ -237,7 +237,11 @@ def technical_response(app,handler):
  line=args.get('cRoute',[''])[0].strip()
  variant=args.get('cRouteVariant',[''])[0].strip()
  trip=args.get('nIdKursu',[''])[0]
- if not catalog and line!='_' and not variant.startswith(('MKS-','N1-')):return False
+ # A tap on an online departure sends just nIdKursu, with both route fields empty.
+ if not line and not variant and any('/'+p+'/' in url.path for p in ('combined','regional','wszystko')):
+  variant={'790001':'N1-1','790021':'N1-2','790024':'N1-3'}.get(trip,'')
+ if variant.startswith('N1-'):trip=''
+ if not catalog and line!='_' and not variant.startswith(('MKS-','N1-')) and not (not line and not variant and trip.isdigit() and 0<int(trip)<10000000):return False
  directory=Path(getattr(app,'regional_source_root',ROOT)).parent/'dane/data-updates'
  path=directory/FILE.name
  rows=json.loads(path.read_bytes()) if path.exists() else []
@@ -249,6 +253,9 @@ def technical_response(app,handler):
  if trip.isdigit() and int(trip)>0:
   for row in reversed(rows):
    if row['trip']!=trip:continue
+   if not line and not variant:
+    if '/rzeszow/' in url.path or '/compat/' in url.path or row['day']!=app.now().date().isoformat():continue
+    variant='MKS-'+trip
    f=directory/'technical-paths'/(row['day']+'-'+trip+'.xml')
    if not f.exists():return False
    tree=ET.fromstring(f.read_bytes())
@@ -266,9 +273,15 @@ def technical_response(app,handler):
   points=[c.execute('SELECT lon,lat FROM przystanki WHERE id=?',(i,)).fetchone() for i in ids]
  if len(ids)<2 or not all(points):return False
  tree=ET.Element('R',r='_    ',t=variant,op=route[1])
+ road=None
+ if variant.startswith('N1-') and len(ids)==2:
+  road=json.loads((ROOT/'n1-roads.json').read_bytes()).get(variant)
+  if road:
+   tree.set('geometrySource','OSRM / OpenStreetMap (estimated)')
+   road=[points[0],*road,points[1]]
  for i,(a,b) in enumerate(zip(ids,ids[1:])):
   seg=ET.SubElement(tree,'T',i1=str(a),i2=str(b))
-  for j,(lon,lat) in enumerate(points[i:i+2],1):ET.SubElement(seg,'Pkt',l=str(j),x=str(lon),y=str(lat))
+  for j,(lon,lat) in enumerate(road or points[i:i+2],1):ET.SubElement(seg,'Pkt',l=str(j),x=str(lon),y=str(lat))
  ET.SubElement(tree,'T',i1=str(ids[-1]),i2=str(ids[-1]))
  app.response(handler,200,ET.tostring(tree,encoding='utf-8'),'application/xml; charset=utf-8')
  return True
