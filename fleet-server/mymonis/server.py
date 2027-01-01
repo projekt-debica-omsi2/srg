@@ -372,6 +372,10 @@ class PassengerApp:
   # No planner warm-up here. Automatic data updates may replace this
   # instance on boot. Build a profile once, when an actual query needs it.
  def response(self,h,status,body,content='text/html; charset=utf-8',headers=None):
+  if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetRouteVariantWithTransitPoints') and 'xml' in content:
+   if __package__:from .local_roads import expand
+   else:from local_roads import expand
+   body=expand(body)
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetVehicles') and 'xml' in content:
    body=classic_vehicle_xml(body,pattern_lines(self),h.path,self)
   if status==200 and h.path.partition('?')[0].endswith('/SchedulesService.svc/GetTimeTableReal') and 'xml' in content:
@@ -415,6 +419,13 @@ class PassengerApp:
     result=None
    if result:
     self.response(h,200,result,'application/xml; charset=utf-8',{'X-MyBus-Node':'mks-local'})
+    return True
+  if url.path in {self.base+'/'+p+'/SchedulesService.svc/GetRouteVariantWithTransitPoints' for p in ('combined','regional','wszystko')}:
+   if __package__:from .local_roads import route
+   else:from local_roads import route
+   result=route(self,{k:v[-1] for k,v in parse_qs(url.query).items()})
+   if result:
+    self.response(h,200,result,'application/xml; charset=utf-8')
     return True
   if 'GetRouteVariantWithTransitPoints' in h.path or h.path.startswith('/mymonis/technical-routes.json'):
    if __package__:from .technical_live import technical_response
